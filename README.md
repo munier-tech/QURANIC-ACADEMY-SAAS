@@ -1,244 +1,334 @@
-# AL-MINHAAJ Management System
+# Quranic Academy SaaS
 
-A comprehensive school management system built with the MERN stack (MongoDB, Express.js, React, Node.js) featuring modern UI with Material-UI.
+**A Multi-Tenant Quranic School Management Platform**
 
-## Features
+Quranic Academy is a modern SaaS platform designed to help Quranic schools manage their academic, administrative, and daily operational activities through one centralized system.
 
-### Backend (Completed)
+The platform supports multiple schools, role-based access control, student and teacher management, Quranic learning records, attendance, examinations, financial management, and reporting.
 
-- ✅ **Authentication System**: JWT-based authentication with role-based access control
-- ✅ **Password Reset Workflow**: Forgot-password token creation, secure reset, and password hashing support
-- ✅ **Student Management**: CRUD operations, fee tracking, class assignment
-- ✅ **Teacher Management**: Complete teacher profile management
-- ✅ **Class Management**: Class creation, teacher assignment, student enrollment
-- ✅ **Attendance System**: Attendance tracking and reporting
-- ✅ **Finance Management**: Fee tracking and payment management
-- ✅ **Security**: Rate limiting, CORS, helmet protection
-- ✅ **Database**: MongoDB with Mongoose ODM
+---
 
-### Frontend (In Progress)
+## Overview
 
-- ✅ **Modern React App**: Built with Vite for fast development
-- ✅ **Material-UI**: Professional, responsive design
-- ✅ **Authentication**: Login/logout with JWT integration
-- ✅ **Dashboard**: Statistics overview and quick actions
-- ✅ **Student Management**: Complete CRUD interface with data grid
-- ✅ **State Management**: Zustand for efficient state handling
-- ✅ **Form Validation**: React Hook Form with Yup validation
-- ✅ **Responsive Design**: Mobile-first approach
+Quranic Academy provides schools with digital tools to organize their daily operations, manage educational activities, monitor student progress, and coordinate teachers and administrators.
 
-### Coming Soon
+The platform follows a multi-tenant architecture, ensuring that each school operates within its own authorized data environment.
 
-- 🔄 **Teachers Management Page**: Complete teacher interface
-- 🔄 **Classes Management Page**: Class administration
-- 🔄 **Attendance Interface**: Visual attendance tracking
-- 🔄 **Finance Dashboard**: Payment tracking and reports
-- 🔄 **Reports & Analytics**: Data visualization with charts
-- 🔄 **User Profile Management**: Account settings
-- 🔄 **Export/Import**: Excel/CSV data handling
+### User Roles
+
+| Role | Description |
+|---|---|
+| `platform_super_admin` | Platform-level administration and school management. |
+| `school_owner` | School administrator responsible for managing their institution. Displayed as Admin. |
+| `teacher` | Teacher responsible for assigned academic and student activities. |
+
+Each role has its own access permissions. School data is protected through backend authorization and tenant isolation.
+
+---
+
+## Features and Modules
+
+Quranic Academy includes the following management modules:
+
+### Academic Management
+- **Students Management** – Manage student profiles, registration, enrollment, and student records.
+- **Teachers Management** – Manage teacher accounts and information.
+- **Classes Management** – Organize classes and student assignments.
+- **Subjects Management** – Manage subjects and academic allocations.
+- **Higaad** – Manage Higaad learning activities.
+- **Daily Quran** – Record and monitor daily Quran learning progress.
+- **Tahdiid** – Manage Quranic memorization and related learning records.
+- **Subcis** – Manage student lesson and recitation records.
+- **Tahdiid-Hingaad** – Manage related Quranic learning activities.
+- **Examinations** – Manage individual and class examinations.
+- **Monthly Examinations** – Manage monthly examination activities and results.
+
+### Student and School Administration
+- **Attendance** – Record and monitor student attendance.
+- **Student Affairs** – Manage student-related administrative matters.
+- **Discipline** – Maintain student discipline records.
+- **Class Activities** – Manage classroom activities.
+- **Holidays** – Manage school holidays and related schedules.
+- **Tasks and Planning** – Organize administrative tasks and planning.
+
+### Financial Management
+- **Fee Management** – Manage student fees and fee-related records.
+- **Finance** – Manage school financial information and transactions, subject to role permissions.
+
+### Administration and Monitoring
+- **Dashboard** – View important school information and operational summaries.
+- **Reports** – Access school reports and performance information.
+- **User Management** – Manage authorized system users.
+- **Settings** – Configure application and school settings.
+
+---
 
 ## Technology Stack
 
+Quranic Academy uses a Go-based backend and a React-based frontend.
+
 ### Backend
 
-- **Node.js** - Runtime environment
-- **Express.js** - Web framework
-- **MongoDB** - Database
-- **Mongoose** - ODM
-- **JWT** - Authentication
-- **bcryptjs** - Password hashing
-- **Cloudinary** - Image storage
-- **Redis** - Caching (configured)
+- **Go** – Backend programming language.
+- **Gin** – HTTP web framework.
+- **GORM** – Object-relational mapper.
+- **PostgreSQL** – Relational database.
+- **JWT** – Authentication and session security, according to the implemented authentication system.
 
 ### Frontend
 
-- **React 18** - UI library
-- **Vite** - Build tool
-- **Material-UI (MUI)** - UI components
-- **React Router** - Navigation
-- **Zustand** - State management
-- **React Hook Form** - Form handling
-- **Yup** - Validation
-- **Axios** - HTTP client
-- **React Hot Toast** - Notifications
+- **React** – User interface library.
+- **Vite** – Frontend development and build tool.
+- **JavaScript** – Application programming language.
+- **Tailwind CSS** – Utility-first styling framework.
+- **React Router** – Application routing.
+- **Zustand** – State management.
+- **Axios** – HTTP client.
+- **Lucide React** – Icons.
+- **Recharts** – Data visualization.
 
-## Project Structure
+---
 
-```
-al-minhaaj-management-system/
+## Architecture
+
+The application follows a frontend/backend architecture:
+
+```text
+QURANIC-ACADEMY-TSQ/
+│
 ├── backend/
-│   ├── controllers/        # Business logic
-│   ├── models/            # Database schemas
-│   ├── routes/            # API endpoints
-│   ├── middlewares/       # Custom middleware
-│   ├── lib/               # Database connection
-│   ├── helpers/           # Utility functions
-│   └── index.js           # Server entry point
+│   ├── Go application
+│   ├── Gin HTTP server
+│   ├── API handlers and routes
+│   ├── Business logic and services
+│   ├── GORM models
+│   ├── Authentication and middleware
+│   └── PostgreSQL integration
+│
 ├── frontend/
+│   ├── React application
+│   ├── Vite configuration
 │   ├── src/
-│   │   ├── components/    # Reusable components
-│   │   ├── pages/         # Page components
-│   │   ├── layouts/       # Layout components
-│   │   ├── services/      # API services
-│   │   ├── store/         # State management
-│   │   ├── hooks/         # Custom hooks
-│   │   └── utils/         # Utility functions
-│   └── public/            # Static assets
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── layouts/
+│   │   ├── services/
+│   │   ├── store/
+│   │   └── utils/
+│   └── public/
+│
 └── README.md
 ```
+
+*Note: This is a high-level architectural overview. Refer to the actual repository for the complete directory structure.*
+
+---
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
-- MongoDB (local or Atlas)
-- npm or yarn
+Install the following development tools:
 
-### Installation
+- Go (version required by the backend `go.mod`).
+- Node.js and npm.
+- PostgreSQL.
+- Git.
+- Visual Studio Code (optional).
 
-1. **Clone the repository**
+### 1. Clone the Repository
 
 ```bash
-git clone <your-repo-url>
-cd al-minhaaj-management-system
+git clone <your-repository-url>
+cd QURANIC-ACADEMY-TSQ
 ```
 
-2. **Install backend dependencies**
+### 2. Configure the Backend
+
+Navigate to the backend directory:
 
 ```bash
 cd backend
+```
+
+Download Go dependencies:
+
+```bash
+go mod download
+```
+
+Configure the backend environment variables using the project's environment configuration.
+
+Ensure PostgreSQL is running and the application has access to the configured database.
+
+### 3. Start the Backend
+
+Run the Go application using its configured entry point.
+
+The backend development server is configured to use:
+
+```text
+http://localhost:8099
+```
+
+### 4. Configure the Frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
 npm install
 ```
 
-3. **Install frontend dependencies**
-
-```bash
-cd ../frontend
-npm install
-```
-
-4. **Environment Setup**
-   Create `.env` file in the backend directory:
-
-````env
-
-
-5. **Start the development servers**
-
-**Option 1: Run both servers simultaneously (from backend directory)**
-```bash
-npm run dev:both
-````
-
-**Option 2: Run servers separately**
-
-Backend (from backend directory):
+### 5. Start the Frontend
 
 ```bash
 npm run dev
 ```
 
-Frontend (from frontend directory):
+The frontend development application is available at:
 
-```bash
-npm run dev
+```text
+http://localhost:5173
 ```
-
-### Default URLs
-
-- **Frontend**: http://localhost:5173
-- **Backend API**: http://localhost:5000
-- **API Documentation**: http://localhost:5000/api (coming soon)
-
-## API Endpoints
-
-### Authentication
-
-- `POST /api/auth/signUp` - User registration
-- `POST /api/auth/login` - User login- `POST /api/auth/forgot-password` - Request password reset email or token
-- `POST /api/auth/reset-password` - Reset password using the token- `POST /api/auth/logout` - User logout
-- `GET /api/auth/WhoAmI` - Get current user
-- `POST /api/auth/changePassword` - Change password
-
-### Students
-
-- `GET /api/students/getAll` - Get all students
-- `GET /api/students/getId/:id` - Get student by ID
-- `POST /api/students/create` - Create new student
-- `PUT /api/students/update/:id` - Update student
-- `DELETE /api/students/delete/:id` - Delete student
-- `POST /api/students/:studentId/:classId` - Assign student to class
-- `PATCH /api/students/track-fee/:id` - Track fee payment
-
-### Teachers
-
-- `GET /api/teachers/getAll` - Get all teachers
-- `GET /api/teachers/getById/:id` - Get teacher by ID
-- `POST /api/teachers/create` - Create new teacher
-- `PUT /api/teachers/update/:id` - Update teacher
-- `DELETE /api/teachers/delete/:id` - Delete teacher
-
-### Classes
-
-- `GET /api/classes/getAll` - Get all classes
-- `GET /api/classes/getById/:id` - Get class by ID
-- `POST /api/classes/create` - Create new class
-- `PUT /api/classes/update/:id` - Update class
-- `DELETE /api/classes/delete/:id` - Delete class
-
-### Attendance
-
-- `GET /api/attendance/getAll` - Get all attendance records
-- `GET /api/attendance/getById/:id` - Get attendance by ID
-- `POST /api/attendance/create` - Create attendance record
-- `PUT /api/attendance/update/:id` - Update attendance
-- `DELETE /api/attendance/delete/:id` - Delete attendance
-
-## Development Recommendations
-
-### Immediate Next Steps
-
-1. **Complete remaining pages**: Teachers, Classes, Attendance, Finance
-2. **Add data visualization**: Charts and graphs for analytics
-3. **Implement real-time features**: WebSocket for live updates
-4. **Add export functionality**: PDF reports, Excel exports
-5. **Mobile responsiveness**: Ensure perfect mobile experience
-6. **Testing**: Unit and integration tests
-7. **Documentation**: API documentation with Swagger
-
-### Performance Optimizations
-
-1. **Frontend**: Implement React.lazy for code splitting
-2. **Backend**: Add Redis caching for frequently accessed data
-3. **Database**: Index optimization for better query performance
-4. **Images**: Implement image compression and lazy loading
-
-### Security Enhancements
-
-1. **Input validation**: Comprehensive server-side validation
-2. **Rate limiting**: API endpoint protection
-3. **HTTPS**: SSL certificate implementation
-4. **Environment variables**: Secure configuration management
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Support
-
-For support, email your-email@example.com or create an issue in the repository.
 
 ---
 
-**AL-MINHAAJ Management System** - Empowering educational institutions with modern technology.
+## API and Backend
 
-# Al-furqaan-system
+The Go backend provides the application's API endpoints and handles:
+
+- Authentication and authorization.
+- User and role management.
+- School and tenant isolation.
+- Student and teacher operations.
+- Academic and Quranic learning records.
+- Attendance and examination records.
+- Financial operations.
+- Reports and administrative functionality.
+
+The development configuration uses the following API-related paths:
+
+```text
+/api
+/api/v1
+/uploads
+```
+
+The frontend uses the Vite development proxy to communicate with the backend where configured.
+
+For exact endpoint names, request payloads, and response structures, refer to the backend's registered Gin routes and handlers.
+
+---
+
+## Security and Data Protection
+
+Security is an important part of Quranic Academy.
+
+The application includes:
+
+- Role-based access control.
+- Protected API endpoints.
+- School-level tenant isolation.
+- Password security.
+- Authentication and session management.
+- Logout and session revocation.
+- Inactive-student validation.
+- Backend request validation.
+- Protected response caching policies.
+
+Authorization must be enforced by the backend, not just by hiding frontend navigation elements.
+
+---
+
+## Database
+
+Quranic Academy uses PostgreSQL as its primary relational database.
+
+GORM is used for database operations and model management.
+
+The database stores application information such as:
+
+- Schools.
+- Users and roles.
+- Students.
+- Teachers.
+- Classes.
+- Subjects.
+- Attendance.
+- Quranic learning records.
+- Examination records.
+- Fees and financial records.
+- Administrative records.
+
+**Important:** Existing application data must be preserved during development, maintenance, and deployment. Database resets or destructive operations must not be performed without explicit authorization and a verified backup.
+
+---
+
+## Testing and Build
+
+### Backend
+
+From the backend directory:
+
+```bash
+go build ./...
+go vet ./...
+go test ./...
+```
+
+### Frontend
+
+From the frontend directory:
+
+```bash
+npm run build
+```
+
+These commands help verify compilation, static analysis, automated tests, and production frontend builds.
+
+---
+
+## Project Configuration
+
+Keep sensitive configuration outside source control.
+
+Examples of sensitive configuration include:
+
+- PostgreSQL connection credentials.
+- JWT secrets.
+- Authentication configuration.
+- Deployment environment variables.
+
+Use environment-specific configuration and never commit real passwords, private keys, tokens, or production credentials.
+
+---
+
+## Project Goals
+
+Quranic Academy aims to provide Quranic schools with a reliable digital management platform that supports:
+
+1. Efficient school administration.
+2. Organized student and teacher management.
+3. Better monitoring of Quranic learning progress.
+4. Accurate attendance and examination records.
+5. Centralized administrative and financial management.
+6. Secure multi-school operations.
+7. Accessible and responsive user experiences.
+
+---
+
+## License
+
+Refer to the repository's LICENSE file for licensing information.
+
+---
+
+**Quranic Academy SaaS**
+
+*Modernizing Quranic School Management Through Technology.*
