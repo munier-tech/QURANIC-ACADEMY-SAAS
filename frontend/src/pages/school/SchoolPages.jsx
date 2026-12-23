@@ -1,0 +1,342 @@
+import { useEffect, useMemo, useState } from 'react'
+import { LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, BookMarked, FileText, Settings, Search, Trash2, Loader2, Plus } from 'lucide-react'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
+import DashboardShell from '../../layouts/DashboardShell'
+import platformApi from '../../services/platformApi'
+import { useT } from '../../store/langStore'
+import { useApiData, LoadingState, ErrorState, EmptyState, StatCard, StatusBadge, fmtDate, Card, PrimaryButton, GhostButton, Field, inputCls, errMessage, errFields } from '../../components/dashboard/shared'
+
+const todayStr = () => new Date().toISOString().slice(0, 10)
+
+function schoolNav(base) {
+  return [
+    { to: `${base}/dashboard`, key: 'dashboard', icon: LayoutDashboard },
+    { to: `${base}/students`, key: 'students', icon: Users },
+    ...(base === '/school' ? [{ to: '/school/teachers', key: 'teachers', icon: GraduationCap }] : []),
+    { to: `${base}/classes`, key: 'classes', icon: BookOpen },
+    { to: `${base}/attendance`, key: 'attendance', icon: CalendarCheck },
+    { to: `${base}/quran`, key: 'quran', icon: BookMarked },
+    { to: `${base}/reports`, key: 'reports', icon: FileText },
+    ...(base === '/school' ? [{ to: '/school/settings', key: 'settings', icon: Settings }] : []),
+  ]
+}
+
+function Shell({ base, titleKey, children }) {
+  return <DashboardShell titleKey={titleKey} items={schoolNav(base)}>{children}</DashboardShell>
+}
+
+export function DashboardFor({ base, titleKey = 'dashboard' }) {
+  const t = useT()
+  const { data, loading, error, reload } = useApiData(() => platformApi.get(`${base}/dashboard`), [base])
+  if (loading) return <Shell base={base} titleKey={titleKey}><LoadingState /></Shell>
+  if (error) return <Shell base={base} titleKey={titleKey}><ErrorState message={error} onRetry={reload} /></Shell>
+  const d = data || {}
+  return (
+    <Shell base={base} titleKey={titleKey}>
+      <div className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <StatCard label={t('total_students')} value={d.totalStudents} icon={Users} />
+          <StatCard label={t('total_teachers')} value={d.totalTeachers} icon={GraduationCap} tone="from-teal-400 to-cyan-500 shadow-teal-500/30" />
+          <StatCard label={t('total_classes')} value={d.totalClasses} icon={BookOpen} tone="from-emerald-400 to-teal-500 shadow-emerald-500/30" />
+          <StatCard label={t('attendance_today')} value={d.attendanceToday} icon={CalendarCheck} tone="from-amber-400 to-orange-500 shadow-amber-500/30" />
+          <StatCard label={t('quran_today')} value={d.quranRecordsToday} icon={BookMarked} tone="from-amber-400 to-emerald-500 shadow-amber-500/30" />
+        </div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card title={t('attendance')}>
+            {(d.attendanceLast7Days || []).length ? (
+              <div className="h-64 p-4" dir="ltr"><ResponsiveContainer width="100%" height="100%">
+                <BarChart data={d.attendanceLast7Days}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="attendance" fill="#7c3aed" radius={[8, 8, 0, 0]} /></BarChart>
+              </ResponsiveContainer></div>
+            ) : <EmptyState />}
+          </Card>
+          <Card title={t('f_quran')}>
+            {(d.quranBySurah || []).length ? (
+              <div className="h-64 p-4" dir="ltr"><ResponsiveContainer width="100%" height="100%">
+                <BarChart data={d.quranBySurah}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="surah" tick={{ fontSize: 11 }} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="count" fill="#0ea5e9" radius={[8, 8, 0, 0]} /></BarChart>
+              </ResponsiveContainer></div>
+            ) : <EmptyState />}
+          </Card>
+        </div>
+        <Card title={t('students')}>
+          {(d.recentStudents || []).length ? (
+            <ul className="divide-y divide-slate-100">{d.recentStudents.map((s) => (
+              <li key={s.id} className="flex items-center justify-between px-5 py-3"><span className="font-medium text-slate-800">{s.fullName}</span><span className="text-xs text-slate-400">{fmtDate(s.createdAt)}</span></li>
+            ))}</ul>
+          ) : <EmptyState />}
+        </Card>
+      </div>
+    </Shell>
+  )
+}
+
+function useClasses(base) {
+  const [classes, setClasses] = useState([])
+  useEffect(() => { platformApi.get(`${base}/classes`).then((r) => setClasses(r.data?.data?.classes || [])).catch(() => setClasses([])) }, [base])
+  return classes
+}
+
+export function StudentsFor({ base }) {
+  const t = useT()
+  const canEdit = base === '/school'
+  const classes = useClasses(base)
+  const { data, loading, error, reload } = useApiData(() => platformApi.get(`${base}/students`), [base])
+  const [q, setQ] = useState('')
+  const [form, setForm] = useState({ fullName: '', age: '', gender: '', classId: '', motherNumber: '', fatherNumber: '' })
+  const [fe, setFe] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const students = useMemo(() => (data?.students || []).filter((s) => s.fullName?.toLowerCase().includes(q.toLowerCase())), [data, q])
+  const className = (id) => classes.find((c) => c.id === id)?.name || ''
+
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setMsg(''); setFe({})
+    try {
+      await platformApi.post(`${base}/students`, {
+        fullName: form.fullName, age: form.age ? Number(form.age) : null, gender: form.gender,
+        classId: form.classId ? Number(form.classId) : null, motherNumber: form.motherNumber, fatherNumber: form.fatherNumber, status: 'active',
+      })
+      setForm({ fullName: '', age: '', gender: '', classId: '', motherNumber: '', fatherNumber: '' }); reload()
+    } catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
+  }
+  const remove = async (s) => {
+    if (!window.confirm(t('confirm_delete'))) return
+    await platformApi.delete(`${base}/students/${s.id}`); reload()
+  }
+  return (
+    <Shell base={base} titleKey="students">
+      <div className="space-y-6">
+        {canEdit && (
+          <Card title={t('add_student')}>
+            <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
+              <Field label={t('f_fullName')} error={fe.fullName}><input required className={inputCls(fe.fullName)} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
+              <Field label={t('age')} error={fe.age}><input type="number" min="1" className={inputCls(fe.age)} value={form.age} onChange={(e) => setForm({ ...form, age: e.target.value })} /></Field>
+              <Field label={t('gender')}><select className={inputCls()} value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}><option value="">{t('none')}</option><option value="female">{t('female')}</option><option value="male">{t('male')}</option></select></Field>
+              <Field label={t('class')} error={fe.classId}><select className={inputCls(fe.classId)} value={form.classId} onChange={(e) => setForm({ ...form, classId: e.target.value })}><option value="">{t('none')}</option>{classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Field>
+              <Field label={t('mother_number')}><input className={inputCls()} value={form.motherNumber} onChange={(e) => setForm({ ...form, motherNumber: e.target.value })} /></Field>
+              <Field label={t('father_number')}><input className={inputCls()} value={form.fatherNumber} onChange={(e) => setForm({ ...form, fatherNumber: e.target.value })} /></Field>
+              <div className="sm:col-span-3"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_student')}</PrimaryButton>
+                {msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}</div>
+            </form>
+          </Card>
+        )}
+        <Card title={t('students')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
+          {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !students.length ? <EmptyState /> : (
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('f_fullName')}</th><th className="px-5 py-3">{t('age')}</th><th className="px-5 py-3">{t('class')}</th><th className="px-5 py-3">{t('status')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
+              <tbody className="divide-y divide-slate-100">{students.map((s) => (
+                <tr key={s.id} className="hover:bg-emerald-50/50"><td className="px-5 py-3 font-medium text-slate-900">{s.fullName}</td><td className="px-5 py-3 text-slate-600">{s.age ?? '—'}</td><td className="px-5 py-3 text-slate-600">{s.class?.name || className(s.classId)}</td><td className="px-5 py-3"><StatusBadge status={s.status || 'active'} /></td>
+                  {canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
+              ))}</tbody></table></div>
+          )}
+        </Card>
+      </div>
+    </Shell>
+  )
+}
+
+export function TeachersPage() {
+  const t = useT()
+  const { data, loading, error, reload } = useApiData(() => platformApi.get('/school/teachers'))
+  const teachers = data?.teachers || []
+  const [form, setForm] = useState({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '' })
+  const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setFe({}); setMsg('')
+    try { await platformApi.post('/school/teachers', form); setForm({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '' }); reload() }
+    catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
+  }
+  return (
+    <Shell base="/school" titleKey="teachers">
+      <div className="space-y-6">
+        <Card title={t('add_teacher')}>
+          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
+            <Field label={t('f_fullName')} error={fe.fullName}><input required className={inputCls(fe.fullName)} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
+            <Field label={t('f_username')} error={fe.username}><input required className={inputCls(fe.username)} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></Field>
+            <Field label={t('f_email')} error={fe.email}><input required type="email" className={inputCls(fe.email)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+            <Field label={t('f_phone')} error={fe.phoneNumber}><input className={inputCls(fe.phoneNumber)} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} /></Field>
+            <Field label={t('f_password')} error={fe.password}><input required type="password" autoComplete="new-password" className={inputCls(fe.password)} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+            <Field label={t('subject')} error={fe.subject}><input className={inputCls(fe.subject)} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>
+            <div className="sm:col-span-3"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_teacher')}</PrimaryButton>{msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}</div>
+          </form>
+        </Card>
+        <Card title={t('teachers')}>
+          {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !teachers.length ? <EmptyState /> : (
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_email')}</th><th className="px-5 py-3">{t('f_phone')}</th><th className="px-5 py-3">{t('subject')}</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{teachers.map((x) => (
+                <tr key={x.id}><td className="px-5 py-3 font-medium text-slate-900">{x.name}</td><td className="px-5 py-3 text-slate-600">{x.email || '—'}</td><td className="px-5 py-3 text-slate-600">{x.phone || '—'}</td><td className="px-5 py-3 text-slate-600">{x.subject || '—'}</td></tr>
+              ))}</tbody></table></div>
+          )}
+        </Card>
+      </div>
+    </Shell>
+  )
+}
+
+export function ClassesFor({ base }) {
+  const t = useT()
+  const canEdit = base === '/school'
+  const { data, loading, error, reload } = useApiData(() => platformApi.get(`${base}/classes`), [base])
+  const [teachers, setTeachers] = useState([])
+  useEffect(() => { if (canEdit) platformApi.get('/school/teachers').then((r) => setTeachers(r.data?.data?.teachers || [])).catch(() => {}) }, [canEdit])
+  const [form, setForm] = useState({ name: '', level: '', teacherId: '' })
+  const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
+  const classes = data?.classes || []
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setFe({}); setMsg('')
+    try { await platformApi.post('/school/classes', { name: form.name, level: form.level, teacherId: form.teacherId ? Number(form.teacherId) : null, isActive: true }); setForm({ name: '', level: '', teacherId: '' }); reload() }
+    catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
+  }
+  const remove = async (c) => { if (!window.confirm(t('confirm_delete'))) return; await platformApi.delete(`/school/classes/${c.id}`); reload() }
+  return (
+    <Shell base={base} titleKey="classes">
+      <div className="space-y-6">
+        {canEdit && (
+          <Card title={t('add_class')}>
+            <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-4">
+              <Field label={t('name')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+              <Field label={t('level')} error={fe.level}><input className={inputCls(fe.level)} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} /></Field>
+              <Field label={t('teacher')} error={fe.teacherId}><select className={inputCls(fe.teacherId)} value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })}><option value="">{t('none')}</option>{teachers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+              <div className="flex items-end"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_class')}</PrimaryButton></div>
+              {msg && <p className="text-sm text-rose-600 sm:col-span-4">{msg}</p>}
+            </form>
+          </Card>
+        )}
+        <Card title={t('classes')}>
+          {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !classes.length ? <EmptyState /> : (
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('level')}</th><th className="px-5 py-3">{t('teacher')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
+              <tbody className="divide-y divide-slate-100">{classes.map((c) => (
+                <tr key={c.id}><td className="px-5 py-3 font-medium text-slate-900">{c.name}</td><td className="px-5 py-3 text-slate-600">{c.level || '—'}</td><td className="px-5 py-3 text-slate-600">{c.teacher?.name || '—'}</td>{canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
+              ))}</tbody></table></div>
+          )}
+        </Card>
+      </div>
+    </Shell>
+  )
+}
+
+export function AttendanceFor({ base }) {
+  const t = useT()
+  const [date, setDate] = useState(todayStr())
+  const students = useApiData(() => platformApi.get(`${base}/students`), [base])
+  const att = useApiData(() => platformApi.get(`${base}/attendance`, { params: { date } }), [base, date])
+  const [marks, setMarks] = useState({})
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
+  const list = students.data?.students || []
+  const existing = useMemo(() => {
+    const m = {}; (att.data?.attendance || []).forEach((r) => { m[r.studentId] = r.status }); return m
+  }, [att.data])
+  const getStatus = (id) => marks[id] || existing[id] || 'present'
+  const save = async () => {
+    setBusy(true); setMsg('')
+    try {
+      for (const s of list) await platformApi.post(`${base}/attendance`, { studentId: s.id, date, status: getStatus(s.id) })
+      att.reload(); setMsg('✓')
+    } catch (e) { setMsg(errMessage(e)) } finally { setBusy(false) }
+  }
+  return (
+    <Shell base={base} titleKey="attendance">
+      <Card title={t('attendance')} actions={<span className="flex items-center gap-2"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls()} /><PrimaryButton disabled={busy || !list.length} onClick={save}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('save_attendance')}</PrimaryButton></span>}>
+        {students.loading || att.loading ? <LoadingState /> : students.error ? <ErrorState message={students.error} onRetry={students.reload} /> : !list.length ? <EmptyState /> : (
+          <><ul className="divide-y divide-slate-100">{list.map((s) => (
+            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+              <span className="font-medium text-slate-800">{s.fullName}<span className="ms-2 text-xs font-normal text-slate-400">{s.class?.name || ''}</span></span>
+              <span className="flex gap-1.5">{['present', 'absent', 'late'].map((st) => (
+                <button key={st} type="button" onClick={() => setMarks({ ...marks, [s.id]: st })}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${getStatus(s.id) === st ? (st === 'present' ? 'bg-emerald-600 text-white ring-emerald-600' : st === 'absent' ? 'bg-rose-600 text-white ring-rose-600' : 'bg-amber-500 text-white ring-amber-500') : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{t(st)}</button>
+              ))}</span>
+            </li>
+          ))}</ul>
+          {msg && <p className={`px-5 py-3 text-sm ${msg === '✓' ? 'text-emerald-600' : 'text-rose-600'}`}>{msg}</p>}</>
+        )}
+      </Card>
+    </Shell>
+  )
+}
+
+export function QuranFor({ base }) {
+  const t = useT()
+  const students = useApiData(() => platformApi.get(`${base}/students`), [base])
+  const records = useApiData(() => platformApi.get(`${base}/quran`), [base])
+  const [form, setForm] = useState({ studentId: '', surah: '', ayahFrom: '', ayahTo: '', type: 'sabaq', notes: '', date: todayStr() })
+  const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setFe({}); setMsg('')
+    try {
+      await platformApi.post(`${base}/quran`, { studentId: Number(form.studentId), surah: form.surah, ayahFrom: form.ayahFrom, ayahTo: form.ayahTo, type: form.type, notes: form.notes, date: form.date })
+      setForm({ ...form, surah: '', ayahFrom: '', ayahTo: '', notes: '' }); records.reload()
+    } catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
+  }
+  const rows = records.data?.quranRecords || []
+  const studentName = (id) => (students.data?.students || []).find((s) => s.id === id)?.fullName || `#${id}`
+  return (
+    <Shell base={base} titleKey="quran">
+      <div className="space-y-6">
+        <Card title={t('add_quran_record')}>
+          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
+            <Field label={t('student')} error={fe.studentId}><select required className={inputCls(fe.studentId)} value={form.studentId} onChange={(e) => setForm({ ...form, studentId: e.target.value })}><option value="">{t('none')}</option>{(students.data?.students || []).filter((s) => s.isActive !== false).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></Field>
+            <Field label={t('surah')} error={fe.surah}><input required className={inputCls(fe.surah)} value={form.surah} onChange={(e) => setForm({ ...form, surah: e.target.value })} /></Field>
+            <Field label={t('record_type')}><select className={inputCls()} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option value="sabaq">sabaq</option><option value="sabqi">sabqi</option><option value="manzil">manzil</option></select></Field>
+            <Field label={t('ayah_from')}><input className={inputCls()} value={form.ayahFrom} onChange={(e) => setForm({ ...form, ayahFrom: e.target.value })} /></Field>
+            <Field label={t('ayah_to')}><input className={inputCls()} value={form.ayahTo} onChange={(e) => setForm({ ...form, ayahTo: e.target.value })} /></Field>
+            <Field label={t('date')}><input type="date" className={inputCls()} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} /></Field>
+            <div className="sm:col-span-3"><Field label={t('notes')}><input className={inputCls()} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field></div>
+            <div className="sm:col-span-3"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_quran_record')}</PrimaryButton>{msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}</div>
+          </form>
+        </Card>
+        <Card title={t('quran')}>
+          {records.loading ? <LoadingState /> : records.error ? <ErrorState message={records.error} onRetry={records.reload} /> : !rows.length ? <EmptyState /> : (
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('date')}</th><th className="px-5 py-3">{t('student')}</th><th className="px-5 py-3">{t('surah')}</th><th className="px-5 py-3">{t('record_type')}</th><th className="px-5 py-3">{t('notes')}</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{rows.map((r) => (
+                <tr key={r.id}><td className="px-5 py-3 text-slate-500">{r.date}</td><td className="px-5 py-3 font-medium text-slate-900">{studentName(r.studentId)}</td><td className="px-5 py-3 text-slate-600">{r.surah} <span className="text-xs text-slate-400">{r.ayahFrom}{r.ayahTo ? `–${r.ayahTo}` : ''}</span></td><td className="px-5 py-3 text-slate-600">{r.type}</td><td className="px-5 py-3 text-slate-500">{r.notes || '—'}</td></tr>
+              ))}</tbody></table></div>
+          )}
+        </Card>
+      </div>
+    </Shell>
+  )
+}
+
+export function ReportsFor({ base }) {
+  return <DashboardFor base={base} titleKey="reports" />
+}
+
+export function SchoolSettingsPage() {
+  const t = useT()
+  const { data, loading, error, reload } = useApiData(() => platformApi.get('/school/profile'))
+  const [form, setForm] = useState(null)
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
+  useEffect(() => { if (data?.school) setForm(data.school) }, [data])
+  if (loading) return <Shell base="/school" titleKey="settings"><LoadingState /></Shell>
+  if (error || !form) return <Shell base="/school" titleKey="settings"><ErrorState message={error || t('no_data')} onRetry={reload} /></Shell>
+  const save = async (e) => {
+    e.preventDefault(); setBusy(true); setMsg('')
+    try {
+      await platformApi.put('/school/profile', {
+        school_name: form.schoolName, school_address: form.schoolAddress, school_phone_number: form.schoolPhoneNumber || '',
+        school_email: form.schoolEmail || '', city: form.city, country: form.country, administrative_area: form.administrativeArea || '',
+      })
+      setMsg(t('settings_saved')); reload()
+    } catch (err) { setMsg(errMessage(err)) } finally { setBusy(false) }
+  }
+  const set = (k, v) => setForm({ ...form, [k]: v })
+  return (
+    <Shell base="/school" titleKey="settings">
+      <Card title={t('school_profile')}>
+        <form onSubmit={save} className="grid gap-4 p-5 sm:grid-cols-2">
+          <Field label={t('f_schoolName')}><input className={inputCls()} value={form.schoolName || ''} onChange={(e) => set('schoolName', e.target.value)} /></Field>
+          <Field label={t('f_schoolPhone')}><input className={inputCls()} value={form.schoolPhoneNumber || ''} onChange={(e) => set('schoolPhoneNumber', e.target.value)} /></Field>
+          <Field label={t('f_schoolEmail')}><input className={inputCls()} value={form.schoolEmail || ''} onChange={(e) => set('schoolEmail', e.target.value)} /></Field>
+          <Field label={t('f_city')}><input className={inputCls()} value={form.city || ''} onChange={(e) => set('city', e.target.value)} /></Field>
+          <div className="sm:col-span-2"><Field label={t('f_schoolAddress')}><input className={inputCls()} value={form.schoolAddress || ''} onChange={(e) => set('schoolAddress', e.target.value)} /></Field></div>
+          <div className="sm:col-span-2 flex items-center gap-3">
+            <PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('save')}</PrimaryButton>
+            {msg && <span className="text-sm text-emerald-600">{msg}</span>}
+          </div>
+        </form>
+      </Card>
+    </Shell>
+  )
+}

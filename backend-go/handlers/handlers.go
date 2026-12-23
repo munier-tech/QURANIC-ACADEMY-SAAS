@@ -1,0 +1,546 @@
+package handlers
+
+import (
+	"errors"
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+
+	"quranic-academy/config"
+	"quranic-academy/locations"
+	"quranic-academy/middleware"
+	"quranic-academy/models"
+	"quranic-academy/repositories"
+	"quranic-academy/services"
+	"quranic-academy/utils"
+)
+
+type Handler struct {
+	Cfg          config.Config
+	Users        *repositories.UserRepo
+	Schools      *repositories.SchoolRepo
+	Apps         *repositories.ApplicationRepo
+	Audit        *repositories.AuditRepo
+	Tenant       *repositories.TenantRepo
+	Auth         *services.AuthService
+	Platform     *services.PlatformService
+	School       *services.SchoolService
+	LegacyAuth   *services.LegacyAuthService
+	LegacySchool *services.LegacySchoolService
+	LegacyNode   *services.LegacyNodeService
+	Sessions     *repositories.SessionRepo
+}
+
+func handleSvcErr(c *gin.Context, err error) {
+	var fe services.FieldErrors
+	if errors.As(err, &fe) {
+		utils.ErrFields(c, http.StatusUnprocessableEntity, fe)
+		return
+	}
+	switch {
+	case errors.Is(err, services.ErrNotFound):
+		utils.Err(c, http.StatusNotFound, "not_found", "record not found")
+	case errors.Is(err, services.ErrForbidden):
+		utils.Err(c, http.StatusForbidden, "forbidden", "forbidden")
+	case errors.Is(err, services.ErrConflict):
+		utils.Err(c, http.StatusConflict, "conflict", "conflict")
+	case errors.Is(err, services.ErrStudentInactive):
+		utils.Err(c, http.StatusConflict, "STUDENT_INACTIVE", "student is deactivated")
+	case errors.Is(err, services.ErrStudentAlreadyExists):
+		utils.Err(c, http.StatusConflict, "STUDENT_ALREADY_EXISTS", "student already exists")
+	default:
+		utils.Err(c, http.StatusBadRequest, "bad_request", err.Error())
+	}
+}
+func paramID(c *gin.Context, name string) uint {
+	v, _ := strconv.ParseUint(c.Param(name), 10, 64)
+	return uint(v)
+}
+
+// ---- Auth -------------------------------------------------------------------
+func (h *Handler) Register(c *gin.Context) {
+	var in services.RegisterInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	user, app, err := h.Auth.Register(in, c.ClientIP())
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusCreated, gin.H{
+		"user": user.PublicUser(),
+		"application": gin.H{
+			"id": app.ID, "reference": app.Reference, "status": app.Status,
+			"schoolName": app.SchoolName, "createdAt": app.CreatedAt,
+		},
+	})
+}
+
+func (h *Handler) Login(c *gin.Context) {
+	var in struct {
+		Login    string `json:"login"`
+		Username string `json:"username"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if err := c.ShouldBindJSON(&in); err != nil || in.Password == "" {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "login and password required")
+		return
+	}
+	login := in.Login
+	if login == "" {
+		login = in.Username
+	}
+	if login == "" {
+		login = in.Email
+	}
+	if login == "" {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "login and password required")
+		return
+	}
+	user, token, refreshRaw, err := h.Auth.LoginSession(login, in.Password, c.ClientIP(), c.GetHeader("User-Agent"))
+	if err != nil {
+		utils.Err(c, http.StatusUnauthorized, "invalid_credentials", "invalid login or password")
+		return
+	}
+	h.LegacyNode.RecordLoginDevice(user.ID, c.GetHeader("User-Agent"), c.ClientIP(), true, "")
+	h.setRefreshCookie(c, refreshRaw)
+	resp := gin.H{"token": token, "user": user.PublicUser()}
+	// Include application status for pending owners so the UI can route them.
+	if user.Role.Name == models.RoleSchoolOwner && user.SchoolID == nil {
+		if app, err := h.Apps.ByApplicant(user.ID); err == nil {
+			resp["application"] = gin.H{"id": app.ID, "reference": app.Reference, "status": app.Status, "rejectionReason": app.RejectionReason, "createdAt": app.CreatedAt}
+		}
+	}
+	utils.OK(c, http.StatusOK, resp)
+}
+
+// RefreshTokenCookie is the HttpOnly cookie carrying the rotating refresh token.
+// The raw token is never returned in a JSON body and never stored client-side
+// in localStorage; only its SHA-256 hash exists in the database.
+const RefreshTokenCookie = "qa_refresh"
+
+func (h *Handler) setRefreshCookie(c *gin.Context, raw string) {
+	maxAge := h.Cfg.RefreshTokenDays * 24 * 3600
+	if maxAge <= 0 {
+		maxAge = 30 * 24 * 3600
+	}
+	c.SetSameSite(http.SameSiteLaxMode)
+	// Path "/api" (not "/api/v1/auth") so the SAME session cookie also
+	// authenticates the legacy /api/* (Luqmaan) endpoints, which accept the
+	// qa_refresh cookie via LegacyAuthenticate. "/api" is a prefix of both
+	// /api/v1/auth/* and /api/*, so platform refresh keeps working.
+	c.SetCookie(RefreshTokenCookie, raw, maxAge, "/api", "", h.Cfg.CookieSecure, true)
+}
+
+func (h *Handler) clearRefreshCookie(c *gin.Context) {
+	c.SetSameSite(http.SameSiteLaxMode)
+	c.SetCookie(RefreshTokenCookie, "", -1, "/api", "", h.Cfg.CookieSecure, true)
+	// Clear any legacy-path cookie issued before the path unification above.
+	c.SetCookie(RefreshTokenCookie, "", -1, "/api/v1/auth", "", h.Cfg.CookieSecure, true)
+}
+
+// Refresh rotates the refresh token (cookie) and returns a fresh access token.
+// Reuse of a revoked token revokes the whole token family (see AuthService).
+func (h *Handler) Refresh(c *gin.Context) {
+	raw, err := c.Cookie(RefreshTokenCookie)
+	if err != nil || raw == "" {
+		utils.Err(c, http.StatusUnauthorized, "invalid_refresh", "refresh token required")
+		return
+	}
+	user, access, newRaw, err := h.Auth.Refresh(raw, c.ClientIP(), c.GetHeader("User-Agent"))
+	if err != nil {
+		h.clearRefreshCookie(c)
+		utils.Err(c, http.StatusUnauthorized, "invalid_refresh", "session expired or revoked; sign in again")
+		return
+	}
+	h.setRefreshCookie(c, newRaw)
+	utils.OK(c, http.StatusOK, gin.H{"token": access, "user": user.PublicUser()})
+}
+
+// Logout revokes the presented refresh session (cookie) or, for bearer-only
+// clients, all sessions of the authenticated user. Always clears the cookie.
+func (h *Handler) Logout(c *gin.Context) {
+	// Revoke the presented access token (JTI) immediately so it cannot be
+	// used again until its natural expiry, independent of refresh revocation.
+	if claims, err := utils.ParseToken(h.Cfg.JWTSecret, authBearer(c)); err == nil && claims.ID != "" {
+		_ = h.Sessions.RevokeAccessToken(claims.ID, claims.UserID, claims.ExpiresAt.Time)
+	}
+	if raw, err := c.Cookie(RefreshTokenCookie); err == nil && raw != "" {
+		h.Auth.Logout(raw)
+	} else if claims, err := utils.ParseToken(h.Cfg.JWTSecret, authBearer(c)); err == nil {
+		_ = h.Auth.RevokeAllUserSessionsOn(h.Auth.DB, claims.UserID)
+	}
+	h.clearRefreshCookie(c)
+	utils.OK(c, http.StatusOK, gin.H{"loggedOut": true})
+}
+
+func authBearer(c *gin.Context) string {
+	hdr := c.GetHeader("Authorization")
+	if len(hdr) > 7 && hdr[:7] == "Bearer " {
+		return hdr[7:]
+	}
+	return ""
+}
+
+func (h *Handler) Me(c *gin.Context) {
+	u := middleware.CurrentUser(c)
+	if u == nil {
+		utils.Err(c, http.StatusUnauthorized, "unauthorized", "no user")
+		return
+	}
+	if u.Role.Name == models.RoleSchoolOwner && u.SchoolID == nil {
+		if app, err := h.Apps.ByApplicant(u.ID); err == nil {
+			utils.OK(c, http.StatusOK, gin.H{"user": u.PublicUser(), "application": gin.H{"id": app.ID, "reference": app.Reference, "status": app.Status, "rejectionReason": app.RejectionReason, "createdAt": app.CreatedAt}})
+			return
+		}
+	}
+	utils.OK(c, http.StatusOK, gin.H{"user": u.PublicUser()})
+}
+
+// ---- Public -----------------------------------------------------------------
+func (h *Handler) Locations(c *gin.Context) {
+	utils.OK(c, http.StatusOK, gin.H{"countries": locations.All(), "otherCity": locations.OtherCity})
+}
+func (h *Handler) ApplicationStatus(c *gin.Context) {
+	app, err := h.Apps.ByReference(c.Param("reference"))
+	if err != nil {
+		utils.Err(c, http.StatusNotFound, "not_found", "application not found")
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"application": app})
+}
+func (h *Handler) Features(c *gin.Context) {
+	utils.OK(c, http.StatusOK, gin.H{"features": []string{
+		"student_management", "teacher_management", "class_halaqa_management",
+		"attendance_management", "quran_memorization_tracking", "daily_quran_reports",
+		"student_performance_reports", "role_based_access_control", "school_settings",
+	}})
+}
+
+// ---- Platform ---------------------------------------------------------------
+func (h *Handler) PlatformDashboard(c *gin.Context) {
+	d, err := h.Platform.Dashboard()
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, d)
+}
+func (h *Handler) ListApplications(c *gin.Context) {
+	apps, err := h.Apps.List(c.Query("status"), c.Query("search"))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"applications": apps})
+}
+func (h *Handler) GetApplication(c *gin.Context) {
+	app, err := h.Apps.ByID(paramID(c, "id"))
+	if err != nil {
+		utils.Err(c, http.StatusNotFound, "not_found", "application not found")
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"application": app})
+}
+func (h *Handler) ApproveApplication(c *gin.Context) {
+	app, school, err := h.Platform.Approve(paramID(c, "id"), middleware.CurrentUser(c).ID, c.ClientIP())
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	token, _ := h.Auth.IssueToken(middleware.CurrentUser(c))
+	_ = token
+	utils.OK(c, http.StatusOK, gin.H{"application": app, "school": school})
+}
+func (h *Handler) RejectApplication(c *gin.Context) {
+	var in struct {
+		Reason string `json:"reason"`
+	}
+	_ = c.ShouldBindJSON(&in)
+	app, err := h.Platform.Reject(paramID(c, "id"), middleware.CurrentUser(c).ID, in.Reason, c.ClientIP())
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"application": app})
+}
+func (h *Handler) UnderReviewApplication(c *gin.Context) {
+	app, err := h.Platform.SetUnderReview(paramID(c, "id"), middleware.CurrentUser(c).ID, c.ClientIP())
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"application": app})
+}
+func (h *Handler) ListSchools(c *gin.Context) {
+	schools, err := h.Schools.List(c.Query("search"), c.Query("status"))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"schools": schools})
+}
+func (h *Handler) GetSchool(c *gin.Context) {
+	s, err := h.Schools.ByID(paramID(c, "id"))
+	if err != nil {
+		utils.Err(c, http.StatusNotFound, "not_found", "school not found")
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"school": s})
+}
+func (h *Handler) SuspendSchool(c *gin.Context) {
+	s, err := h.Platform.SuspendSchool(paramID(c, "id"), middleware.CurrentUser(c).ID, c.ClientIP())
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"school": s})
+}
+func (h *Handler) ActivateSchool(c *gin.Context) {
+	s, err := h.Platform.ActivateSchool(paramID(c, "id"), middleware.CurrentUser(c).ID, c.ClientIP())
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"school": s})
+}
+func (h *Handler) PlatformUsers(c *gin.Context) {
+	var users []models.User
+	if err := h.Users.WithRole().Order("created_at DESC").Limit(200).Find(&users).Error; err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	out := make([]map[string]interface{}, 0, len(users))
+	for i := range users {
+		out = append(out, users[i].PublicUser())
+	}
+	utils.OK(c, http.StatusOK, gin.H{"users": out})
+}
+func (h *Handler) AuditLogs(c *gin.Context) {
+	logs, err := h.Audit.List(200)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"auditLogs": logs})
+}
+
+// ---- School / teacher (tenant-scoped) ---------------------------------------
+func (h *Handler) actor(c *gin.Context) services.Actor {
+	return h.School.ResolveActor(middleware.CurrentUser(c))
+}
+func (h *Handler) SchoolDashboard(c *gin.Context) {
+	d, err := h.School.Dashboard(h.actor(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, d)
+}
+func (h *Handler) SchoolProfile(c *gin.Context) {
+	school, setting, err := h.School.Profile(h.actor(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"school": school, "settings": setting})
+}
+func (h *Handler) UpdateSchoolProfile(c *gin.Context) {
+	var in map[string]interface{}
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	if err := h.School.UpdateProfile(h.actor(c), in); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	h.SchoolProfile(c)
+}
+func (h *Handler) SchoolUsers(c *gin.Context) {
+	users, err := h.Users.ListBySchool(middleware.CurrentSchoolID(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	out := make([]map[string]interface{}, 0, len(users))
+	for i := range users {
+		out = append(out, users[i].PublicUser())
+	}
+	utils.OK(c, http.StatusOK, gin.H{"users": out})
+}
+func (h *Handler) SchoolSettings(c *gin.Context) { h.SchoolProfile(c) }
+
+func (h *Handler) ListTeachers(c *gin.Context) {
+	teachers, err := h.Tenant.ListTeachers(middleware.CurrentSchoolID(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"teachers": teachers})
+}
+func (h *Handler) CreateTeacher(c *gin.Context) {
+	var in services.CreateTeacherInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	prof, user, err := h.School.CreateTeacher(h.actor(c), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusCreated, gin.H{"teacher": prof, "user": user.PublicUser()})
+}
+
+func (h *Handler) ListStudents(c *gin.Context) {
+	status := c.Query("status")
+	students, err := h.School.ListStudents(h.actor(c), status)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"students": students})
+}
+func (h *Handler) GetStudent(c *gin.Context) {
+	st, err := h.School.GetStudent(h.actor(c), paramID(c, "id"))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"student": st})
+}
+func (h *Handler) CreateStudent(c *gin.Context) {
+	var in models.Student
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	// Never trust a client-supplied schoolId.
+	in.SchoolID = 0
+	in.ID = 0
+	st, err := h.School.CreateStudent(h.actor(c), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusCreated, gin.H{"student": st})
+}
+func (h *Handler) UpdateStudent(c *gin.Context) {
+	var in models.Student
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	if err := h.School.UpdateStudent(h.actor(c), paramID(c, "id"), in); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	h.GetStudent(c)
+}
+func (h *Handler) DeleteStudent(c *gin.Context) {
+	if err := h.School.DeleteStudent(h.actor(c), paramID(c, "id")); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"deleted": true})
+}
+
+func (h *Handler) ListClasses(c *gin.Context) {
+	classes, err := h.School.ListClasses(h.actor(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"classes": classes})
+}
+func (h *Handler) CreateClass(c *gin.Context) {
+	var in models.Class
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	in.SchoolID = 0
+	in.ID = 0
+	cl, err := h.School.CreateClass(h.actor(c), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusCreated, gin.H{"class": cl})
+}
+func (h *Handler) UpdateClass(c *gin.Context) {
+	var in models.Class
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	if err := h.School.UpdateClass(h.actor(c), paramID(c, "id"), in); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"updated": true})
+}
+func (h *Handler) DeleteClass(c *gin.Context) {
+	if err := h.School.DeleteClass(h.actor(c), paramID(c, "id")); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"deleted": true})
+}
+
+func (h *Handler) MarkAttendance(c *gin.Context) {
+	var in models.Attendance
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	in.SchoolID = 0
+	if err := h.School.MarkAttendance(h.actor(c), in); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"saved": true})
+}
+func (h *Handler) ListAttendance(c *gin.Context) {
+	rows, err := h.School.ListAttendance(h.actor(c), c.Query("date"))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"attendance": rows})
+}
+func (h *Handler) CreateQuranRecord(c *gin.Context) {
+	var in models.QuranRecord
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	in.SchoolID = 0
+	in.ID = 0
+	if err := h.School.CreateQuranRecord(h.actor(c), in); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusCreated, gin.H{"saved": true})
+}
+func (h *Handler) ListQuranRecords(c *gin.Context) {
+	rows, err := h.School.ListQuranRecords(h.actor(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"quranRecords": rows})
+}
+func (h *Handler) SchoolReports(c *gin.Context) {
+	d, err := h.School.Reports(h.actor(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, d)
+}

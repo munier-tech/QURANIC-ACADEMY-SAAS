@@ -1,0 +1,191 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Theme transition styles */
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}
+
+/* Custom scrollbar for dark mode */
+.dark ::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #1e293b;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Light mode scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* RTL Support */
+html[dir="rtl"] {
+  direction: rtl;
+  unicode-bidi: embed;
+}
+
+html[dir="rtl"] body {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="rtl"] .text-left {
+  text-align: right !important;
+}
+
+html[dir="rtl"] .text-right {
+  text-align: left !important;
+}
+
+html[dir="rtl"] .ml-auto,
+html[dir="rtl"] .margin-left-auto {
+  margin-right: auto !important;
+  margin-left: 0 !important;
+}
+
+html[dir="rtl"] .mr-auto,
+html[dir="rtl"] .margin-right-auto {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+
+html[dir="rtl"] .ml-2, html[dir="rtl"] .ml-3, html[dir="rtl"] .ml-4,
+html[dir="rtl"] .ml-5, html[dir="rtl"] .ml-6, html[dir="rtl"] .ml-8,
+html[dir="rtl"] .ml-10, html[dir="rtl"] .ml-12, html[dir="rtl"] .ml-16,
+html[dir="rtl"] .ml-20, html[dir="rtl"] .ml-24, html[dir="rtl"] .ml-32,
+html[dir="rtl"] .ml-40, html[dir="rtl"] .ml-48, html[dir="rtl"] .ml-56,
+html[dir="rtl"] .ml-64, html[dir="rtl"] .ml-px {
+  margin-right: var(--ml-original, 0) !important;
+  margin-left: 0 !important;
+}
+
+html[dir="rtl"] .mr-2, html[dir="rtl"] .mr-3, html[dir="rtl"] .mr-4,
+html[dir="rtl"] .mr-5, html[dir="rtl"] .mr-6, html[dir="rtl"] .mr-8,
+html[dir="rtl"] .mr-10, html[dir="rtl"] .mr-12, html[dir="rtl"] .mr-16,
+html[dir="rtl"] .mr-20, html[dir="rtl"] .mr-24, html[dir="rtl"] .mr-32,
+html[dir="rtl"] .mr-40, html[dir="rtl"] .mr-48, html[dir="rtl"] .mr-56,
+html[dir="rtl"] .mr-64, html[dir="rtl"] .mr-px {
+  margin-left: var(--mr-original, 0) !important;
+  margin-right: 0 !important;
+}
+
+html[dir="rtl"] .pl-2, html[dir="rtl"] .pl-3, html[dir="rtl"] .pl-4,
+html[dir="rtl"] .pl-5, html[dir="rtl"] .pl-6, html[dir="rtl"] .pl-8,
+html[dir="rtl"] .pl-10, html[dir="rtl"] .pl-12, html[dir="rtl"] .pl-16,
+html[dir="rtl"] .pl-20, html[dir="rtl"] .pl-24, html[dir="rtl"] .pl-32,
+html[dir="rtl"] .pl-40, html[dir="rtl"] .pl-48, html[dir="rtl"] .pl-56,
+html[dir="rtl"] .pl-64 {
+  padding-right: var(--pl-original, 0) !important;
+  padding-left: 0 !important;
+}
+
+html[dir="rtl"] .pr-2, html[dir="rtl"] .pr-3, html[dir="rtl"] .pr-4,
+html[dir="rtl"] .pr-5, html[dir="rtl"] .pr-6, html[dir="rtl"] .pr-8,
+html[dir="rtl"] .pr-10, html[dir="rtl"] .pr-12, html[dir="rtl"] .pr-16,
+html[dir="rtl"] .pr-20, html[dir="rtl"] .pr-24, html[dir="rtl"] .pr-32,
+html[dir="rtl"] .pr-40, html[dir="rtl"] .pr-48, html[dir="rtl"] .pr-56,
+html[dir="rtl"] .pr-64 {
+  padding-left: var(--pr-original, 0) !important;
+  padding-right: 0 !important;
+}
+
+html[dir="rtl"] .space-x-reverse > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-x-reverse: 0;
+}
+
+html[dir="rtl"] .transform {
+  transform: translateX(var(--tw-translate-x, 0)) scale(var(--tw-scale-x, 1)) rotate(var(--tw-rotate, 0)) skewX(var(--tw-skew-x, 0)) skewY(var(--tw-skew-y, 0)) scaleX(var(--tw-scale-x, 1)) scaleY(var(--tw-scale-y, 1));
+}
+
+/* Arabic font support */
+html[dir="rtl"] {
+  font-family: 'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', serif;
+}
+
+html[dir="rtl"] input,
+html[dir="rtl"] textarea,
+html[dir="rtl"] select,
+html[dir="rtl"] button {
+  font-family: 'Amiri', 'Noto Naskh Arabic', 'Scheherazade New', serif;
+}
+
+/* ===== Quranic Academy shared design system =====
+   Component-layer classes: Tailwind utility classes on elements always win,
+   so these only provide consistent defaults where a page sets nothing. */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+  }
+  ::selection {
+    background: rgb(16 185 129 / 0.25);
+  }
+  :focus-visible {
+    outline: 2px solid rgb(5 150 105 / 0.55);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .qa-card {
+    @apply rounded-2xl bg-white shadow-sm ring-1 ring-slate-200/80 dark:bg-slate-900 dark:ring-slate-700/60;
+  }
+  .qa-table {
+    @apply w-full text-sm text-slate-700 dark:text-slate-200;
+  }
+  .qa-table thead th {
+    @apply bg-emerald-50/80 px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-emerald-950 dark:bg-slate-800 dark:text-slate-100;
+  }
+  .qa-table tbody td {
+    @apply px-4 py-3 align-middle;
+  }
+  .qa-table tbody tr {
+    @apply transition-colors hover:bg-emerald-50/60 dark:hover:bg-slate-800/70;
+  }
+  html[dir="rtl"] .qa-table thead th {
+    text-align: right;
+  }
+  .qa-input {
+    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100;
+  }
+  .qa-label {
+    @apply mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200;
+  }
+  .qa-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:pointer-events-none disabled:opacity-60;
+  }
+  .qa-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm ring-1 ring-slate-300 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:pointer-events-none disabled:opacity-60 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-600 dark:hover:bg-slate-800;
+  }
+  .qa-badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .qa-modal-card {
+    @apply w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-slate-900/10 dark:bg-slate-900;
+  }
+}
