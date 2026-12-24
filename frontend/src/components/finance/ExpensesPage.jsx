@@ -4,6 +4,12 @@ import { toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import axios from '../../config/axios';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const CATEGORIES = ['Kiro', 'Koronto', 'Mushahar', 'Biyo', 'Alaab', 'Kharash Kale'];
 
@@ -108,7 +114,7 @@ const ExpensesPage = () => {
       setForm({ account: '', amount: '', category: '', date: today(), description: '' });
       await load();
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     } finally {
       setSaving(false);
     }
@@ -119,7 +125,7 @@ const ExpensesPage = () => {
       await axios.patch(`/expenses/${id}/void`, { note: 'La tirtiray' });
       await load();
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     }
   };
 

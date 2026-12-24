@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import { toast } from 'react-toastify';
 import axios from '../../config/axios';
 import {
@@ -15,12 +21,12 @@ const formatCurrency = (amount) => {
 };
 
 const summaryCards = [
-  { key: 'totalExpected', label: 'summaryCard1', icon: DollarSign, color: 'text-slate-900', bg: 'bg-slate-100' },
-  { key: 'totalPaid', label: 'summaryCard2', icon: CheckCircle, color: 'text-emerald-700', bg: 'bg-emerald-100' },
-  { key: 'totalOutstanding', label: 'summaryCard3', icon: CreditCard, color: 'text-rose-700', bg: 'bg-rose-100' },
-  { key: 'currentMonthWaived', label: 'summaryCard4', icon: AlertCircle, color: 'text-amber-700', bg: 'bg-amber-100' },
-  { key: 'totalWaived', label: 'summaryCard5', icon: Minus, color: 'text-emerald-700', bg: 'bg-emerald-100' },
-  { key: 'totalDebt', label: 'summaryCard6', icon: Users, color: 'text-rose-900', bg: 'bg-rose-50' },
+  { key: 'totalExpected', label: 'sfSummaryCard1', icon: DollarSign, color: 'text-slate-900', bg: 'bg-slate-100' },
+  { key: 'totalPaid', label: 'sfSummaryCard2', icon: CheckCircle, color: 'text-emerald-700', bg: 'bg-emerald-100' },
+  { key: 'totalOutstanding', label: 'sfSummaryCard3', icon: CreditCard, color: 'text-rose-700', bg: 'bg-rose-100' },
+  { key: 'currentMonthWaived', label: 'sfSummaryCard4', icon: AlertCircle, color: 'text-amber-700', bg: 'bg-amber-100' },
+  { key: 'totalWaived', label: 'sfSummaryCard5', icon: Minus, color: 'text-emerald-700', bg: 'bg-emerald-100' },
+  { key: 'totalDebt', label: 'sfSummaryCard6', icon: Users, color: 'text-rose-900', bg: 'bg-rose-50' },
 ];
 
 export default function WarbixintaLacagaha() {
@@ -65,7 +71,7 @@ export default function WarbixintaLacagaha() {
       const res = await axios.get(`/student-fees/summary?${params.toString()}`);
       setSummary(res.data.summary || {});
     } catch (error) {
-      toast.error(error.response?.data?.message || t('summaryError') || 'Soo koobka lama soo saari karin');
+      toast.error(apiErr(error, t('summaryError') || 'Soo koobka lama soo saari karin'));
     } finally {
       setLoading(false);
     }
@@ -84,7 +90,7 @@ export default function WarbixintaLacagaha() {
       setPage(res.data.page || 1);
       setTotalPages(res.data.totalPages || 0);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('reportError') || 'Warbixinta lama soo saari karin');
+      toast.error(apiErr(error, t('reportError') || 'Warbixinta lama soo saari karin'));
     } finally {
       setReportLoading(false);
     }

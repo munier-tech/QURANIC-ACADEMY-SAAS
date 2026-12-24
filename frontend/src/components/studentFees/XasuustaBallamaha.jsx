@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import { toast } from 'react-toastify';
 import axios from '../../config/axios';
 import {
@@ -115,7 +121,7 @@ export default function XasuustaBallamaha() {
       setPage(res.data.page || 1);
       setTotalPages(res.data.totalPages || 0);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('appointmentError') || 'Balamaha lama soo saari karin');
+      toast.error(apiErr(error, t('appointmentError') || 'Balamaha lama soo saari karin'));
     } finally {
       setLoading(false);
     }
@@ -135,7 +141,7 @@ export default function XasuustaBallamaha() {
       const res = await axios.get(`/student-fees/appointments/students?classId=${classId}`);
       setStudents(res.data.students || []);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('studentError') || 'Ardayda lama soo saari karin');
+      toast.error(apiErr(error, t('studentError') || 'Ardayda lama soo saari karin'));
     } finally {
       setLoadingStudents(false);
     }
@@ -181,7 +187,7 @@ export default function XasuustaBallamaha() {
       resetForm();
       fetchAppointments(1);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('appointmentError') || 'Ballanta lama abuurin karin');
+      toast.error(apiErr(error, t('appointmentError') || 'Ballanta lama abuurin karin'));
     } finally {
       setCreating(false);
     }
@@ -212,7 +218,7 @@ export default function XasuustaBallamaha() {
       setEditForm({ appointmentDate: '', appointmentTime: '', timeSlot: '', customTime: '', notes: '', status: '' });
       fetchAppointments(page);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('appointmentError') || 'Ballanta lama cusboonaysiin karin');
+      toast.error(apiErr(error, t('appointmentError') || 'Ballanta lama cusboonaysiin karin'));
     } finally {
       setCreating(false);
     }
@@ -224,7 +230,7 @@ export default function XasuustaBallamaha() {
       toast.success(res.data.message);
       fetchAppointments(page);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('appointmentError') || 'Xaaladda lama beddelin karin');
+      toast.error(apiErr(error, t('appointmentError') || 'Xaaladda lama beddelin karin'));
     }
   };
 
@@ -235,7 +241,7 @@ export default function XasuustaBallamaha() {
       toast.success(res.data.message);
       fetchAppointments(page);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('appointmentError') || 'Ballanta lama tirti karin');
+      toast.error(apiErr(error, t('appointmentError') || 'Ballanta lama tirti karin'));
     }
   };
 

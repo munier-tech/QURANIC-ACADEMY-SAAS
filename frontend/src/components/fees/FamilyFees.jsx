@@ -3,6 +3,12 @@ import { FiPlus, FiUsers, FiDollarSign, FiCalendar, FiCheck, FiX, FiSearch } fro
 import { toast } from 'react-hot-toast';
 import { useFamilyFeeStore } from '../../store/familyFeeStore';
 import useStudentsStore from '../../store/studentsStore';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const FamilyFees = () => {
   const { 
@@ -100,7 +106,7 @@ const FamilyFees = () => {
       await getAllFamilyFees({ month: form.month, year: form.year });
     } catch (err) {
       toast.dismiss(CREATE_TOAST_ID);
-      toast.error(err.response?.data?.message || 'Khalad ayaa dhacay');
+      toast.error(apiErr(err, 'Khalad ayaa dhacay'));
     }
   };
 
@@ -119,7 +125,7 @@ const FamilyFees = () => {
       await getAllFamilyFees({ month: form.month, year: form.year });
     } catch (err) {
       toast.dismiss(PAYMENT_TOAST_ID);
-      toast.error(err.response?.data?.message || 'Khalad ayaa dhacay lacag bixinta');
+      toast.error(apiErr(err, 'Khalad ayaa dhacay lacag bixinta'));
     }
   };
 

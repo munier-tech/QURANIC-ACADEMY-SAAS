@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import axios from '../config/axios' // Make sure this has withCredentials: true
 import toast from 'react-hot-toast'
+import { extractApiError, translateError } from '../utils/saveToast'
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const useAuthStore = create((set, get) => ({
   user: null,
@@ -142,7 +148,7 @@ const useAuthStore = create((set, get) => ({
       console.error('Error response data:', error.response.data)
     }
     set({ isLoading: false })
-    toast.error(error.response?.data?.message || 'Signup failed. Please try again.')
+    toast.error(apiErr(error, 'Signup failed. Please try again.'))
     return { success: false }
   }
 },
@@ -154,7 +160,7 @@ const useAuthStore = create((set, get) => ({
       set({ users: response.data.users, userLoading: false });
       return { success: true, users: response.data.users };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to fetch users');
+      toast.error(apiErr(error, 'Failed to fetch users'));
       set({ userLoading: false });
       return { success: false, message: error.response?.data?.message };
     }
@@ -182,7 +188,7 @@ const useAuthStore = create((set, get) => ({
       toast.success('User updated successfully');
       return { success: true, user: updatedUser };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update user');
+      toast.error(apiErr(error, 'Failed to update user'));
       set({ userLoading: false });
       return { success: false, message: error.response?.data?.message };
     }
@@ -233,7 +239,7 @@ const useAuthStore = create((set, get) => ({
       toast.success('User deleted successfully');
       return { success: true };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to delete user');
+      toast.error(apiErr(error, 'Failed to delete user'));
       set({ userLoading: false });
       return { success: false, message: error.response?.data?.message };
     }

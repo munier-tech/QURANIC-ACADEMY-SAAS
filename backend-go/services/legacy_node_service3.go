@@ -176,15 +176,19 @@ func (s *LegacyNodeService) NodeStudentDetailView(st models.Student) map[string]
 	return out
 }
 
-func (s *LegacyNodeService) NodeStudentsByClass(actor LegacyActor, classID uint) ([]models.Student, error) {
+func (s *LegacyNodeService) NodeStudentsByClass(actor LegacyActor, classID uint, educationCategory string) ([]models.Student, error) {
 	if err := s.requireSchool(actor); err != nil {
 		return nil, err
 	}
 	if err := s.requireTeacherClass(actor, classID); err != nil {
 		return nil, err
 	}
+	q := s.DB.Where("school_id = ? AND class_id = ? AND is_active = ?", actor.SchoolID, classID, true)
+	if educationCategory != "" && educationCategory != "ALL" {
+		q = q.Where("education_category = ?", educationCategory)
+	}
 	var out []models.Student
-	if err := s.DB.Where("school_id = ? AND class_id = ?", actor.SchoolID, classID).Order("full_name").Find(&out).Error; err != nil {
+	if err := q.Order("full_name").Find(&out).Error; err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -676,7 +680,7 @@ func (s *LegacyNodeService) NodeListClasses(actor LegacyActor) ([]models.Class, 
 	if err := s.requireSchool(actor); err != nil {
 		return nil, err
 	}
-	q := s.DB.Where("school_id = ?", actor.SchoolID)
+	q := s.DB.Where("school_id = ? AND is_active = ?", actor.SchoolID, true)
 	if isTeacherActor(actor) {
 		_, ids := s.teacherProfileForActor(actor)
 		if len(ids) == 0 {

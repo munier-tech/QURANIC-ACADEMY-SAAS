@@ -8,6 +8,12 @@ import axios from '../config/axios'
 import toast from 'react-hot-toast'
 import { motion } from 'framer-motion'
 import { useTeacherLanguage } from '../context/TeacherLanguageContext'
+import { extractApiError, translateError } from '../utils/saveToast'
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const typeIcon = (type) => {
   if (type === 'android' || type === 'iphone') return <Smartphone className="h-5 w-5 text-emerald-600" />
@@ -43,7 +49,7 @@ function UserLoginDevices() {
       setUser(res.data.user || null)
       setDevices(res.data.devices || [])
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load login devices')
+      setError(apiErr(err, 'Failed to load login devices'))
     } finally {
       setLoading(false)
     }
@@ -59,7 +65,7 @@ function UserLoginDevices() {
       toast.success(t('success'))
       await load()
     } catch (err) {
-      toast.error(err.response?.data?.message || t('errorOccurred'))
+      toast.error(apiErr(err, t('errorOccurred')))
     } finally {
       setBusy(false)
     }
@@ -73,7 +79,7 @@ function UserLoginDevices() {
       toast.success(t('success'))
       await load()
     } catch (err) {
-      toast.error(err.response?.data?.message || t('errorOccurred'))
+      toast.error(apiErr(err, t('errorOccurred')))
     } finally {
       setBusy(false)
     }
@@ -87,7 +93,7 @@ function UserLoginDevices() {
       const res = await axios.get(`/auth/users/${id}/devices/${device._id}/history`)
       setHistoryEvents(res.data.events || [])
     } catch (err) {
-      toast.error(err.response?.data?.message || t('errorOccurred'))
+      toast.error(apiErr(err, t('errorOccurred')))
     } finally {
       setHistoryLoading(false)
     }

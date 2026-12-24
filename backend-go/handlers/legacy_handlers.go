@@ -785,7 +785,8 @@ func (h *Handler) LegacyStudentsDispatch(c *gin.Context) {
 			}
 			nodeJSON(c, http.StatusOK, gin.H{"student": h.LegacyNode.NodeStudentDetailView(*st)})
 		case len(segs) == 2 && segs[0] == "class":
-			list, err := h.LegacyNode.NodeStudentsByClass(actor, segID(segs[1]))
+			eduCat := c.Query("educationCategory")
+			list, err := h.LegacyNode.NodeStudentsByClass(actor, segID(segs[1]), eduCat)
 			if err != nil {
 				nodeErr(c, err, "Fasalka lama helin", "")
 				return
@@ -1278,7 +1279,8 @@ func (h *Handler) LegacyClassesDispatch(c *gin.Context) {
 			} else {
 				cid = segID(segs[0])
 			}
-			list, err := h.LegacyNode.NodeStudentsByClass(actor, cid)
+			eduCat := c.Query("educationCategory")
+			list, err := h.LegacyNode.NodeStudentsByClass(actor, cid, eduCat)
 			if err != nil {
 				nodeErr(c, err, "Fasalka lama helin", "")
 				return
@@ -1827,7 +1829,7 @@ func (h *Handler) LegacyFeeStudentsByClass(c *gin.Context) {
 		nodeErr(c, err, "Fasalka lama helin", "")
 		return
 	}
-	students, err := h.LegacyNode.NodeStudentsByClass(actor, classID)
+	students, err := h.LegacyNode.NodeStudentsByClass(actor, classID, "")
 	if err != nil {
 		nodeErr(c, err, "Fasalka lama helin", "")
 		return

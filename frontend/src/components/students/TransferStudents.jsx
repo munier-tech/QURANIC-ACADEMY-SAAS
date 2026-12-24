@@ -49,6 +49,13 @@ const DICT = {
   },
 };
 
+const STAR_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fcd34d' stroke-opacity='.25' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
+
+const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6';
+const labelCls = 'mb-1.5 block text-sm font-semibold text-slate-700';
+const inputCls =
+  'w-full min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 sm:text-sm';
+
 const TransferStudents = () => {
   const { language } = useTeacherLanguage();
   const t = DICT[language] || DICT.so;
@@ -119,103 +126,221 @@ const TransferStudents = () => {
   const toClassName = classes.find((c) => String(c._id) === String(toClassId))?.name || '';
 
   return (
-    <motion.div dir={dir} className="container mx-auto px-4 py-8 max-w-4xl" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-      <div className="mb-6 flex items-center justify-between gap-3 flex-wrap">
-        <h1 className="text-2xl font-bold text-gray-800">{t.title}</h1>
-        {academicYear && (
-          <span className="text-sm text-gray-500 bg-gray-100 rounded-full px-3 py-1">{t.academicYear}: {academicYear}</span>
-        )}
-      </div>
+    <div dir={dir} className="min-h-screen w-full bg-slate-50">
+      {/* Full-bleed hero */}
+      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
+        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: STAR_PATTERN }} aria-hidden="true" />
 
-      <div className="bg-white rounded-lg shadow p-6 space-y-6">
-        {/* Class selectors */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t.currentClass}</label>
-            <select value={fromClassId} onChange={(e) => changeFromClass(e.target.value)}
-              className="w-full border rounded-md p-2 focus:ring-2 focus:ring-emerald-500">
-              <option value="">{t.selectCurrent}</option>
-              {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{t.newClass}</label>
-            <select value={toClassId} onChange={(e) => setToClassId(e.target.value)}
-              className="w-full border rounded-md p-2 focus:ring-2 focus:ring-emerald-500">
-              <option value="">{t.selectNew}</option>
-              {classes.filter((c) => String(c._id) !== String(fromClassId)).map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-            </select>
-          </div>
-        </div>
-
-        {/* Students in current class */}
-        <div>
-          <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-            <h2 className="text-lg font-semibold text-gray-700">{t.studentsInClass}</h2>
-            <div className="flex items-center gap-2">
-              <div className="relative">
-                <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t.search}
-                  className="pl-9 pr-3 py-1.5 border rounded-md text-sm w-56" />
-              </div>
-              <button onClick={selectAll} className="text-sm text-emerald-600 hover:underline">{t.selectAll}</button>
-              <button onClick={deselectAll} className="text-sm text-gray-500 hover:underline">{t.deselectAll}</button>
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
+              <FiRefreshCw className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+                {t.title}
+              </h1>
+              {academicYear && (
+                <p className="mt-2 text-sm text-emerald-100 sm:text-base">
+                  {t.academicYear}: {academicYear}
+                </p>
+              )}
             </div>
           </div>
-
-          <div className="border rounded-md divide-y max-h-80 overflow-y-auto">
-            {loading && classStudents.length === 0
-              ? <div className="p-6 text-center text-gray-400">{t.loadError}</div>
-              : visibleStudents.length === 0
-                ? <div className="p-6 text-center text-gray-400">{t.noStudents}</div>
-                : visibleStudents.map((s) => (
-                  <label key={s._id} className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer">
-                    <input type="checkbox" checked={selected.includes(String(s._id))} onChange={() => toggle(String(s._id))} className="h-4 w-4" />
-                    <span className="font-medium text-gray-800">{s.fullname}</span>
-                    <span className="ml-auto text-xs font-mono text-gray-500">{s.studentId || '—'}</span>
-                  </label>
-                ))}
-          </div>
-        </div>
-
-        {/* Selected summary */}
-        <div className="bg-emerald-50 rounded-md p-4">
-          <div className="flex items-center justify-between">
-            <h3 className="font-semibold text-gray-800">{t.selectedTitle}</h3>
-            <span className="text-2xl font-bold text-emerald-600">{selectedStudents.length}</span>
-          </div>
-          {selectedStudents.length === 0
-            ? <p className="text-sm text-gray-500 mt-1">{t.noneSelected}</p>
-            : <ul className="mt-2 space-y-1 max-h-40 overflow-y-auto">
-              {selectedStudents.map((s) => (
-                <li key={s._id} className="text-sm text-gray-700 flex justify-between">
-                  <span>{s.fullname}</span><span className="font-mono text-gray-500">{s.studentId || '—'}</span>
-                </li>
-              ))}
-            </ul>}
-        </div>
-
-        <div className="flex justify-end">
-          <button onClick={() => setConfirmOpen(true)} disabled={busy || selected.length === 0}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 disabled:bg-emerald-300">
-            <FiRefreshCw className="h-4 w-4" /> {t.transfer}
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white/15 px-6 text-sm font-semibold ring-1 ring-white/30 backdrop-blur transition hover:bg-white/25 md:w-auto"
+          >
+            <FiArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {t.back}
           </button>
         </div>
-      </div>
+      </header>
 
+      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="mx-auto w-full max-w-4xl space-y-6"
+        >
+          {/* Floating class pickers card overlapping the hero */}
+          <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div>
+                <label className={labelCls}>{t.currentClass}</label>
+                <select
+                  value={fromClassId}
+                  onChange={(e) => changeFromClass(e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">{t.selectCurrent}</option>
+                  {classes.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>{t.newClass}</label>
+                <select
+                  value={toClassId}
+                  onChange={(e) => setToClassId(e.target.value)}
+                  className={inputCls}
+                >
+                  <option value="">{t.selectNew}</option>
+                  {classes
+                    .filter((c) => String(c._id) !== String(fromClassId))
+                    .map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          {/* Students card */}
+          <section className={cardCls}>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <h2 className="flex items-center gap-2 text-base font-bold text-slate-900">
+                <FiSearch className="h-4 w-4 shrink-0 text-emerald-500" aria-hidden="true" />
+                {t.studentsInClass}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <FiSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500" aria-hidden="true" />
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={t.search}
+                    className={`${inputCls} w-56 pl-11`}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={selectAll}
+                  className="min-h-[40px] rounded-xl bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
+                >
+                  {t.selectAll}
+                </button>
+                <button
+                  type="button"
+                  onClick={deselectAll}
+                  className="min-h-[40px] rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-200"
+                >
+                  {t.deselectAll}
+                </button>
+              </div>
+            </div>
+
+            <div className="max-h-80 overflow-y-auto rounded-2xl ring-1 ring-slate-200">
+              {loading && classStudents.length === 0 ? (
+                <div className="p-6 text-center text-slate-400">{t.loadError}</div>
+              ) : visibleStudents.length === 0 ? (
+                <div className="p-6 text-center text-slate-400">{t.noStudents}</div>
+              ) : (
+                <ul className="divide-y divide-slate-100">
+                  {visibleStudents.map((s) => (
+                    <li key={s._id}>
+                      <label className="flex cursor-pointer items-center gap-3 px-4 py-3 transition hover:bg-emerald-50/40">
+                        <input
+                          type="checkbox"
+                          checked={selected.includes(String(s._id))}
+                          onChange={() => toggle(String(s._id))}
+                          className="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        <span className="font-semibold text-slate-900">{s.fullname}</span>
+                        <span className="ml-auto font-mono text-xs text-slate-500">{s.studentId || '—'}</span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          {/* Selected summary card */}
+          <section className={`${cardCls} bg-emerald-50/70 ring-emerald-200`}>
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="flex items-center gap-2 font-bold text-emerald-900">
+                <FiRefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t.selectedTitle}
+              </h3>
+              <span className="rounded-full bg-emerald-600 px-3 py-1 text-lg font-extrabold text-white shadow-md shadow-emerald-500/30">
+                {selectedStudents.length}
+              </span>
+            </div>
+            {selectedStudents.length === 0 ? (
+              <p className="mt-2 text-sm text-emerald-700/80">{t.noneSelected}</p>
+            ) : (
+              <ul className="mt-3 max-h-40 space-y-1.5 overflow-y-auto pr-1">
+                {selectedStudents.map((s) => (
+                  <li key={s._id} className="flex items-center justify-between rounded-xl bg-white px-3 py-2 text-sm text-slate-700 ring-1 ring-emerald-200">
+                    <span className="truncate font-semibold text-slate-900">{s.fullname}</span>
+                    <span className="ml-3 shrink-0 font-mono text-xs text-slate-500">{s.studentId || '—'}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {/* Action */}
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setConfirmOpen(true)}
+              disabled={busy || selected.length === 0}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-8 py-3 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <FiRefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t.transfer}
+            </button>
+          </div>
+        </motion.div>
+      </main>
+
+      {/* Confirm modal */}
       {confirmOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6">
-            <h3 className="text-lg font-medium text-gray-900">{t.confirmTitle}</h3>
-            <p className="text-sm text-gray-500 mt-3">{t.confirmMsg(selected.length, toClassName)}</p>
-            <div className="mt-5 flex justify-end gap-3">
-              <button onClick={() => setConfirmOpen(false)} className="px-4 py-2 border rounded-md text-gray-700 hover:bg-gray-50">{t.cancel}</button>
-              <button onClick={doTransfer} disabled={busy} className="px-4 py-2 bg-emerald-600 text-white rounded-md hover:bg-emerald-700 disabled:bg-emerald-300">{busy ? '...' : t.confirmOk}</button>
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !busy && setConfirmOpen(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-4 p-6">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                <FiRefreshCw className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold text-slate-900">{t.confirmTitle}</h3>
+                <p className="mt-2 break-words text-sm leading-6 text-slate-600">
+                  {t.confirmMsg(selected.length, toClassName)}
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-slate-50 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-6">
+              <button
+                type="button"
+                onClick={() => setConfirmOpen(false)}
+                disabled={busy}
+                className="min-h-[48px] rounded-2xl bg-slate-200 px-6 font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400 disabled:opacity-50"
+              >
+                {t.cancel}
+              </button>
+              <button
+                type="button"
+                onClick={doTransfer}
+                disabled={busy}
+                className="flex min-h-[48px] items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-8 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 disabled:opacity-50"
+              >
+                {busy ? '...' : t.confirmOk}
+              </button>
             </div>
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

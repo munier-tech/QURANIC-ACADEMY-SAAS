@@ -100,7 +100,7 @@ const translateLoading = () => {
   return ERROR_TRANSLATIONS.en.loading;
 };
 
-export { extractApiError };
+export { extractApiError, translateError };
 export const withSaveToast = async (toast, { id, loading, success, error }, fn) => {
   const tid = id || undefined;
   try {

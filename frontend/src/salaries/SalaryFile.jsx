@@ -22,6 +22,12 @@ import {
   TrendingUp as TrendingUpIcon, School as SchoolIcon, ReceiptLong as ReceiptLongIcon,
 } from '@mui/icons-material';
 import { useSalaryStore } from '../store/salaryStore';
+import { extractApiError, translateError } from '../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const translations = {
   so: {
@@ -205,7 +211,7 @@ export default function SalaryFile() {
       getAllTeachers(filters.month, filters.year);
     } catch (error) {
       console.error('Error saving salary record:', error);
-      toast.error(error.response?.data?.message || 'Khalad ayaa dhacay markii la kaydinayay mushaharka', { toastId: SALARY_TOAST_IDS.save });
+      toast.error(apiErr(error, 'Khalad ayaa dhacay markii la kaydinayay mushaharka'), { toastId: SALARY_TOAST_IDS.save });
     }
   };
 
@@ -221,7 +227,7 @@ export default function SalaryFile() {
       getAllTeachers(filters.month, filters.year);
     } catch (error) {
       console.error('Error creating bulk salaries:', error);
-      toast.error(error.response?.data?.message || 'Khalad ayaa dhacay markii la abuurayay mushaharrada', { toastId: SALARY_TOAST_IDS.bulk });
+      toast.error(apiErr(error, 'Khalad ayaa dhacay markii la abuurayay mushaharrada'), { toastId: SALARY_TOAST_IDS.bulk });
     }
   };
 
@@ -234,7 +240,7 @@ export default function SalaryFile() {
       getSalaryStatistics(filters.month, filters.year);
     } catch (error) {
       console.error('Error marking salary as paid:', error);
-      toast.error(error.response?.data?.message || 'Khalad ayaa dhacay', { toastId: SALARY_TOAST_IDS.markPaid });
+      toast.error(apiErr(error, 'Khalad ayaa dhacay'), { toastId: SALARY_TOAST_IDS.markPaid });
     }
   };
 
@@ -252,7 +258,7 @@ export default function SalaryFile() {
       getAllTeachers(filters.month, filters.year);
     } catch (error) {
       console.error('Error deleting salary record:', error);
-      toast.error(error.response?.data?.message || 'Khalad ayaa dhacay markii la tirtirayay mushaharka', { toastId: SALARY_TOAST_IDS.remove });
+      toast.error(apiErr(error, 'Khalad ayaa dhacay markii la tirtirayay mushaharka'), { toastId: SALARY_TOAST_IDS.remove });
     }
   };
 

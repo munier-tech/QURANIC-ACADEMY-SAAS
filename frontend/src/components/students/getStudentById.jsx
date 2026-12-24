@@ -27,6 +27,7 @@ import { useSubjectStore } from '../../store/subjectsStore';
 import DateRangeFilter from '../common/DateRangeFilter';
 import RecordExportActions from '../common/RecordExportActions';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
 import { QURAN_SURAHS } from '../../data/quranSurahs';
 import axios from '../../config/axios';
 
@@ -272,7 +273,11 @@ const Modal = ({ title, onClose, children, footer }) => (
 );
 
 const GetStudentById = () => {
-  const { language } = useTeacherLanguage();
+  const { language, t } = useTeacherLanguage();
+  const apiErr = (error, fallback) => {
+    const { code, message } = extractApiError(error);
+    return translateError(code, message || fallback);
+  };
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedStudentId = searchParams.get('studentId');
@@ -340,7 +345,7 @@ const GetStudentById = () => {
       await fetchStudentById(selectedStudent._id);
       toast.success('Maadooyinka ardayga waa la kaydiyey');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Maadooyinka lama kaydin karin');
+      toast.error(apiErr(error, 'Maadooyinka lama kaydin karin'));
     }
   };
 

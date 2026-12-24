@@ -1,6 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTeacherLanguage, supportedTeacherLanguages } from '../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import useAuthStore from '../store/authStore';
 import useExamModuleStore from '../store/examModuleStore';
 import axios from '../config/axios';
@@ -277,7 +283,7 @@ const SettingsPage = () => {
         setMessage(t('schoolProfileUpdated') || 'Profile updated successfully.'); setTimeout(() => setMessage(''), 3000);
       }
       else setError(result.message || t('profileUpdateError'));
-    } catch (err) { setError(err.response?.data?.message || t('profileUpdateError')); }
+    } catch (err) { setError(apiErr(err, t('profileUpdateError'))); }
     finally { setSaving(false); }
   };
 
@@ -290,7 +296,7 @@ const SettingsPage = () => {
       const result = await changePassword({ oldPassword: passwords.oldPassword, newPassword: passwords.newPassword });
       if (result.success) { setPasswords({ oldPassword: '', newPassword: '', confirmPassword: '' }); toast.success(t('languageUpdated') || 'Password updated successfully.'); }
       else toast.error(result.message || t('passwordUpdateError'));
-    } catch (err) { toast.error(err.response?.data?.message || t('passwordUpdateError')); }
+    } catch (err) { toast.error(apiErr(err, t('passwordUpdateError'))); }
     finally { setSaving(false); }
   };
 
@@ -319,7 +325,7 @@ const SettingsPage = () => {
       const res = await axios.put('/settings/school-profile', formData);
       toast.success(res.data.message || t('schoolProfileUpdated'));
       loadSchoolProfile();
-    } catch (err) { toast.error(err.response?.data?.message || t('couldNotUpdateLanguage')); }
+    } catch (err) { toast.error(apiErr(err, t('couldNotUpdateLanguage'))); }
     finally { setSaving(false); }
   };
 
@@ -340,7 +346,7 @@ const SettingsPage = () => {
         setAcademicYears([...academicYears, res.data.academicYear]);
         setNewYear({ name: '', startDate: '', endDate: '', isActive: true });
       }
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed to save academic year'); }
+    } catch (err) { toast.error(apiErr(err, 'Failed to save academic year')); }
     finally { setSaving(false); }
   };
 
@@ -371,7 +377,7 @@ const SettingsPage = () => {
       setAcademicYears(academicYears.filter((y) => y._id !== id));
       setMessage(t('academicYearDeleted'));
       setTimeout(() => setMessage(''), 3000);
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed to delete academic year'); }
+    } catch (err) { toast.error(apiErr(err, 'Failed to delete academic year')); }
   };
 
   const handleExamSettingsSave = async () => {
@@ -380,7 +386,7 @@ const SettingsPage = () => {
       await axios.put('/settings/exam-settings', examSettings);
       toast.success(t('saveSettings'));
       setTimeout(() => setMessage(''), 3000);
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed to save exam settings'); }
+    } catch (err) { toast.error(apiErr(err, 'Failed to save exam settings')); }
     finally { setSaving(false); }
   };
 
@@ -1040,7 +1046,7 @@ const SettingsPage = () => {
                       setError(''); setLanguage(item.value);
                       axios.put('/settings/language', { defaultLanguage: item.value })
                         .then(() => toast.success(t('languageUpdated')))
-                        .catch((err) => toast.error(err.response?.data?.message || t('languageSwitchError')));
+                        .catch((err) => toast.error(apiErr(err, t('languageSwitchError'))));
                     }}
                     className="h-4 w-4 accent-emerald-700"
                   />

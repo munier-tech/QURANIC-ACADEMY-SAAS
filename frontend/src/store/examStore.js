@@ -1,6 +1,12 @@
 import {create} from "zustand";
 import axios from "../config/axios"; 
 import toast from "react-hot-toast";
+import { extractApiError, translateError } from "../utils/saveToast";
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const TOAST_IDS = {
   create: "store-exam-create",
@@ -56,7 +62,7 @@ export const useExamStore = create((set) => ({
     } catch (error) {
       console.error("createClassExam error:", error);
       toast.dismiss(TOAST_IDS.createClass);
-      toast.error(error.response?.data?.message || "Failed to create class exam");
+      toast.error(apiErr(error, "Failed to create class exam"));
       return { success: false };
     } finally {
       set({ isLoading: false });

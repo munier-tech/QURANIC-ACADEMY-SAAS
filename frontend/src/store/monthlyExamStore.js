@@ -1,6 +1,19 @@
 import { create } from 'zustand'
 import axios from '../config/axios'
 
+const extractError = (error) => {
+  const data = error.response?.data
+  if (data?.error && typeof data.error === 'object') {
+    return { code: data.error.code, message: data.error.message }
+  }
+  return { code: data?.code, message: data?.message }
+}
+
+const failed = (error) => {
+  const { code, message } = extractError(error)
+  return { success: false, message: message || 'Request failed. Please try again.', code }
+}
+
 const useMonthlyExamStore = create((set, get) => ({
   exams: [],
   current: null,
@@ -16,7 +29,7 @@ const useMonthlyExamStore = create((set, get) => ({
       return { success: true, exams: data.exams || [] }
     } catch (error) {
       set({ loading: false })
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -28,7 +41,7 @@ const useMonthlyExamStore = create((set, get) => ({
       return { success: true, data }
     } catch (error) {
       set({ loading: false })
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -42,7 +55,7 @@ const useMonthlyExamStore = create((set, get) => ({
       return { success: true, exam: data.exam }
     } catch (error) {
       set({ saving: false })
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -57,7 +70,7 @@ const useMonthlyExamStore = create((set, get) => ({
       return { success: true, exam: data.exam }
     } catch (error) {
       set({ saving: false })
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -67,7 +80,7 @@ const useMonthlyExamStore = create((set, get) => ({
       set((s) => ({ exams: s.exams.map((e) => (e._id === id ? { ...e, isActive: false } : e)) }))
       return { success: true }
     } catch (error) {
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -81,7 +94,7 @@ const useMonthlyExamStore = create((set, get) => ({
       return { success: true, record: data.record }
     } catch (error) {
       set({ saving: false })
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -91,7 +104,7 @@ const useMonthlyExamStore = create((set, get) => ({
       set({ grading: data.grading || null })
       return { success: true, grading: data.grading || null }
     } catch (error) {
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -103,7 +116,7 @@ const useMonthlyExamStore = create((set, get) => ({
       return { success: true, grading: data.grading }
     } catch (error) {
       set({ saving: false })
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -112,7 +125,7 @@ const useMonthlyExamStore = create((set, get) => ({
       const { data } = await axios.get('/monthly-exams/reports/class', { params })
       return { success: true, ...data }
     } catch (error) {
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 
@@ -121,7 +134,7 @@ const useMonthlyExamStore = create((set, get) => ({
       const { data } = await axios.get('/monthly-exams/reports/student', { params })
       return { success: true, ...data }
     } catch (error) {
-      return { success: false, message: error.response?.data?.message || 'Request failed. Please try again.' }
+      return failed(error)
     }
   },
 

@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import { toast } from 'react-toastify';
 import axios from '../../config/axios';
 import {
@@ -79,7 +85,7 @@ export default function WarbixintaArdayda() {
       setPage(res.data.page || 1);
       setTotalPages(res.data.totalPages || 0);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('searchError') || 'Raadinta fashilantay');
+      toast.error(apiErr(error, t('searchError') || 'Raadinta fashilantay'));
     } finally {
       setLoading(false);
     }

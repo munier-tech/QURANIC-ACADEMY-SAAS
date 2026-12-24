@@ -4,6 +4,12 @@ import { toast } from 'react-hot-toast';
 import useTeachersStore from '../../store/teachersStore';
 import useClassesStore from '../../store/classesStore';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const CREATE_TOAST_ID = 'teacher-create-form';
 
@@ -76,7 +82,7 @@ const CreateTeachers = ({ onClose }) => {
     } catch (error) {
       console.error('Error while creating teacher:', error);
       toast.dismiss(CREATE_TOAST_ID);
-      toast.error(error.response?.data?.message || t('teacherCreateError'));
+      toast.error(apiErr(error, t('teacherCreateError')));
     } finally {
       setIsSubmitting(false);
     }

@@ -1,6 +1,12 @@
 import { create } from "zustand";
 import axios from "../config/axios";
 import toast from "react-hot-toast";
+import { extractApiError, translateError } from "../utils/saveToast";
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const TOAST_IDS = {
   create: "store-subject-create",
@@ -35,7 +41,7 @@ export const useSubjectStore = create((set, get) => ({
         error: err.response?.data?.message || "Failed to fetch subjects",
         isLoading: false,
       });
-      toast.error(err.response?.data?.message || "Failed to load subjects");
+      toast.error(apiErr(err, "Failed to load subjects"));
       return null;
     }
   },
@@ -69,7 +75,7 @@ export const useSubjectStore = create((set, get) => ({
       return res.data;
     } catch (err) {
       set({ error: err.response?.data?.message || "Failed to fetch subject", isLoading: false });
-      toast.error(err.response?.data?.message || "Failed to load subject");
+      toast.error(apiErr(err, "Failed to load subject"));
       return null;
     }
   },
@@ -165,7 +171,7 @@ export const useSubjectStore = create((set, get) => ({
       return res.data;
     } catch (err) {
       set({ error: err.response?.data?.message || "Failed to load registrations", isLoading: false });
-      toast.error(err.response?.data?.message || "Failed to load registrations");
+      toast.error(apiErr(err, "Failed to load registrations"));
       return null;
     }
   },

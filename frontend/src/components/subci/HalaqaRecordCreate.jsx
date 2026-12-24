@@ -5,6 +5,12 @@ import { HalaqaAPI } from '../../api/halaqa';
 import { LessonRecordsAPI } from '../../api/lessonRecords';
 import { QURAN_SURAHS } from '../../data/quranSurahs';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import HalaqaCard from './HalaqaCard';
 import { guardHoliday } from '../../utils/holidayGuard';
 
@@ -50,7 +56,7 @@ const HalaqaRecordCreate = () => {
       const { data: halaqaData } = await HalaqaAPI.getAll();
       setHalaqas(halaqaData);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('couldNotLoadHalaqas'));
+      toast.error(apiErr(error, t('couldNotLoadHalaqas')));
     } finally {
       setLoading(false);
     }
@@ -91,7 +97,7 @@ const HalaqaRecordCreate = () => {
         studentStatus: '',
       })));
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Ardayda xalaqada lama soo gelin karin.');
+      toast.error(apiErr(error, 'Ardayda xalaqada lama soo gelin karin.'));
     } finally {
       setLoadingHalaqa(false);
     }
@@ -150,7 +156,7 @@ const HalaqaRecordCreate = () => {
       toast.success(t('recordSaved'));
       closeModal();
     } catch (error) {
-      toast.error(error.response?.data?.message || t('recordSaveError'));
+      toast.error(apiErr(error, t('recordSaveError')));
     } finally {
       setSaving(false);
     }

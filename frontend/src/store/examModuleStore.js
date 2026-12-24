@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import axios from '../config/axios';
 import { toast } from 'react-hot-toast';
+import { extractApiError, translateError } from '../utils/saveToast';
+
+const apiErr = (err, defaultMsg) => {
+  const { code: backendCode, message: backendMsg } = extractApiError(err);
+  return translateError(backendCode, backendMsg || defaultMsg);
+};
 
 const useExamModuleStore = create((set, get) => ({
   exams: [],
@@ -21,7 +27,7 @@ const useExamModuleStore = create((set, get) => ({
       return res.data.exams || [];
     } catch (error) {
       const message = error.response?.data?.message || 'Failed to fetch exams';
-      set({ error: message, loading: false, exams: [] });
+      set({ error: apiErr(error, 'Failed to fetch exams'), loading: false, exams: [] });
       return [];
     }
   },
@@ -36,7 +42,7 @@ const useExamModuleStore = create((set, get) => ({
     } catch (error) {
       const message = error.response?.data?.message || 'Failed to create exam';
       set({ error: message, saving: false });
-      toast.error(message);
+      toast.error(apiErr(error, 'Failed to create exam'));
       return { success: false, message };
     }
   },
@@ -48,7 +54,7 @@ const useExamModuleStore = create((set, get) => ({
       toast.success(published ? 'Results published' : 'Results unpublished');
       return { success: true };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update publish state');
+      toast.error(apiErr(error, 'Failed to update publish state'));
       return { success: false };
     }
   },
@@ -59,7 +65,7 @@ const useExamModuleStore = create((set, get) => ({
       set((s) => ({ exams: s.exams.map((e) => (e._id === id ? res.data.exam : e)) }));
       return { success: true };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to update status');
+      toast.error(apiErr(error, 'Failed to update status'));
       return { success: false };
     }
   },
@@ -70,13 +76,23 @@ const useExamModuleStore = create((set, get) => ({
   },
 
   fetchExam: async (id) => {
-    const res = await axios.get(`/exams/${id}`);
-    return res.data.exam;
+    try {
+      const res = await axios.get(`/exams/${id}`);
+      return res.data.exam;
+    } catch (error) {
+      toast.error(apiErr(error, 'Failed to load exam'));
+      return null;
+    }
   },
 
   fetchResults: async (id, classId) => {
-    const res = await axios.get(`/exams/${id}/results`, { params: { classId } });
-    return res.data;
+    try {
+      const res = await axios.get(`/exams/${id}/results`, { params: { classId } });
+      return res.data;
+    } catch (error) {
+      toast.error(apiErr(error, 'Failed to load exam results'));
+      return null;
+    }
   },
 
   saveResults: async (id, classId, results) => {
@@ -86,7 +102,7 @@ const useExamModuleStore = create((set, get) => ({
       toast.success('Results saved');
       return { success: true, ...res.data };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to save results');
+      toast.error(apiErr(error, 'Failed to save results'));
       return { success: false, message: error.response?.data?.message };
     } finally {
       set({ saving: false });
@@ -119,7 +135,7 @@ const useExamModuleStore = create((set, get) => ({
       toast.success('Term saved');
       return { success: true };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to save term');
+      toast.error(apiErr(error, 'Failed to save term'));
       return { success: false, message: error.response?.data?.message };
     } finally {
       set({ saving: false });
@@ -133,7 +149,7 @@ const useExamModuleStore = create((set, get) => ({
       toast.success('Term removed');
       return { success: true };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to delete term');
+      toast.error(apiErr(error, 'Failed to delete term'));
       return { success: false };
     }
   },
@@ -159,7 +175,7 @@ const useExamModuleStore = create((set, get) => ({
       toast.success('Exam format saved');
       return { success: true };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to save format');
+      toast.error(apiErr(error, 'Failed to save format'));
       return { success: false, message: error.response?.data?.message };
     } finally {
       set({ saving: false });
@@ -172,7 +188,7 @@ const useExamModuleStore = create((set, get) => ({
       await get().fetchFormats();
       return { success: true };
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Failed to delete format');
+      toast.error(apiErr(error, 'Failed to delete format'));
       return { success: false };
     }
   },

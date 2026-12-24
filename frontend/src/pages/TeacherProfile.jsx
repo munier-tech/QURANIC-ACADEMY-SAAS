@@ -3,6 +3,12 @@ import { Link } from 'react-router-dom';
 import { KeyRound, Camera, Loader2 } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import { useTeacherLanguage } from '../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const inputCls =
   'mt-1 block w-full rounded-xl border border-slate-200 px-3 py-2.5 font-normal text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-100';
@@ -83,7 +89,7 @@ const TeacherProfile = () => {
         setProfileError(result.message || t('errorOccurred'));
       }
     } catch (error) {
-      setProfileError(error.response?.data?.message || t('errorOccurred'));
+      setProfileError(apiErr(error, t('errorOccurred')));
     } finally {
       setProfileSaving(false);
     }
@@ -119,7 +125,7 @@ const TeacherProfile = () => {
         setPasswordError(result.message || t('passwordUpdateError'));
       }
     } catch (error) {
-      setPasswordError(error.response?.data?.message || t('passwordUpdateError'));
+        setPasswordError(apiErr(error, t('passwordUpdateError')));
     } finally {
       setPasswordSaving(false);
     }

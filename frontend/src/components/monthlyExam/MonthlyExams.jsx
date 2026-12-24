@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import useMonthlyExamStore from '../../store/monthlyExamStore'
 import useAuthStore from '../../store/authStore'
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext'
+import { translateError } from '../../utils/saveToast'
 
 const SESSIONS = ['all', 'subax', 'galab', 'fiid']
 const ATT = ['Xaadir', 'Maqan', 'Fasax']
@@ -47,6 +48,20 @@ const gradeFrom = (grading, r) => {
   return Math.max(0, Math.min(100, Math.round(total)))
 }
 
+const inputCls =
+  'w-full min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 sm:text-sm'
+
+const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6'
+
+function Field({ label, children }) {
+  return (
+    <div>
+      <label className="mb-1.5 block text-sm font-semibold text-slate-700">{label}</label>
+      {children}
+    </div>
+  )
+}
+
 export default function MonthlyExams() {
   const { t } = useTeacherLanguage()
   const { user } = useAuthStore()
@@ -74,109 +89,139 @@ export default function MonthlyExams() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold text-stone-800">{t('monthlyExams')}</h2>
-          <p className="text-sm text-stone-500">{t('monthlyExam')}</p>
-        </div>
-        {isAdmin && (
-          <button
-            onClick={() => setShowCreate(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition hover:brightness-110"
-          >
-            <PlusCircle className="h-4 w-4" />
-            {t('monthlyExamCreate')}
-          </button>
-        )}
-      </div>
+    <div className="min-h-screen w-full bg-slate-50">
+      {/* Full-bleed hero */}
+      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
+        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
+            backgroundSize: '22px 22px',
+          }}
+          aria-hidden="true"
+        />
 
-      {!grading && (
-        <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
-          {t('monthlyExamGradingMissing')}
-        </div>
-      )}
-
-      <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
-        {loading ? (
-          <div className="flex items-center justify-center gap-2 py-16 text-stone-500">
-            <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
+              <CalendarDays className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+                {t('monthlyExams')}
+              </h1>
+              <p className="mt-2 max-w-2xl text-base text-emerald-100 sm:text-lg">
+                {t('monthlyExam')}
+              </p>
+            </div>
           </div>
-        ) : exams.length === 0 ? (
-          <div className="py-16 text-center text-stone-500">{t('monthlyExamNoExams')}</div>
-        ) : (
-          <table className="qa-table w-full text-sm">
-            <thead className="bg-stone-50 text-left text-xs uppercase tracking-wide text-stone-500">
-              <tr>
-                <th className="px-4 py-3">{t('monthlyExamName')}</th>
-                <th className="px-4 py-3">{t('monthlyExamStatus')}</th>
-                <th className="px-4 py-3 text-center">{t('monthlyExamClasses')}</th>
-                <th className="px-4 py-3 text-center">{t('monthlyExamAssigned')}</th>
-                <th className="px-4 py-3 text-center">{t('monthlyExamRegistered')}</th>
-                <th className="px-4 py-3 text-center">{t('monthlyExamCompleted')}</th>
-                <th className="px-4 py-3 text-right">{t('monthlyExamActions')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-stone-100">
-              {exams.map((e) => (
-                <tr key={e._id} className="hover:bg-stone-50/60">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-stone-800">{e.name}</p>
-                    <p className="text-xs text-stone-500">
-                      {toYmd(e.startDate)} → {toYmd(e.endDate)} · {t(`monthlyExamSession${(e.session || 'all')[0].toUpperCase()}${(e.session || 'all').slice(1)}`)}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusClass(e.status)}`}>
-                      {t(statusKey(e.status))}
-                    </span>
-                    {!e.isActive && (
-                      <span className="ml-2 inline-flex rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-500">
-                        {t('monthlyExamInactive')}
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-center">{e.classes?.length || 0}</td>
-                  <td className="px-4 py-3 text-center">{e.assignedStudents ?? 0}</td>
-                  <td className="px-4 py-3 text-center">{e.registered ?? 0}</td>
-                  <td className="px-4 py-3 text-center">{e.completed ?? 0}</td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-2">
-                      <button
-                        onClick={() => openExam(e._id)}
-                        className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                      >
-                        {t('monthlyExamView')}
-                      </button>
-                      {isAdmin && (
-                        <button
-                          onClick={() => setEditing(e)}
-                          className="rounded-lg bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-100"
-                        >
-                          {t('edit')}
-                        </button>
-                      )}
-                      {isAdmin && e.isActive && (
-                        <button
-                          onClick={async () => {
-                            if (!window.confirm(t('monthlyExamDeactivate') + '?')) return
-                            const r = await deactivateExam(e._id)
-                            if (r.success) { toast.success(t('monthlyExamDeactivate')); fetchExams() }
-                            else toast.error(r.message)
-                          }}
-                          className="rounded-lg bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-600 transition hover:bg-stone-200"
-                        >
-                          {t('monthlyExamDeactivate')}
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+          {isAdmin && (
+            <button
+              onClick={() => setShowCreate(true)}
+              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white/15 px-6 text-sm font-semibold ring-1 ring-white/30 backdrop-blur transition hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white md:w-auto"
+            >
+              <PlusCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {t('monthlyExamCreate')}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
+        {/* Floating table card overlapping the hero */}
+        <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
+          {!grading && (
+            <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+              {t('monthlyExamGradingMissing')}
+            </div>
+          )}
+
+          <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+            {loading ? (
+              <div className="flex items-center justify-center gap-2 py-16 text-slate-500" role="status">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> {t('loading')}
+              </div>
+            ) : exams.length === 0 ? (
+              <div className="py-16 text-center text-slate-500">{t('monthlyExamNoExams')}</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="qa-table w-full text-sm">
+                  <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+                    <tr>
+                      <th className="px-4 py-3">{t('monthlyExamName')}</th>
+                      <th className="px-4 py-3">{t('monthlyExamStatus')}</th>
+                      <th className="px-4 py-3 text-center">{t('monthlyExamClasses')}</th>
+                      <th className="px-4 py-3 text-center">{t('monthlyExamAssigned')}</th>
+                      <th className="px-4 py-3 text-center">{t('monthlyExamRegistered')}</th>
+                      <th className="px-4 py-3 text-center">{t('monthlyExamCompleted')}</th>
+                      <th className="px-4 py-3 text-right">{t('monthlyExamActions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {exams.map((e) => (
+                      <tr key={e._id} className="hover:bg-emerald-50/40">
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-slate-900">{e.name}</p>
+                          <p className="text-xs text-slate-500">
+                            {toYmd(e.startDate)} → {toYmd(e.endDate)} · {t(`monthlyExamSession${(e.session || 'all')[0].toUpperCase()}${(e.session || 'all').slice(1)}`)}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${statusClass(e.status)}`}>
+                            {t(statusKey(e.status))}
+                          </span>
+                          {!e.isActive && (
+                            <span className="ml-2 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-500">
+                              {t('monthlyExamInactive')}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-center">{e.classes?.length || 0}</td>
+                        <td className="px-4 py-3 text-center">{e.assignedStudents ?? 0}</td>
+                        <td className="px-4 py-3 text-center">{e.registered ?? 0}</td>
+                        <td className="px-4 py-3 text-center">{e.completed ?? 0}</td>
+                        <td className="px-4 py-3">
+                          <div className="flex justify-end gap-2">
+                            <button
+                              onClick={() => openExam(e._id)}
+                              className="min-h-[40px] rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                            >
+                              {t('monthlyExamView')}
+                            </button>
+                            {isAdmin && (
+                              <button
+                                onClick={() => setEditing(e)}
+                                className="min-h-[40px] rounded-xl bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-700 transition hover:bg-teal-100"
+                              >
+                                {t('edit')}
+                              </button>
+                            )}
+                            {isAdmin && e.isActive && (
+                              <button
+                                onClick={async () => {
+                                  if (!window.confirm(t('monthlyExamDeactivate') + '?')) return
+                                  const r = await deactivateExam(e._id)
+                                  if (r.success) { toast.success(t('monthlyExamDeactivate')); fetchExams() }
+                                  else toast.error(translateError(r.code, r.message))
+                                }}
+                                className="min-h-[40px] rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-200"
+                              >
+                                {t('monthlyExamDeactivate')}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </section>
+      </main>
 
       {showCreate && (
         <CreateExamModal
@@ -187,7 +232,7 @@ export default function MonthlyExams() {
           onSubmit={async (payload) => {
             const r = await createExam(payload)
             if (r.success) { toast.success(t('monthlyExamCreated')); setShowCreate(false); fetchExams() }
-            else toast.error(r.message || t('monthlyExamCreateError'))
+            else toast.error(translateError(r.code, r.message || t('monthlyExamCreateError')))
           }}
         />
       )}
@@ -202,7 +247,7 @@ export default function MonthlyExams() {
           onSubmit={async (payload) => {
             const r = await updateExam(editing._id, payload)
             if (r.success) { toast.success(t('saveSuccess')); setEditing(null); fetchExams() }
-            else toast.error(r.message || t('saveError'))
+            else toast.error(translateError(r.code, r.message || t('saveError')))
           }}
         />
       )}
@@ -236,16 +281,22 @@ function CreateExamModal({ exam, classes, years, saving, onClose, onSubmit }) {
   const valid = form.name.trim() && form.academicYear && form.startDate && form.endDate && form.classes.length > 0
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="f-pop max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-3xl">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-bold text-stone-800">{t('monthlyExamCreate')}</h3>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100" aria-label={t('close')}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
+        {/* Header */}
+        <div className="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-amber-600 px-5 py-4 text-white">
+          <h3 className="text-lg font-bold">{t('monthlyExamCreate')}</h3>
+          <button
+            onClick={onClose}
+            className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full transition hover:bg-white/15"
+            aria-label={t('close')}
+          >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        <div className="space-y-4">
+        {/* Body */}
+        <div className="space-y-4 p-4 sm:p-6">
           <Field label={t('monthlyExamName')}>
             <input className={inputCls} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
@@ -277,49 +328,41 @@ function CreateExamModal({ exam, classes, years, saving, onClose, onSubmit }) {
           </div>
 
           <Field label={t('monthlyExamClasses')}>
-            <div className="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-stone-200 p-2">
-              {classes.length === 0 && <p className="col-span-2 text-xs text-stone-500">{t('noClassesAvailable')}</p>}
+            <div className="grid max-h-40 grid-cols-2 gap-2 overflow-y-auto rounded-2xl border border-slate-200 bg-slate-50 p-2">
+              {classes.length === 0 && <p className="col-span-2 text-xs text-slate-500">{t('noClassesAvailable')}</p>}
               {classes.map((c) => (
-                <label key={c._id} className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-stone-50">
+                <label key={c._id} className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-sm hover:bg-emerald-50">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 rounded border-stone-300 text-emerald-600 focus:ring-emerald-500"
+                    className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                     checked={form.classes.includes(c._id)}
                     onChange={() => toggleClass(c._id)}
                   />
-                  <span className="truncate text-stone-700">{c.name}</span>
+                  <span className="truncate text-slate-700">{c.name}</span>
                 </label>
               ))}
             </div>
           </Field>
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
-          <button onClick={onClose} className="rounded-xl border-2 border-stone-300 px-5 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-100">
+        {/* Footer */}
+        <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-slate-50 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-6">
+          <button
+            onClick={onClose}
+            className="min-h-[48px] rounded-2xl bg-slate-200 px-6 font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400"
+          >
             {t('cancelBtn')}
           </button>
           <button
             disabled={!valid || saving}
             onClick={() => onSubmit(form)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-6 py-2.5 text-sm font-bold text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-8 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 disabled:opacity-50"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />}
             {t('save')}
           </button>
         </div>
       </div>
-    </div>
-  )
-}
-
-const inputCls =
-  'w-full rounded-xl border-2 border-stone-300 bg-stone-50 px-4 py-2.5 text-base font-medium text-stone-900 outline-none transition hover:border-stone-400 focus:bg-white focus:ring-4 focus:ring-emerald-100'
-
-function Field({ label, children }) {
-  return (
-    <div>
-      <label className="mb-1.5 block text-sm font-semibold text-stone-700">{label}</label>
-      {children}
     </div>
   )
 }
@@ -352,8 +395,8 @@ function ExamDetail({ id, onBack, grading }) {
 
   if (loading || !current) {
     return (
-      <div className="flex items-center justify-center gap-2 py-24 text-stone-500">
-        <Loader2 className="h-5 w-5 animate-spin" /> {t('loading')}
+      <div className="flex min-h-screen items-center justify-center gap-2 bg-slate-50 text-slate-500" role="status">
+        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> {t('loading')}
       </div>
     )
   }
@@ -361,139 +404,167 @@ function ExamDetail({ id, onBack, grading }) {
   const exam = current.exam
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <button onClick={onBack} className="mb-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline">
-        <ArrowLeft className="h-4 w-4" /> {t('back')}
-      </button>
+    <div className="min-h-screen w-full bg-slate-50">
+      {/* Full-bleed hero */}
+      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
+        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
+        <div
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
+            backgroundSize: '22px 22px',
+          }}
+          aria-hidden="true"
+        />
 
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-stone-200">
-        <div>
-          <h2 className="text-xl font-bold text-stone-800">{exam.name}</h2>
-          <p className="mt-1 flex flex-wrap items-center gap-3 text-xs text-stone-500">
-            <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{toYmd(exam.startDate)} → {toYmd(exam.endDate)}</span>
-            <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{t('monthlyExamRegistered')}: {current.registered}</span>
-            <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" />{t('monthlyExamCompleted')}: {current.completed}</span>
-          </p>
-        </div>
-        <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ${statusClass(exam.status)}`}>
-          {t(statusKey(exam.status))}
-        </span>
-      </div>
-
-      {!grading && (
-        <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
-          {t('monthlyExamGradingMissing')}
-        </div>
-      )}
-
-      {current.classes.length === 0 && (
-        <div className="rounded-2xl bg-white p-10 text-center text-stone-500 ring-1 ring-stone-200">{t('monthlyExamNoRecords')}</div>
-      )}
-
-      <div className="space-y-8">
-        {current.classes.map((cls) => (
-          <div key={cls.class?._id} className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-stone-200">
-            <div className="flex items-center justify-between bg-stone-50 px-4 py-3">
-              <h3 className="font-bold text-stone-800">{cls.class?.name}</h3>
-              <span className="text-xs text-stone-500">{cls.students.length} {t('students')}</span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="qa-table w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-stone-500">
-                  <tr>
-                    <th className="px-4 py-2">{t('monthlyExamStudent')}</th>
-                    <th className="px-2 py-2">{t('monthlyExamAttendance')}</th>
-                    <th className="px-2 py-2 w-24">{t('monthlyExamChange')}</th>
-                    <th className="px-2 py-2 w-24">{t('monthlyExamTajweed')}</th>
-                    <th className="px-2 py-2 w-24">{t('monthlyExamTawaqquf')}</th>
-                    <th className="px-2 py-2 w-20 text-center">{t('monthlyExamGrade')}</th>
-                    <th className="px-4 py-2" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-stone-100">
-                  {cls.students.map(({ student }) => {
-                    const key = `${cls.class?._id}:${student._id}`
-                    const row = draft[key] || { attendance: 'Xaadir', change: '', tajweed: '', tawaqquf: '' }
-                    const preview = gradeFrom(grading, row)
-                    return (
-                      <tr key={student._id} className="hover:bg-stone-50/50">
-                        <td className="px-4 py-2">
-                          <p className="font-medium text-stone-800">{student.fullname}</p>
-                          <p className="text-xs text-stone-500">{student.studentId}</p>
-                        </td>
-                        <td className="px-2 py-2">
-                          <select
-                            className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
-                            value={row.attendance}
-                            onChange={(e) => setField(key, 'attendance', e.target.value)}
-                          >
-                            {ATT.map((a) => (
-                              <option key={a} value={a}>
-                                {a === 'Xaadir' ? t('monthlyExamPresent') : a === 'Maqan' ? t('monthlyExamAbsent') : t('monthlyExamExcused')}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-2 py-2">
-                          <input
-                            type="number"
-                            min="0"
-                            max={grading?.change?.max ?? 100}
-                            className="w-20 rounded-lg border border-stone-300 px-2 py-1 text-xs"
-                            value={row.change}
-                            onChange={(e) => setField(key, 'change', e.target.value)}
-                          />
-                        </td>
-                        <td className="px-2 py-2">
-                          <input
-                            type="number"
-                            min="0"
-                            max={grading?.tajweed?.max ?? 100}
-                            className="w-20 rounded-lg border border-stone-300 px-2 py-1 text-xs"
-                            value={row.tajweed}
-                            onChange={(e) => setField(key, 'tajweed', e.target.value)}
-                          />
-                        </td>
-                        <td className="px-2 py-2">
-                          <input
-                            type="number"
-                            min="0"
-                            max={grading?.tawaqquf?.max ?? 100}
-                            className="w-20 rounded-lg border border-stone-300 px-2 py-1 text-xs"
-                            value={row.tawaqquf}
-                            onChange={(e) => setField(key, 'tawaqquf', e.target.value)}
-                          />
-                        </td>
-                        <td className="px-2 py-2 text-center font-semibold text-emerald-700">{grading ? preview : '—'}</td>
-                        <td className="px-4 py-2 text-right">
-                          <button
-                            disabled={!grading || saving}
-                            onClick={async () => {
-                              const r = await saveRecord(id, {
-                                student: student._id,
-                                date: toYmd(new Date()),
-                                attendance: row.attendance,
-                                change: Number(row.change) || 0,
-                                tajweed: Number(row.tajweed) || 0,
-                                tawaqquf: Number(row.tawaqquf) || 0,
-                              })
-                              if (r.success) toast.success(t('monthlyExamRecordSaved'))
-                              else toast.error(r.message || t('monthlyExamRecordError'))
-                            }}
-                            className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                          >
-                            {t('monthlyExamSaveRecord')}
-                          </button>
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="flex items-center gap-4">
+            <button
+              onClick={onBack}
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur transition hover:bg-white/25"
+              aria-label={t('back')}
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-4xl">
+                {exam.name}
+              </h1>
+              <p className="mt-2 flex flex-wrap items-center gap-3 text-xs text-emerald-100 sm:text-sm">
+                <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{toYmd(exam.startDate)} → {toYmd(exam.endDate)}</span>
+                <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{t('monthlyExamRegistered')}: {current.registered}</span>
+                <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" />{t('monthlyExamCompleted')}: {current.completed}</span>
+              </p>
             </div>
           </div>
-        ))}
-      </div>
+          <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ${statusClass(exam.status)}`}>
+            {t(statusKey(exam.status))}
+          </span>
+        </div>
+      </header>
+
+      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
+        <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
+          {!grading && (
+            <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+              {t('monthlyExamGradingMissing')}
+            </div>
+          )}
+
+          {current.classes.length === 0 && (
+            <div className="rounded-2xl bg-slate-50 p-10 text-center text-slate-500 ring-1 ring-slate-200">
+              {t('monthlyExamNoRecords')}
+            </div>
+          )}
+
+          <div className="space-y-6">
+            {current.classes.map((cls) => (
+              <div key={cls.class?._id} className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+                <div className="flex items-center justify-between bg-slate-50 px-4 py-3">
+                  <h3 className="font-bold text-slate-900">{cls.class?.name}</h3>
+                  <span className="text-xs text-slate-500">{cls.students.length} {t('students')}</span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="qa-table w-full text-sm">
+                    <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+                      <tr>
+                        <th className="px-4 py-2">{t('monthlyExamStudent')}</th>
+                        <th className="px-2 py-2">{t('monthlyExamAttendance')}</th>
+                        <th className="w-24 px-2 py-2">{t('monthlyExamChange')}</th>
+                        <th className="w-24 px-2 py-2">{t('monthlyExamTajweed')}</th>
+                        <th className="w-24 px-2 py-2">{t('monthlyExamTawaqquf')}</th>
+                        <th className="w-20 px-2 py-2 text-center">{t('monthlyExamGrade')}</th>
+                        <th className="px-4 py-2" />
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {cls.students.filter(({ student }) => student.isActive === true).map(({ student }) => {
+                        const key = `${cls.class?._id}:${student._id}`
+                        const row = draft[key] || { attendance: 'Xaadir', change: '', tajweed: '', tawaqquf: '' }
+                        const preview = gradeFrom(grading, row)
+                        return (
+                          <tr key={student._id} className="hover:bg-emerald-50/40">
+                            <td className="px-4 py-2">
+                              <p className="font-medium text-slate-900">{student.fullname}</p>
+                              <p className="text-xs text-slate-500">{student.studentId}</p>
+                            </td>
+                            <td className="px-2 py-2">
+                              <select
+                                className="rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                                value={row.attendance}
+                                onChange={(e) => setField(key, 'attendance', e.target.value)}
+                              >
+                                {ATT.map((a) => (
+                                  <option key={a} value={a}>
+                                    {a === 'Xaadir' ? t('monthlyExamPresent') : a === 'Maqan' ? t('monthlyExamAbsent') : t('monthlyExamExcused')}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-2 py-2">
+                              <input
+                                type="number"
+                                min="0"
+                                max={grading?.change?.max ?? 100}
+                                className="w-20 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                                value={row.change}
+                                onChange={(e) => setField(key, 'change', e.target.value)}
+                              />
+                            </td>
+                            <td className="px-2 py-2">
+                              <input
+                                type="number"
+                                min="0"
+                                max={grading?.tajweed?.max ?? 100}
+                                className="w-20 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                                value={row.tajweed}
+                                onChange={(e) => setField(key, 'tajweed', e.target.value)}
+                              />
+                            </td>
+                            <td className="px-2 py-2">
+                              <input
+                                type="number"
+                                min="0"
+                                max={grading?.tawaqquf?.max ?? 100}
+                                className="w-20 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100"
+                                value={row.tawaqquf}
+                                onChange={(e) => setField(key, 'tawaqquf', e.target.value)}
+                              />
+                            </td>
+                            <td className="px-2 py-2 text-center font-semibold text-emerald-700">{grading ? preview : '—'}</td>
+                            <td className="px-4 py-2 text-right">
+                              <button
+                                disabled={!grading || saving}
+                                onClick={async () => {
+                                  const r = await saveRecord(id, {
+                                    student: student._id,
+                                    date: toYmd(new Date()),
+                                    attendance: row.attendance,
+                                    change: Number(row.change) || 0,
+                                    tajweed: Number(row.tajweed) || 0,
+                                    tawaqquf: Number(row.tawaqquf) || 0,
+                                  })
+                                  if (r.success) toast.success(t('monthlyExamRecordSaved'))
+                                  else toast.error(translateError(r.code, r.message || t('monthlyExamRecordError')))
+                                }}
+                                className="min-h-[40px] rounded-xl bg-gradient-to-r from-emerald-700 to-amber-600 px-4 py-1.5 text-xs font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 disabled:opacity-50"
+                              >
+                                {t('monthlyExamSaveRecord')}
+                              </button>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
     </div>
   )
 }

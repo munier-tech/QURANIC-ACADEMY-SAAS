@@ -5,6 +5,12 @@ import { toast } from 'react-toastify';
 import axios from '../../config/axios';
 import { HalaqaAPI } from '../../api/halaqa';
 import { getSurah, QURAN_SURAHS_REVERSED } from '../../data/quranSurahs';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const todayLocal = () => {
   const date = new Date();
@@ -142,7 +148,7 @@ const HalaqaDailyQuranCreate = () => {
         setRecords((data.students || []).map(initialStudentRecord));
       } catch (error) {
         if (active) {
-          toast.error(error.response?.data?.message || 'Xalaqada lama soo gelin karin.');
+          toast.error(apiErr(error, 'Xalaqada lama soo gelin karin.'));
         }
       } finally {
         if (active) setLoading(false);
@@ -194,7 +200,7 @@ const HalaqaDailyQuranCreate = () => {
         }
       } catch (error) {
         if (active) {
-          toast.error(error.response?.data?.message || 'Diiwaannada taariikhdan lama soo gelin karin.');
+          toast.error(apiErr(error, 'Diiwaannada taariikhdan lama soo gelin karin.'));
         }
       } finally {
         if (active) setLoadingDateRecords(false);
@@ -263,7 +269,7 @@ const HalaqaDailyQuranCreate = () => {
       toast.success(data.message || 'Diiwaanka Quraanka waa la kaydiyay.');
       navigate('/teacher/subcis/halaqas');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Diiwaanka lama kaydin karin.');
+      toast.error(apiErr(error, 'Diiwaanka lama kaydin karin.'));
     } finally {
       setSaving(false);
     }

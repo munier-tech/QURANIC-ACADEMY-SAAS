@@ -8,6 +8,12 @@ import useStudentsStore from '../../store/studentsStore';
 import DateRangeFilter from '../common/DateRangeFilter';
 import RecordExportActions from '../common/RecordExportActions';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const ASSIGN_TOAST_ID = 'class-assign-student';
 const REMOVE_TOAST_ID = 'class-remove-student';
@@ -66,7 +72,7 @@ const ClassDetails = () => {
         setAvailableStudents(studentsNotInClass);
         setFilteredAvailableStudents(studentsNotInClass);
       } catch (error) {
-        toast.error(error.response?.data?.message || 'Khalad ayaa dhacay markii la soo dejiyay faahfaahinta fasalka');
+        toast.error(apiErr(error, 'Khalad ayaa dhacay markii la soo dejiyay faahfaahinta fasalka'));
         navigate('/classes');
       } finally {
         setLoading(false);
@@ -120,7 +126,7 @@ const ClassDetails = () => {
       setAddStudentSearch('');
     } catch (error) {
       toast.dismiss(ASSIGN_TOAST_ID);
-      toast.error(error.response?.data?.message || 'Khalad ayaa dhacay markii la darayay ardayga');
+      toast.error(apiErr(error, 'Khalad ayaa dhacay markii la darayay ardayga'));
     } finally {
       setAssigningStudent(false);
     }
@@ -148,7 +154,7 @@ const ClassDetails = () => {
       }
     } catch (error) {
       toast.dismiss(REMOVE_TOAST_ID);
-      toast.error(error.response?.data?.message || 'Khalad ayaa dhacay markii la saarayay ardayga');
+      toast.error(apiErr(error, 'Khalad ayaa dhacay markii la saarayay ardayga'));
     }
   };
 
@@ -164,7 +170,7 @@ const ClassDetails = () => {
       navigate('/classes');
     } catch (error) {
       toast.dismiss(DELETE_TOAST_ID);
-      toast.error(error.response?.data?.message || 'Khalad ayaa dhacay markii la tirtirayay fasalka');
+      toast.error(apiErr(error, 'Khalad ayaa dhacay markii la tirtirayay fasalka'));
     }
   };
 

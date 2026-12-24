@@ -5,6 +5,12 @@ import {
 import axios from '../../config/axios';
 import { toast } from 'react-toastify';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const COMPLETION_TYPES = [
   { value: 'xifdi', labelKey: 'completionTypeXifdi' },
@@ -160,7 +166,7 @@ export default function QuranCompletionCreateModal({
         toast.error(res.data.message || t('saveError'));
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || t('saveError'));
+      toast.error(apiErr(err, t('saveError')));
     } finally {
       setSaving(false);
     }

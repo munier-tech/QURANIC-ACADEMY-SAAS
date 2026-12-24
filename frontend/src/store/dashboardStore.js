@@ -1,6 +1,12 @@
 import { create } from 'zustand'
 import axios from '../config/axios'
 import toast from 'react-hot-toast'
+import { extractApiError, translateError } from '../utils/saveToast'
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const todayKey = () => {
   const now = new Date()
@@ -75,7 +81,7 @@ const useDashboardStore = create((set, get) => ({
     } catch (error) {
       console.error('Error fetching attendance breakdown:', error)
       set({ refreshing: false })
-      toast.error(error.response?.data?.message || 'Xaadiriska lama soo saari karin.')
+      toast.error(apiErr(error, 'Xaadiriska lama soo saari karin.'))
       return { success: false }
     }
   },
@@ -90,7 +96,7 @@ const useDashboardStore = create((set, get) => ({
     } catch (error) {
       console.error('Error fetching class work:', error)
       set({ refreshing: false })
-      toast.error(error.response?.data?.message || 'Shaqada fasallada lama soo saari karin.')
+      toast.error(apiErr(error, 'Shaqada fasallada lama soo saari karin.'))
       return { success: false }
     }
   },
@@ -102,7 +108,7 @@ const useDashboardStore = create((set, get) => ({
       return { success: true, data: response.data }
     } catch (error) {
       console.error('Error fetching monthly fees:', error)
-      toast.error(error.response?.data?.message || 'Deymaha bishii lama soo saari karin.')
+      toast.error(apiErr(error, 'Deymaha bishii lama soo saari karin.'))
       return { success: false }
     }
   },

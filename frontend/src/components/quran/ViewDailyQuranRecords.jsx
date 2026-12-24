@@ -16,47 +16,87 @@ import { tr, useTeacherLanguage } from '../../context/TeacherLanguageContext';
 import { toast } from 'react-hot-toast';
 
 /* ------------------------------------------------------------------ */
-/* Component                                                          */
+/* Module-scope label bag for the small presentational components      */
+/* ------------------------------------------------------------------ */
+
+const translations = {
+  lessonDetails: 'Lesson details',
+  extraDetails: 'Additional details',
+  date: 'Date',
+  class: 'Class',
+  surah: 'Surah',
+  notes: 'Notes',
+  createdBy: 'Created by',
+  createdAt: 'Created at',
+  updatedAt: 'Updated at',
+  none: 'None',
+  status: 'Status',
+  fromVerse: 'From verse',
+  toVerse: 'To verse',
+  save: 'Save',
+  cancel: 'Cancel',
+  edit: 'Edit',
+  editRecord: 'Edit record',
+  delete: 'Delete',
+  selectRecord: 'Select record',
+  selectedCount: 'Selected',
+  unknownStudent: 'Unknown student',
+  viewDetails: 'View details',
+  student: 'Student',
+};
+
+/* ------------------------------------------------------------------ */
+/* Shared style constants                                              */
+/* ------------------------------------------------------------------ */
+
+const STAR_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fcd34d' stroke-opacity='.25' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
+
+const heroCls = 'relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12';
+const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6';
+const fieldCls = 'min-h-[48px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 sm:text-sm';
+
+/* ------------------------------------------------------------------ */
+/* Status config                                                       */
 /* ------------------------------------------------------------------ */
 
 const statusConfig = {
   gartay: {
     label: 'Gartay',
     icon: FiUserCheck,
-    badge: 'bg-green-50 text-green-700 border-green-200',
-    soft: 'bg-green-50 text-green-700',
-    tile: 'bg-green-50 border-green-200 text-green-700',
-    accent: 'border-l-green-500',
-    bar: 'bg-green-500'
+    badge: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    soft: 'bg-emerald-100 text-emerald-700',
+    tile: 'bg-emerald-50 ring-emerald-200 text-emerald-800',
+    accent: 'border-l-emerald-500',
+    bar: 'bg-emerald-500',
   },
   'garan waayay': {
     label: 'Garan Waayay',
     icon: FiUserX,
-    badge: 'bg-red-50 text-red-700 border-red-200',
-    soft: 'bg-red-50 text-red-700',
-    tile: 'bg-red-50 border-red-200 text-red-700',
-    accent: 'border-l-red-500',
-    bar: 'bg-red-500'
+    badge: 'bg-rose-50 text-rose-700 ring-rose-200',
+    soft: 'bg-rose-100 text-rose-700',
+    tile: 'bg-rose-50 ring-rose-200 text-rose-800',
+    accent: 'border-l-rose-500',
+    bar: 'bg-rose-500',
   },
   majoogo: {
     label: 'Majoogo',
     icon: FiUserMinus,
-    badge: 'bg-yellow-50 text-yellow-800 border-yellow-200',
-    soft: 'bg-yellow-50 text-yellow-800',
-    tile: 'bg-yellow-50 border-yellow-200 text-yellow-800',
-    accent: 'border-l-yellow-500',
-    bar: 'bg-yellow-500'
-  }
+    badge: 'bg-amber-50 text-amber-800 ring-amber-200',
+    soft: 'bg-amber-100 text-amber-800',
+    tile: 'bg-amber-50 ring-amber-200 text-amber-800',
+    accent: 'border-l-amber-500',
+    bar: 'bg-amber-500',
+  },
 };
 
 const fallbackStatus = {
   label: '-',
   icon: FiUserMinus,
-  badge: 'bg-gray-50 text-gray-700 border-gray-200',
-  soft: 'bg-gray-100 text-gray-600',
-  tile: 'bg-gray-50 border-gray-200 text-gray-700',
-  accent: 'border-l-gray-300',
-  bar: 'bg-gray-400'
+  badge: 'bg-slate-100 text-slate-600 ring-slate-200',
+  soft: 'bg-slate-100 text-slate-600',
+  tile: 'bg-slate-50 ring-slate-200 text-slate-700',
+  accent: 'border-l-slate-300',
+  bar: 'bg-slate-400',
 };
 
 const STATUS_KEYS = ['gartay', 'garan waayay', 'majoogo'];
@@ -67,22 +107,18 @@ const DELETE_TOAST_ID = 'daily-quran-records-delete';
 const BULK_DELETE_TOAST_ID = 'daily-quran-records-bulk-delete';
 const STUDENT_REPORT_PAGE_SIZE = 20;
 
-// Colors used only in the print report
 const printStatusColors = {
   gartay: { bg: '#dcfce7', color: '#166534' },
   'garan waayay': { bg: '#fee2e2', color: '#991b1b' },
-  majoogo: { bg: '#fef9c3', color: '#854d0e' }
+  majoogo: { bg: '#fef9c3', color: '#854d0e' },
 };
 
-// A4 landscape (210mm tall) minus 12mm margins top and bottom = 186mm printable.
-// We use 184mm so a second page can never be created.
 const PRINT_PAGE_HEIGHT_MM = 184;
-const PRINT_PAGE_WIDTH_MM = 273; // 297mm - 2 * 12mm margins
+const PRINT_PAGE_WIDTH_MM = 273;
 const PRINT_PAGE_HEIGHT_PX = (PRINT_PAGE_HEIGHT_MM / 25.4) * 96;
 const PRINT_MIN_SCALE = 0.3;
 
 const printCss = `
-  /* Off-screen on the page so it can be measured; sized to the A4 landscape printable area */
   #quran-print-root {
     position: fixed; left: -10000px; top: 0;
     width: ${PRINT_PAGE_WIDTH_MM}mm;
@@ -92,47 +128,24 @@ const printCss = `
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
-  /* Slightly shorter than the printable height so a 2nd page can never be created */
   #quran-print-root .pr-page { height: ${PRINT_PAGE_HEIGHT_MM}mm; overflow: hidden; }
   #quran-print-root .pr-inner { transform-origin: top left; }
-
   #quran-print-root .pr-title { font-size: 20px; font-weight: bold; margin: 0 0 4px; }
   #quran-print-root .pr-meta { font-size: 12px; margin: 2px 0; color: #333; }
-  #quran-print-root .pr-stats {
-    display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px; font-size: 12px;
-  }
-  #quran-print-root .pr-stat {
-    border: 1px solid #999; padding: 6px 12px; border-radius: 4px; text-align: center;
-  }
+  #quran-print-root .pr-stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px; font-size: 12px; }
+  #quran-print-root .pr-stat { border: 1px solid #999; padding: 6px 12px; border-radius: 4px; text-align: center; }
   #quran-print-root .pr-stat b { display: block; font-size: 16px; }
   #quran-print-root table { width: 100%; border-collapse: collapse; font-size: 11px; }
   #quran-print-root tr { page-break-inside: avoid; break-inside: avoid; }
-  #quran-print-root th, #quran-print-root td {
-    border: 1px solid #777; padding: 5px 7px; text-align: left; vertical-align: top;
-  }
+  #quran-print-root th, #quran-print-root td { border: 1px solid #777; padding: 5px 7px; text-align: left; vertical-align: top; }
   #quran-print-root th { background: #e5e7eb !important; font-weight: bold; }
-  #quran-print-root .pr-badge {
-    display: inline-block; padding: 2px 8px; border-radius: 10px; font-weight: bold; font-size: 10px;
-  }
+  #quran-print-root .pr-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-weight: bold; font-size: 10px; }
   #quran-print-root .pr-footer { margin-top: 14px; font-size: 10px; color: #555; }
-
   @media print {
     @page { size: A4 landscape; margin: 12mm; }
-
-    /* Hide the whole app (sidebar, filters, toasts...) and show only the report */
     body > *:not(#quran-print-root) { display: none !important; }
-    html, body {
-      height: auto !important;
-      overflow: visible !important;
-      background: #fff !important;
-    }
-    #quran-print-root {
-      position: static;
-      left: auto; top: auto;
-      width: 100%;
-      visibility: visible;
-      pointer-events: auto;
-    }
+    html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+    #quran-print-root { position: static; left: auto; top: auto; width: 100%; visibility: visible; pointer-events: auto; }
   }
 `;
 
@@ -158,7 +171,6 @@ const getStatusConfig = (status) => {
   return { ...config, label: key ? tr(key) : (config === fallbackStatus ? status || '-' : config.label) };
 };
 
-// Local date (not UTC) so the default "today" is right after midnight too
 const todayLocal = () => {
   const d = new Date();
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
@@ -175,11 +187,7 @@ const getRecordValue = (record, key, fallback = '') => {
 
 const formatDate = (dateString) => {
   try {
-    return new Date(dateString).toLocaleDateString('so-SO', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric'
-    });
+    return new Date(dateString).toLocaleDateString('so-SO', { year: 'numeric', month: 'long', day: 'numeric' });
   } catch {
     return dateString || '-';
   }
@@ -188,13 +196,7 @@ const formatDate = (dateString) => {
 const formatDateTime = (dateString) => {
   if (!dateString) return '-';
   try {
-    return new Date(dateString).toLocaleString('so-SO', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    return new Date(dateString).toLocaleString('so-SO', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   } catch {
     return dateString || '-';
   }
@@ -203,9 +205,7 @@ const formatDateTime = (dateString) => {
 const formatStudentReportDate = (dateString, language) => {
   if (!dateString) return '—';
   const locale = language === 'ar' ? 'ar' : language === 'so' ? 'so-SO' : 'en-US';
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateString)
-    ? new Date(`${dateString}T12:00:00`)
-    : new Date(dateString);
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(dateString) ? new Date(`${dateString}T12:00:00`) : new Date(dateString);
   return Number.isNaN(date.getTime()) ? dateString : date.toLocaleDateString(locale, { year: 'numeric', month: 'long', day: 'numeric' });
 };
 
@@ -230,9 +230,7 @@ const getStudentReportSummary = (records) => {
   return { ...summary, assessed, percentage: assessed ? Math.round((summary.passed / assessed) * 100) : 0 };
 };
 
-const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
-  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-}[char]));
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 
 const surahRangeText = (record) => {
   const startSurah = getRecordValue(record, 'surah', '');
@@ -245,24 +243,18 @@ const surahRangeText = (record) => {
 
 const convertToCSV = (data) => {
   const headers = Object.keys(data[0] || {});
-  return [
-    headers.join(','),
-    ...data.map((row) => headers.map((h) => JSON.stringify(row[h] ?? '')).join(','))
-  ].join('\n');
+  return [headers.join(','), ...data.map((row) => headers.map((h) => JSON.stringify(row[h] ?? '')).join(','))].join('\n');
 };
 
 /* ------------------------------------------------------------------ */
-/* Small presentational components (defined OUTSIDE the page so they   */
-/* are not re-created on every render)                                 */
+/* Presentational components                                           */
 /* ------------------------------------------------------------------ */
 
 const StatusBadge = ({ status }) => {
   const config = getStatusConfig(status);
   const Icon = config.icon;
   return (
-    <span
-      className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${config.badge}`}
-    >
+    <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${config.badge}`}>
       <Icon className="h-3 w-3" aria-hidden="true" />
       {config.label}
     </span>
@@ -273,9 +265,7 @@ const StatusAvatar = ({ status }) => {
   const config = getStatusConfig(status);
   const Icon = config.icon;
   return (
-    <div
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${config.soft}`}
-    >
+    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${config.soft}`}>
       <Icon className="h-5 w-5" aria-hidden="true" />
     </div>
   );
@@ -285,42 +275,39 @@ const CountTile = ({ status, value }) => {
   const config = getStatusConfig(status);
   const Icon = config.icon;
   return (
-    <div className={`rounded-xl border p-3 ${config.tile}`}>
-      <div className="flex items-center gap-1.5 text-xs font-medium">
+    <div className={`rounded-2xl p-4 ring-1 ${config.tile}`}>
+      <div className="flex items-center gap-1.5 text-xs font-semibold">
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span className="truncate">{config.label}</span>
       </div>
-      <p className="mt-1 text-2xl font-bold leading-none">{value}</p>
+      <p className="mt-1 text-3xl font-extrabold leading-none">{value}</p>
     </div>
   );
 };
 
 const RateTile = ({ label, value, barClass, textClass }) => (
-  <div className="rounded-xl border border-gray-200 bg-white p-3">
+  <div className="rounded-2xl border border-slate-200 bg-white p-4">
     <div className="flex items-baseline justify-between gap-2">
-      <span className="truncate text-xs font-medium text-gray-600">{label}</span>
-      <span className={`text-lg font-bold ${textClass}`}>{value}%</span>
+      <span className="truncate text-sm font-semibold text-slate-600">{label}</span>
+      <span className={`text-2xl font-extrabold ${textClass}`}>{value}%</span>
     </div>
-    <div className="mt-2 h-2 overflow-hidden rounded-full bg-gray-100">
-      <div
-        className={`h-full rounded-full ${barClass}`}
-        style={{ width: `${Math.min(100, Math.max(0, Number(value)))}%` }}
-      />
+    <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+      <div className={`h-full rounded-full ${barClass}`} style={{ width: `${Math.min(100, Math.max(0, Number(value)))}%` }} />
     </div>
   </div>
 );
 
 const DetailList = ({ title, icon: Icon, iconClass, rows }) => (
   <div>
-    <h4 className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-900">
+    <h4 className="mb-2 flex items-center gap-2 text-sm font-bold text-slate-900">
       <Icon className={`h-4 w-4 ${iconClass}`} aria-hidden="true" />
       {title}
     </h4>
     <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
       {rows.map(([label, value]) => (
         <React.Fragment key={label}>
-          <dt className="text-gray-500">{label}</dt>
-          <dd className="break-words font-medium text-gray-900">{value}</dd>
+          <dt className="text-slate-500">{label}</dt>
+          <dd className="break-words font-semibold text-slate-900">{value}</dd>
         </React.Fragment>
       ))}
     </dl>
@@ -332,11 +319,11 @@ const RecordDetails = ({ record }) => (
     <DetailList
       title={translations.lessonDetails}
       icon={FiBook}
-      iconClass="text-green-600"
+      iconClass="text-emerald-600"
       rows={[
         [translations.date, formatDate(record.date)],
         [translations.class, record.class?.name || 'N/A'],
-        [translations.surah, surahRangeText(record)]
+        [translations.surah, surahRangeText(record)],
       ]}
     />
     <DetailList
@@ -347,22 +334,19 @@ const RecordDetails = ({ record }) => (
         [translations.notes, record.notes || translations.none],
         [translations.createdBy, record.createdBy?.username || '-'],
         [translations.createdAt, formatDateTime(record.createdAt)],
-        [translations.updatedAt, formatDateTime(record.updatedAt)]
+        [translations.updatedAt, formatDateTime(record.updatedAt)],
       ]}
     />
   </div>
 );
 
-const inputCls =
-  'w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 ' +
-  'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:text-sm';
+const inputCls = fieldCls;
 
-// Inline edit form used by both the card and the table row
 const RecordEditForm = ({ record, onChange, onSave, onCancel, saving }) => (
-  <div className="space-y-3">
+  <div className="space-y-4">
     <div>
-      <span className="mb-1 block text-xs font-medium text-gray-600">{translations.status}</span>
-      <div className="grid grid-cols-3 gap-1.5">
+      <span className="mb-1.5 block text-sm font-semibold text-slate-700">{translations.status}</span>
+      <div className="grid grid-cols-3 gap-2">
         {STATUS_KEYS.map((key) => {
           const config = getStatusConfig(key);
           const Icon = config.icon;
@@ -373,10 +357,10 @@ const RecordEditForm = ({ record, onChange, onSave, onCancel, saving }) => (
               type="button"
               onClick={() => onChange('status', key)}
               aria-pressed={active}
-              className={`flex min-h-[44px] items-center justify-center gap-1 rounded-lg border px-1 text-xs font-medium transition-colors sm:text-sm ${
+              className={`flex min-h-[48px] items-center justify-center gap-1 rounded-2xl border-2 px-2 text-xs font-bold transition sm:text-sm ${
                 active
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                  ? 'border-emerald-600 bg-emerald-600 text-white shadow-lg shadow-emerald-500/30'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-emerald-50'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -387,48 +371,22 @@ const RecordEditForm = ({ record, onChange, onSave, onCancel, saving }) => (
       </div>
     </div>
 
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <label className="block sm:col-span-2">
-        <span className="mb-1 block text-xs font-medium text-gray-600">{translations.surah}</span>
-        <input
-          type="text"
-          value={record.surah}
-          onChange={(e) => onChange('surah', e.target.value)}
-          placeholder={translations.surah}
-          className={inputCls}
-        />
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700">{translations.surah}</span>
+        <input type="text" value={record.surah} onChange={(e) => onChange('surah', e.target.value)} placeholder={translations.surah} className={inputCls} />
       </label>
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-gray-600">{translations.fromVerse}</span>
-        <input
-          type="text"
-          inputMode="numeric"
-          value={record.fromVerse}
-          onChange={(e) => onChange('fromVerse', e.target.value)}
-          placeholder="1"
-          className={inputCls}
-        />
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700">{translations.fromVerse}</span>
+        <input type="text" inputMode="numeric" value={record.fromVerse} onChange={(e) => onChange('fromVerse', e.target.value)} placeholder="1" className={inputCls} />
       </label>
       <label className="block">
-        <span className="mb-1 block text-xs font-medium text-gray-600">{translations.toVerse}</span>
-        <input
-          type="text"
-          inputMode="numeric"
-          value={record.toVerse}
-          onChange={(e) => onChange('toVerse', e.target.value)}
-          placeholder="7"
-          className={inputCls}
-        />
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700">{translations.toVerse}</span>
+        <input type="text" inputMode="numeric" value={record.toVerse} onChange={(e) => onChange('toVerse', e.target.value)} placeholder="7" className={inputCls} />
       </label>
       <label className="block sm:col-span-2">
-        <span className="mb-1 block text-xs font-medium text-gray-600">{translations.notes}</span>
-        <input
-          type="text"
-          value={record.notes}
-          onChange={(e) => onChange('notes', e.target.value)}
-          placeholder={translations.notes}
-          className={inputCls}
-        />
+        <span className="mb-1.5 block text-sm font-semibold text-slate-700">{translations.notes}</span>
+        <input type="text" value={record.notes} onChange={(e) => onChange('notes', e.target.value)} placeholder={translations.notes} className={inputCls} />
       </label>
     </div>
 
@@ -437,20 +395,16 @@ const RecordEditForm = ({ record, onChange, onSave, onCancel, saving }) => (
         type="button"
         onClick={onSave}
         disabled={saving}
-        className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+        className="flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-6 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 disabled:opacity-50"
       >
-        {saving ? (
-          <FiRefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
-        ) : (
-          <FiSave className="h-4 w-4" aria-hidden="true" />
-        )}
+        {saving ? <FiRefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FiSave className="h-4 w-4" aria-hidden="true" />}
         {translations.save}
       </button>
       <button
         type="button"
         onClick={onCancel}
         disabled={saving}
-        className="min-h-[44px] rounded-lg border border-gray-300 bg-white px-4 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        className="min-h-[48px] rounded-2xl bg-slate-200 px-6 text-sm font-semibold text-slate-700 transition hover:bg-slate-300 disabled:opacity-50"
       >
         {translations.cancel}
       </button>
@@ -459,13 +413,13 @@ const RecordEditForm = ({ record, onChange, onSave, onCancel, saving }) => (
 );
 
 const RowActions = ({ onEdit, onDelete, busy }) => (
-  <div className="flex items-center gap-1">
+  <div className="flex items-center gap-0.5">
     <button
       type="button"
       onClick={onEdit}
       aria-label={translations.editRecord}
       title={translations.edit}
-      className="flex h-9 w-9 items-center justify-center rounded-lg text-emerald-600 hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
     >
       <FiEdit2 className="h-4 w-4" aria-hidden="true" />
     </button>
@@ -475,13 +429,9 @@ const RowActions = ({ onEdit, onDelete, busy }) => (
       disabled={busy}
       aria-label={translations.delete}
       title={translations.delete}
-      className="flex h-9 w-9 items-center justify-center rounded-lg text-red-600 hover:bg-red-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-rose-600 transition hover:bg-rose-50 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
     >
-      {busy ? (
-        <FiRefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
-      ) : (
-        <FiTrash2 className="h-4 w-4" aria-hidden="true" />
-      )}
+      {busy ? <FiRefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FiTrash2 className="h-4 w-4" aria-hidden="true" />}
     </button>
   </div>
 );
@@ -507,20 +457,19 @@ const RecordCard = ({ record, expanded, onToggle, editing, editForm, onChange, o
 
   return (
     <div
-      className={`overflow-hidden rounded-xl border border-l-4 bg-white shadow-sm ${config.accent} ${
-        selected ? 'border-emerald-300 ring-2 ring-emerald-200' : 'border-gray-200'
+      className={`overflow-hidden rounded-2xl border-l-4 bg-white shadow-sm ring-1 ring-slate-200 ${config.accent} ${
+        selected ? 'ring-2 ring-emerald-400' : ''
       }`}
     >
-      {/* Selection sits outside the toggle button (no nested buttons) */}
-      <div className="flex items-center gap-2 border-b border-gray-100 px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-slate-100 px-3 py-2">
         <input
           type="checkbox"
           checked={selected}
           onChange={onSelect}
           aria-label={`${translations.selectRecord} ${record.student?.fullname || ''}`}
-          className="h-5 w-5 cursor-pointer rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
+          className="h-5 w-5 cursor-pointer rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
         />
-        <span className="text-xs text-gray-500">
+        <span className="text-xs text-slate-500">
           {selected ? translations.selectedCount : translations.selectRecord}
         </span>
       </div>
@@ -535,39 +484,33 @@ const RecordCard = ({ record, expanded, onToggle, editing, editForm, onChange, o
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate font-semibold text-gray-900">
+              <p className="truncate font-bold text-slate-900">
                 {record.student?.fullname || translations.unknownStudent}
               </p>
-              <p className="truncate text-xs text-gray-500">
+              <p className="truncate text-xs text-slate-500">
                 ID: {record.student?.studentId || 'N/A'}
               </p>
             </div>
             <StatusBadge status={record.status} />
           </div>
 
-          <p className="mt-2 flex items-center gap-1.5 text-sm text-gray-700">
-            <FiBook className="h-4 w-4 shrink-0 text-green-600" aria-hidden="true" />
-            <span className="truncate">
-              {surahRangeText(record)}
-            </span>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-700">
+            <FiBook className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+            <span className="truncate">{surahRangeText(record)}</span>
           </p>
 
-          <div className="mt-1.5 flex items-center justify-between text-xs text-gray-500">
+          <div className="mt-1.5 flex items-center justify-between text-xs text-slate-500">
             <span className="truncate">{record.createdBy?.username || '-'}</span>
-            <span className="flex items-center gap-1 font-medium text-emerald-600">
+            <span className="flex items-center gap-1 font-semibold text-emerald-600">
               {translations.viewDetails}
-              <FiChevronDown
-                className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
-                aria-hidden="true"
-              />
+              <FiChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
             </span>
           </div>
         </div>
       </button>
 
-      {/* Outside the toggle button on purpose: avoids nesting buttons in a button */}
       {!editing && (
-        <div className="flex items-center justify-end gap-1 border-t border-gray-100 px-3 pb-2 sm:px-4">
+        <div className="flex items-center justify-end gap-1 border-t border-slate-100 px-3 pb-2 sm:px-4">
           {showRecordExport && <RecordExportActions
             title="Faah-faahinta Quraanka Maalinlaha"
             fileName={`daily-quran-${record.student?.fullname || 'student'}-${formatDate(record.date)}`}
@@ -586,17 +529,11 @@ const RecordCard = ({ record, expanded, onToggle, editing, editForm, onChange, o
 
       {editing ? (
         <div className="border-t border-emerald-100 bg-emerald-50/60 p-3 sm:p-4">
-          <RecordEditForm
-            record={editForm}
-            onChange={onChange}
-            onSave={onSave}
-            onCancel={onCancel}
-            saving={saving}
-          />
+          <RecordEditForm record={editForm} onChange={onChange} onSave={onSave} onCancel={onCancel} saving={saving} />
         </div>
       ) : (
         <Expandable open={expanded}>
-          <div className="border-t border-gray-100 bg-gray-50 p-3 sm:p-4">
+          <div className="border-t border-slate-100 bg-slate-50 p-3 sm:p-4">
             <RecordDetails record={record} />
           </div>
         </Expandable>
@@ -607,62 +544,47 @@ const RecordCard = ({ record, expanded, onToggle, editing, editForm, onChange, o
 
 const EmptyState = ({ icon: Icon, text, action }) => (
   <div className="px-4 py-12 text-center sm:py-16">
-    <Icon className="mx-auto h-12 w-12 text-gray-300 sm:h-14 sm:w-14" aria-hidden="true" />
-    <p className="mx-auto mt-4 max-w-sm text-base text-gray-600">{text}</p>
+    <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-500 ring-1 ring-emerald-200">
+      <Icon className="h-7 w-7" aria-hidden="true" />
+    </span>
+    <p className="mx-auto mt-4 max-w-sm text-sm font-semibold text-slate-700">{text}</p>
     {action}
   </div>
 );
 
 /* ------------------------------------------------------------------ */
-/* Print-only report: static table, always fits ONE page               */
+/* Print-only report                                                   */
 /* ------------------------------------------------------------------ */
 
 const PrintReport = ({ records, stats, selectedClass, selectedPeriod, translations }) => {
   const innerRef = useRef(null);
   const [scale, setScale] = useState(1);
 
-  // Measure the report at 100% size and shrink it just enough to fit one page
   useLayoutEffect(() => {
     const el = innerRef.current;
     if (!el) return;
-
     const prev = { transform: el.style.transform, width: el.style.width };
     el.style.transform = 'none';
     el.style.width = `${PRINT_PAGE_WIDTH_MM}mm`;
     const naturalHeight = el.offsetHeight;
     el.style.transform = prev.transform;
     el.style.width = prev.width;
-
-    const next =
-      naturalHeight > PRINT_PAGE_HEIGHT_PX
-        ? Math.max(
-            PRINT_MIN_SCALE,
-            Math.floor((PRINT_PAGE_HEIGHT_PX / naturalHeight) * 1000) / 1000
-          )
-        : 1;
+    const next = naturalHeight > PRINT_PAGE_HEIGHT_PX
+      ? Math.max(PRINT_MIN_SCALE, Math.floor((PRINT_PAGE_HEIGHT_PX / naturalHeight) * 1000) / 1000)
+      : 1;
     setScale(next);
   }, [records, stats, selectedClass, selectedPeriod]);
 
   return (
     <div id="quran-print-root">
       <div className="pr-page">
-        <div
-          ref={innerRef}
-          className="pr-inner"
-          style={{
-            transform: `scale(${scale})`,
-            // widen the content by 1/scale so the scaled result still fills the page width
-            width: scale < 1 ? `${100 / scale}%` : '100%'
-          }}
-        >
+        <div ref={innerRef} className="pr-inner" style={{ transform: `scale(${scale})`, width: scale < 1 ? `${100 / scale}%` : '100%' }}>
           <h1 className="pr-title">{translations.heading}</h1>
           <p className="pr-meta">
-            <b>{translations.class}:</b>{' '}
-            {selectedClass ? `${selectedClass.name} - ${selectedClass.subject}` : 'N/A'}
+            <b>{translations.class}:</b> {selectedClass ? `${selectedClass.name} - ${selectedClass.subject}` : 'N/A'}
             {'   |   '}
             <b>{translations.date}:</b> {selectedPeriod}
           </p>
-
           <div className="pr-stats">
             <div className="pr-stat"><b>{stats.total}</b>{translations.totalSessions}</div>
             <div className="pr-stat"><b>{stats.students}</b>{translations.totalStudents}</div>
@@ -672,7 +594,6 @@ const PrintReport = ({ records, stats, selectedClass, selectedPeriod, translatio
             <div className="pr-stat"><b>{stats.comprehensionRate}%</b>{translations.comprehensionRate}</div>
             <div className="pr-stat"><b>{stats.attendanceRate}%</b>{translations.attendanceRate}</div>
           </div>
-
           <table className="qa-table">
             <thead>
               <tr>
@@ -693,11 +614,7 @@ const PrintReport = ({ records, stats, selectedClass, selectedPeriod, translatio
                     <td>{index + 1}</td>
                     <td>{record.student?.fullname || translations.unknownStudent}</td>
                     <td>{record.student?.studentId || 'N/A'}</td>
-                    <td>
-                      <span className="pr-badge" style={{ background: colors.bg, color: colors.color }}>
-                        {getStatusConfig(record.status).label}
-                      </span>
-                    </td>
+                    <td><span className="pr-badge" style={{ background: colors.bg, color: colors.color }}>{getStatusConfig(record.status).label}</span></td>
                     <td>{surahRangeText(record)}</td>
                     <td>{getRecordValue(record, 'notes', '') || '-'}</td>
                   </tr>
@@ -705,10 +622,7 @@ const PrintReport = ({ records, stats, selectedClass, selectedPeriod, translatio
               })}
             </tbody>
           </table>
-
-          <p className="pr-footer">
-            {translations.printedOn}: {formatDateTime(new Date().toISOString())}
-          </p>
+          <p className="pr-footer">{translations.printedOn}: {formatDateTime(new Date().toISOString())}</p>
         </div>
       </div>
     </div>
@@ -786,6 +700,19 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
     selectedCount: t('selectRecordLabel'),
     clearSelection: t('clearSelectionLabel'),
   };
+
+  // Mode-specific hero title + subtitle:
+  //  - class  → "Warbixinta Classka" / class description
+  //  - student → "Warbixinta Ardayga" / student description
+  //  - both   → class report title (main panel is the class view) + class description
+  const isStudentMode = reportMode === 'student';
+  const heroTitle = isStudentMode
+    ? t('quranReportTitle')
+    : (t('quranClassReport') || translations.heading);
+  const heroSubtitle = isStudentMode
+    ? t('quranReportDescription')
+    : (t('quranClassReportDescription') || translations.subtitle);
+
   const reportStatusLabel = (record) => {
     if (record.attendanceStatus === 'excused' || record.status === 'fasax') return t('quranReportExcused');
     if (record.attendanceStatus === 'absent' || record.status === 'absent' || record.status === 'majoogo') return t('quranReportAbsent');
@@ -795,6 +722,7 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
     if (record.status === 'late') return t('quranReportLate');
     return getStatusConfig(record.status).label;
   };
+
   const [selectedClassId, setSelectedClassId] = useState('');
   const [classDateRange, setClassDateRange] = useState(() => {
     const date = todayLocal();
@@ -813,28 +741,19 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [expandedRecords, setExpandedRecords] = useState({});
-  const [viewMode, setViewMode] = useState('table'); // only affects screens >= md
+  const [viewMode, setViewMode] = useState('table');
 
-  // Edit / delete state
   const [editingId, setEditingId] = useState(null);
   const [editValues, setEditValues] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
 
-  // Group selection (for "delete selected") and whole-day delete
   const [selectedIds, setSelectedIds] = useState([]);
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const {
-    classSessionsByDate,
-    getClassSessionsByDate,
-    getClassSessions,
-    getStudentSessions,
-    updateDailyQuran,
-    deleteDailyQuran,
-    deleteBulkDailyQuran,
-    loading,
-    error
+    classSessionsByDate, getClassSessionsByDate, getClassSessions, getStudentSessions,
+    updateDailyQuran, deleteDailyQuran, deleteBulkDailyQuran, loading, error,
   } = useDailyQuranStore();
   const { classes, fetchClasses } = useClassesStore();
   const { students, fetchStudents } = useStudentsStore();
@@ -853,16 +772,9 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       toast.loading(translations.loading, { id: LOAD_TOAST_ID });
       const result = classDateRange.startDate === classDateRange.endDate
         ? await getClassSessionsByDate(selectedClassId, classDateRange.startDate)
-        : await getClassSessions(
-            selectedClassId,
-            classDateRange.startDate,
-            classDateRange.endDate
-          );
+        : await getClassSessions(selectedClassId, classDateRange.startDate, classDateRange.endDate);
       toast.dismiss(LOAD_TOAST_ID);
-      // The store reports request failures as { success: false } without throwing
-      if (result && result.success === false) {
-        toast.error(result.error || translations.loadError);
-      }
+      if (result && result.success === false) toast.error(result.error || translations.loadError);
     } catch (err) {
       console.error('Error loading records:', err);
       toast.dismiss(LOAD_TOAST_ID);
@@ -878,7 +790,6 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       setStudentReportError('Fadlan dooro ardayga marka hore');
       return;
     }
-
     setStudentReportLoading(true);
     setStudentRecords([]);
     setStudentReportError('');
@@ -910,8 +821,7 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       const generatedAt = new Date();
       const missedDates = [...new Set(studentRecords
         .filter((record) => ['majoogo', 'absent'].includes(record.status) || record.attendanceStatus === 'absent')
-        .map((record) => record.date)
-        .filter(Boolean))].sort();
+        .map((record) => record.date).filter(Boolean))].sort();
       const recordPages = [];
       let currentPageRows = [];
       let currentPageHeight = 0;
@@ -962,10 +872,7 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
         return `<tr style="background:${index % 2 ? '#f4f7f5' : '#fff'}">${cells.map((value) => `<td style="padding:8px 6px;border:1px solid #d7e1da;vertical-align:top;overflow-wrap:anywhere;line-height:1.35">${escapeHtml(value)}</td>`).join('')}</tr>`;
       }).join('');
       const header = () => `<header style="display:flex;align-items:center;gap:18px;border-bottom:3px solid #176b43;padding-bottom:16px;margin-bottom:18px;">${logo}<div style="flex:1;text-align:center"><div style="font-size:23px;font-weight:700;color:#174f37">${escapeHtml(schoolProfile.name || 'Madarasadda Quranic Academy Al-xakiim')}</div><div style="font-size:12px;color:#52635a;margin-top:5px">${escapeHtml([schoolProfile.address, schoolProfile.phone, schoolProfile.email].filter(Boolean).join(' · '))}</div><div style="font-size:19px;font-weight:700;color:#176b43;margin-top:8px">${escapeHtml(t('quranPdfTitle'))}</div></div></header><section style="display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;background:#f3f8f5;border:1px solid #d6e5dc;border-radius:7px;padding:12px 15px;margin-bottom:16px;font-size:13px"><div><b>${escapeHtml(t('quranReportStudent'))}:</b> ${escapeHtml(student.fullname || t('quranReportUnknownStudent'))}</div><div><b>${escapeHtml(t('quranReportClass'))}:</b> ${escapeHtml(student.class?.name || classes.find((item) => item._id === (student.class?._id || student.class))?.name || '—')}</div><div><b>${escapeHtml(t('quranReportPeriod'))}:</b> ${escapeHtml(studentDateRange.label)}</div><div><b>${escapeHtml(t('quranPdfGenerated'))}:</b> ${escapeHtml(formatStudentReportDateTime(generatedAt.toISOString(), language))}</div></section>`;
-      const table = (pageRows, startIndex) => `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px"><thead><tr style="background:#176b43;color:white">${[
-        [t('quranReportNumber'), '5%'], [t('date'), '15%'], [t('quranReportStarting'), '25%'],
-        [t('quranReportEnding'), '25%'], [t('quranReportTeacher'), '15%'], [t('quranReportStatus'), '15%'],
-      ].map(([label, width]) => `<th style="width:${width};padding:9px 6px;border:1px solid #155c3b;text-align:start">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rowsFor(pageRows, startIndex)}</tbody></table>`;
+      const table = (pageRows, startIndex) => `<table style="width:100%;border-collapse:collapse;table-layout:fixed;font-size:10px"><thead><tr style="background:#176b43;color:white">${[[t('quranReportNumber'), '5%'], [t('date'), '15%'], [t('quranReportStarting'), '25%'], [t('quranReportEnding'), '25%'], [t('quranReportTeacher'), '15%'], [t('quranReportStatus'), '15%']].map(([label, width]) => `<th style="width:${width};padding:9px 6px;border:1px solid #155c3b;text-align:start">${escapeHtml(label)}</th>`).join('')}</tr></thead><tbody>${rowsFor(pageRows, startIndex)}</tbody></table>`;
       const pageHtml = (content, pageNumber) => `<div dir="${language === 'ar' ? 'rtl' : 'ltr'}" style="box-sizing:border-box;width:1123px;height:794px;padding:34px 46px 42px;background:#fff;color:#26352c;font:13px Arial,'Noto Sans Arabic',sans-serif;position:relative;overflow:hidden;">${header()}${content}<footer style="position:absolute;left:46px;right:46px;bottom:14px;border-top:1px solid #d7e1da;padding-top:8px;display:flex;justify-content:space-between;color:#637168;font-size:10px"><span>${escapeHtml(schoolProfile.name || 'Madarasadda Quranic Academy Al-xakiim')}${schoolProfile.website ? ` · ${escapeHtml(schoolProfile.website)}` : ''}</span><span>${escapeHtml(t('quranPdfPage'))} ${pageNumber} ${escapeHtml(t('quranPdfOf'))} ${pageCount}</span></footer></div>`;
       const capturePage = async (pdf, content, pageNumber) => {
         pageRoot.innerHTML = pageHtml(content, pageNumber);
@@ -999,7 +906,6 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
         const content = `<div style="margin-bottom:10px;font-size:12px;font-weight:700;color:#176b43">${escapeHtml(t('quranPdfRows'))} (${studentRecords.length})</div>${pageRows.length ? table(pageRows, startIndex) : `<div style="padding:28px;text-align:center;color:#66756c;border:1px solid #d7e1da">${escapeHtml(t('quranPdfNoRecords'))}</div>`}`;
         await capturePage(pdf, content, index + 1);
       }
-
       for (let index = 0; index < missedDatePages.length; index += 1) {
         const dateRows = missedDatePages[index];
         const metrics = [
@@ -1023,11 +929,8 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
     }
   };
 
-  useEffect(() => {
-    loadRecords();
-  }, [loadRecords]);
+  useEffect(() => { loadRecords(); }, [loadRecords]);
 
-  // Collapse open rows / cancel editing whenever the data set changes
   useEffect(() => {
     setExpandedRecords({});
     setEditingId(null);
@@ -1040,60 +943,36 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return records.filter((record) => {
-      const matchesSearch =
-        !q ||
-        record.student?.fullname?.toLowerCase().includes(q) ||
-        record.student?.studentId?.toLowerCase().includes(q);
+      const matchesSearch = !q || record.student?.fullname?.toLowerCase().includes(q) || record.student?.studentId?.toLowerCase().includes(q);
       const matchesStatus = statusFilter === 'all' || record.status === statusFilter;
       return matchesSearch && matchesStatus;
     });
   }, [records, searchQuery, statusFilter]);
 
-  // Stats describe the whole class/day, not just what the filters are showing
   const stats = useMemo(() => {
     const total = records.length;
     const gartay = records.filter((r) => r.status === 'gartay').length;
     const garanWaayay = records.filter((r) => r.status === 'garan waayay').length;
     const majoogo = records.filter((r) => r.status === 'majoogo').length;
     return {
-      total,
-      gartay,
-      garanWaayay,
-      majoogo,
+      total, gartay, garanWaayay, majoogo,
       students: new Set(records.map((r) => r.student?._id)).size,
       comprehensionRate: total > 0 ? ((gartay / total) * 100).toFixed(1) : '0.0',
-      attendanceRate: total > 0 ? (((gartay + garanWaayay) / total) * 100).toFixed(1) : '0.0'
+      attendanceRate: total > 0 ? (((gartay + garanWaayay) / total) * 100).toFixed(1) : '0.0',
     };
   }, [records]);
 
-  const countByStatus = {
-    all: stats.total,
-    gartay: stats.gartay,
-    'garan waayay': stats.garanWaayay,
-    majoogo: stats.majoogo
-  };
+  const countByStatus = { all: stats.total, gartay: stats.gartay, 'garan waayay': stats.garanWaayay, majoogo: stats.majoogo };
 
   const selectedClass = classes.find((cls) => cls._id === selectedClassId);
   const selectedReportStudent = students.find((student) => student._id === selectedStudentId);
   const selectedReportClassName = selectedReportStudent?.class?.name || classes.find((cls) => cls._id === (selectedReportStudent?.class?._id || selectedReportStudent?.class))?.name || '—';
   const studentReportPageCount = Math.max(1, Math.ceil(studentRecords.length / STUDENT_REPORT_PAGE_SIZE));
-  const visibleStudentRecords = studentRecords.slice(
-    (studentReportPage - 1) * STUDENT_REPORT_PAGE_SIZE,
-    studentReportPage * STUDENT_REPORT_PAGE_SIZE
-  );
+  const visibleStudentRecords = studentRecords.slice((studentReportPage - 1) * STUDENT_REPORT_PAGE_SIZE, studentReportPage * STUDENT_REPORT_PAGE_SIZE);
   const hasActiveFilters = searchQuery.trim() !== '' || statusFilter !== 'all';
 
-  const toggleRecordExpansion = (id) =>
-    setExpandedRecords((prev) => ({ ...prev, [id]: !prev[id] }));
-
-  const clearFilters = () => {
-    setSearchQuery('');
-    setStatusFilter('all');
-  };
-
-  /* ---------- edit / delete ---------- */
-
-
+  const toggleRecordExpansion = (id) => setExpandedRecords((prev) => ({ ...prev, [id]: !prev[id] }));
+  const clearFilters = () => { setSearchQuery(''); setStatusFilter('all'); };
 
   const startEdit = (record) => {
     setEditingId(record._id);
@@ -1102,42 +981,27 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       surah: getRecordValue(record, 'surah', ''),
       fromVerse: getRecordValue(record, 'fromVerse', ''),
       toVerse: getRecordValue(record, 'toVerse', ''),
-      notes: getRecordValue(record, 'notes', '')
+      notes: getRecordValue(record, 'notes', ''),
     });
-    // Open the row so the form is visible on every screen size
     setExpandedRecords((prev) => ({ ...prev, [record._id]: true }));
   };
 
-  const cancelEdit = () => {
-    if (savingEdit) return;
-    setEditingId(null);
-    setEditValues(null);
-  };
-
-  const changeEdit = (field, value) =>
-    setEditValues((prev) => (prev ? { ...prev, [field]: value } : prev));
+  const cancelEdit = () => { if (savingEdit) return; setEditingId(null); setEditValues(null); };
+  const changeEdit = (field, value) => setEditValues((prev) => (prev ? { ...prev, [field]: value } : prev));
 
   const saveEdit = async (record) => {
     if (!editValues || savingEdit) return;
-
     setSavingEdit(true);
     toast.loading('Cusboonaysiinaya diiwaanka...', { id: EDIT_TOAST_ID });
     try {
       const result = await updateDailyQuran(record._id, {
-        status: editValues.status,
-        surah: editValues.surah || '',
-        fromVerse: editValues.fromVerse || '',
-        toVerse: editValues.toVerse || '',
-        notes: editValues.notes || '',
-        date: record.date || selectedDate
+        status: editValues.status, surah: editValues.surah || '', fromVerse: editValues.fromVerse || '',
+        toVerse: editValues.toVerse || '', notes: editValues.notes || '', date: record.date || selectedDate,
       });
       toast.dismiss(EDIT_TOAST_ID);
-
       if (result?.success) {
         toast.success(translations.updateSuccess);
-        setEditingId(null);
-        setEditValues(null);
-        await loadRecords();
+        setEditingId(null); setEditValues(null); await loadRecords();
       } else {
         toast.error(result?.error || translations.updateError);
       }
@@ -1145,20 +1009,14 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       console.error('Error updating record:', err);
       toast.dismiss(EDIT_TOAST_ID);
       toast.error(err?.message || translations.updateError);
-    } finally {
-      setSavingEdit(false);
-    }
+    } finally { setSavingEdit(false); }
   };
 
-  const toggleSelected = (id) =>
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-
-  const allVisibleSelected =
-    filteredRecords.length > 0 && filteredRecords.every((r) => selectedIds.includes(r._id));
+  const toggleSelected = (id) => setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const allVisibleSelected = filteredRecords.length > 0 && filteredRecords.every((r) => selectedIds.includes(r._id));
 
   const toggleSelectAll = () => {
     if (allVisibleSelected) {
-      // Only clear the rows currently shown, so hidden selections aren't lost
       const visible = new Set(filteredRecords.map((r) => r._id));
       setSelectedIds((prev) => prev.filter((id) => !visible.has(id)));
     } else {
@@ -1166,23 +1024,17 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
     }
   };
 
-  // Group delete: everything the user ticked. One request, reports what happened.
   const deleteSelected = async () => {
     if (bulkDeleting || selectedIds.length === 0) return;
     if (!window.confirm(`${translations.deleteSelectedConfirm} (${selectedIds.length})`)) return;
-
     setBulkDeleting(true);
     toast.loading(`Tirtiraya ${selectedIds.length} diiwaan...`, { id: BULK_DELETE_TOAST_ID });
     try {
       const result = await deleteBulkDailyQuran(selectedIds);
       toast.dismiss(BULK_DELETE_TOAST_ID);
-
       if (result?.success) {
         toast.success(`${result.deletedCount ?? selectedIds.length} diiwaan ayaa la tirtiray`);
-        setSelectedIds([]);
-        setEditingId(null);
-        setEditValues(null);
-        await loadRecords();
+        setSelectedIds([]); setEditingId(null); setEditValues(null); await loadRecords();
       } else {
         toast.error(result?.error || translations.deleteError);
       }
@@ -1190,29 +1042,21 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       console.error('Error deleting selected records:', err);
       toast.dismiss(BULK_DELETE_TOAST_ID);
       toast.error(err?.message || translations.deleteError);
-    } finally {
-      setBulkDeleting(false);
-    }
+    } finally { setBulkDeleting(false); }
   };
 
-  // Delete the entire day for this class (every record on this date)
   const deleteDay = async () => {
     if (bulkDeleting || records.length === 0) return;
     if (!window.confirm(translations.deleteAllConfirm)) return;
-
     const ids = records.map((r) => r._id);
     setBulkDeleting(true);
     toast.loading(`Tirtiraya ${ids.length} diiwaan...`, { id: BULK_DELETE_TOAST_ID });
     try {
       const result = await deleteBulkDailyQuran(ids);
       toast.dismiss(BULK_DELETE_TOAST_ID);
-
       if (result?.success) {
         toast.success(`${result.deletedCount ?? ids.length} diiwaan ayaa la tirtiray`);
-        setSelectedIds([]);
-        setEditingId(null);
-        setEditValues(null);
-        await loadRecords();
+        setSelectedIds([]); setEditingId(null); setEditValues(null); await loadRecords();
       } else {
         toast.error(result?.error || translations.deleteError);
       }
@@ -1220,27 +1064,20 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       console.error('Error deleting day records:', err);
       toast.dismiss(BULK_DELETE_TOAST_ID);
       toast.error(err?.message || translations.deleteError);
-    } finally {
-      setBulkDeleting(false);
-    }
+    } finally { setBulkDeleting(false); }
   };
 
   const removeRecord = async (record) => {
     if (!record?._id || deletingId) return;
     if (!window.confirm(translations.deleteConfirm)) return;
-
     setDeletingId(record._id);
     toast.loading('Tirtiraya diiwaanka...', { id: DELETE_TOAST_ID });
     try {
       const result = await deleteDailyQuran(record._id);
       toast.dismiss(DELETE_TOAST_ID);
-
       if (result?.success) {
         toast.success(translations.deleteSuccess);
-        if (editingId === record._id) {
-          setEditingId(null);
-          setEditValues(null);
-        }
+        if (editingId === record._id) { setEditingId(null); setEditValues(null); }
         await loadRecords();
       } else {
         toast.error(result?.error || translations.deleteError);
@@ -1249,26 +1086,16 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       console.error('Error deleting record:', err);
       toast.dismiss(DELETE_TOAST_ID);
       toast.error(err?.message || translations.deleteError);
-    } finally {
-      setDeletingId(null);
-    }
+    } finally { setDeletingId(null); }
   };
 
   const handlePrint = () => {
-    if (filteredRecords.length === 0) {
-      toast.error(translations.noData);
-      return;
-    }
-    // Small delay so the print report is fully rendered/measured before the dialog opens
+    if (filteredRecords.length === 0) { toast.error(translations.noData); return; }
     setTimeout(() => window.print(), 100);
   };
 
   const handleExport = () => {
-    if (filteredRecords.length === 0) {
-      toast.error(translations.noData);
-      return;
-    }
-
+    if (filteredRecords.length === 0) { toast.error(translations.noData); return; }
     const data = filteredRecords.map((record) => ({
       'Student Name': record.student?.fullname,
       'Student ID': record.student?.studentId,
@@ -1277,41 +1104,30 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       Class: record.class?.name,
       'Surah range': surahRangeText(record),
       Notes: getRecordValue(record, 'notes', ''),
-      'Created By': record.createdBy?.username
+      'Created By': record.createdBy?.username,
     }));
-
-    // BOM so Excel opens the UTF-8 file correctly
     const blob = new Blob(['\uFEFF' + convertToCSV(data)], { type: 'text/csv;charset=utf-8;' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = `quran_records_${classDateRange.startDate}_${classDateRange.endDate}.csv`;
-    a.click();
-    window.URL.revokeObjectURL(url);
+    a.href = url; a.download = `quran_records_${classDateRange.startDate}_${classDateRange.endDate}.csv`;
+    a.click(); window.URL.revokeObjectURL(url);
     toast.success(translations.exported);
   };
 
-  const inputClass =
-    'w-full min-h-[44px] rounded-lg border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 ' +
-    'focus:border-transparent focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:text-sm';
+  const inputClass = fieldCls;
 
   const renderResults = () => {
     if (loading) {
       return (
-        <div className="px-4 py-12 text-center">
+        <div className="px-4 py-12 text-center" role="status">
           <FiRefreshCw className="mx-auto h-8 w-8 animate-spin text-emerald-600" aria-hidden="true" />
-          <p className="mt-4 text-gray-600" role="status">{translations.loading}</p>
+          <p className="mt-4 text-slate-600">{translations.loading}</p>
         </div>
       );
     }
 
-    if (!selectedClassId) {
-      return <EmptyState icon={FiUsers} text={translations.noClassSelected} />;
-    }
-
-    if (!selectedDate) {
-      return <EmptyState icon={FiCalendar} text={translations.noDateSelected} />;
-    }
+    if (!selectedClassId) return <EmptyState icon={FiUsers} text={translations.noClassSelected} />;
+    if (!selectedDate) return <EmptyState icon={FiCalendar} text={translations.noDateSelected} />;
 
     if (error && records.length === 0) {
       return (
@@ -1319,11 +1135,7 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
           icon={FiAlertCircle}
           text={typeof error === 'string' ? error : translations.loadError}
           action={
-            <button
-              type="button"
-              onClick={loadRecords}
-              className="mt-4 min-h-[44px] rounded-lg bg-emerald-600 px-5 text-sm font-medium text-white hover:bg-emerald-700"
-            >
+            <button type="button" onClick={loadRecords} className="mt-4 min-h-[48px] rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-6 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110">
               {translations.retry}
             </button>
           }
@@ -1331,9 +1143,7 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
       );
     }
 
-    if (records.length === 0) {
-      return <EmptyState icon={FiBook} text={translations.noRecords} />;
-    }
+    if (records.length === 0) return <EmptyState icon={FiBook} text={translations.noRecords} />;
 
     if (filteredRecords.length === 0) {
       return (
@@ -1341,11 +1151,7 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
           icon={FiSearch}
           text={translations.noMatches}
           action={
-            <button
-              type="button"
-              onClick={clearFilters}
-              className="mt-4 min-h-[44px] rounded-lg border border-gray-300 px-5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
+            <button type="button" onClick={clearFilters} className="mt-4 min-h-[48px] rounded-2xl bg-slate-200 px-6 text-sm font-semibold text-slate-700 transition hover:bg-slate-300">
               {translations.clearFilters}
             </button>
           }
@@ -1362,7 +1168,6 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
         }
       >
         {filteredRecords.map((record) => {
-          // Nothing to edit if the form values were cleared
           const editing = editingId === record._id && editValues !== null;
           return (
             <RecordCard
@@ -1392,91 +1197,45 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
 
     return (
       <>
-        {/* Phones & small tablets: cards */}
         {cards}
-
-        {/* md and up: table */}
         <div className="hidden overflow-x-auto md:block">
-          <table className="qa-table min-w-full divide-y divide-gray-200">
-            <thead className="bg-gray-50">
+          <table className="qa-table w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th scope="col" className="w-10 px-4 py-3 lg:px-6">
-                  <input
-                    type="checkbox"
-                    checked={allVisibleSelected}
-                    onChange={toggleSelectAll}
-                    aria-label={translations.selectAll}
-                    className="h-5 w-5 cursor-pointer rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-                  />
+                  <input type="checkbox" checked={allVisibleSelected} onChange={toggleSelectAll} aria-label={translations.selectAll} className="h-5 w-5 cursor-pointer rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
                 </th>
-                {[translations.student, translations.status, translations.lesson, translations.createdBy, translations.actions].map(
-                  (h) => (
-                    <th
-                      key={h}
-                      scope="col"
-                      className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600 lg:px-6"
-                    >
-                      {h}
-                    </th>
-                  )
-                )}
+                {[translations.student, translations.status, translations.lesson, translations.createdBy, translations.actions].map((h) => (
+                  <th key={h} scope="col" className="px-4 py-3 text-left font-semibold lg:px-6">{h}</th>
+                ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200 bg-white">
+            <tbody className="divide-y divide-slate-100">
               {filteredRecords.map((record) => {
                 const expanded = !!expandedRecords[record._id];
                 const editing = editingId === record._id && editValues !== null;
                 return (
                   <React.Fragment key={record._id}>
-                    <tr
-                      className="cursor-pointer transition-colors hover:bg-gray-50"
-                      onClick={() => {
-                        // Don't collapse the row while its edit form is open
-                        if (!editing) toggleRecordExpansion(record._id);
-                      }}
-                    >
+                    <tr className="cursor-pointer transition-colors hover:bg-emerald-50/40" onClick={() => { if (!editing) toggleRecordExpansion(record._id); }}>
                       <td className="w-10 px-4 py-3 lg:px-6" onClick={(e) => e.stopPropagation()}>
-                        <input
-                          type="checkbox"
-                          checked={selectedIds.includes(record._id)}
-                          onChange={() => toggleSelected(record._id)}
-                          aria-label={`${translations.selectRecord} ${record.student?.fullname || ''}`}
-                          className="h-5 w-5 cursor-pointer rounded border-gray-300 text-emerald-600 focus:ring-emerald-500"
-                        />
+                        <input type="checkbox" checked={selectedIds.includes(record._id)} onChange={() => toggleSelected(record._id)} aria-label={`${translations.selectRecord} ${record.student?.fullname || ''}`} className="h-5 w-5 cursor-pointer rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
                       </td>
                       <td className="px-4 py-3 lg:px-6">
                         <div className="flex items-center gap-3">
                           <StatusAvatar status={record.status} />
                           <div className="min-w-0">
-                            <div className="truncate text-sm font-medium text-gray-900">
-                              {record.student?.fullname || translations.unknownStudent}
-                            </div>
-                            <div className="text-xs text-gray-500">
-                              ID: {record.student?.studentId || 'N/A'}
-                            </div>
+                            <div className="truncate text-sm font-semibold text-slate-900">{record.student?.fullname || translations.unknownStudent}</div>
+                            <div className="text-xs text-slate-500">ID: {record.student?.studentId || 'N/A'}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 lg:px-6">
-                        <StatusBadge status={record.status} />
-                      </td>
-                      <td className="px-4 py-3 text-sm text-gray-700 lg:px-6">
-                        <div className="font-medium">{surahRangeText(record)}</div>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-600 lg:px-6">
-                        {record.createdBy?.username || 'System'}
-                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 lg:px-6"><StatusBadge status={record.status} /></td>
+                      <td className="px-4 py-3 text-sm text-slate-700 lg:px-6"><div className="font-medium">{surahRangeText(record)}</div></td>
+                      <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-600 lg:px-6">{record.createdBy?.username || 'System'}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-sm lg:px-6">
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
-                            aria-expanded={expanded}
-                            className="flex items-center gap-1 font-medium text-emerald-600 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
-                          >
-                            <FiChevronDown
-                              className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`}
-                              aria-hidden="true"
-                            />
+                          <button type="button" aria-expanded={expanded} className="flex items-center gap-1 font-semibold text-emerald-600 hover:text-emerald-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+                            <FiChevronDown className={`h-4 w-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden="true" />
                             {translations.viewDetails}
                           </button>
                           <span onClick={(e) => e.stopPropagation()}>
@@ -1492,27 +1251,17 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
                                 { label: translations.notes, value: getRecordValue(record, 'notes', '') || '—' },
                               ]}
                             />}
-                            <RowActions
-                              onEdit={() => (editing ? cancelEdit() : startEdit(record))}
-                              onDelete={() => removeRecord(record)}
-                              busy={deletingId === record._id}
-                            />
+                            <RowActions onEdit={() => (editing ? cancelEdit() : startEdit(record))} onDelete={() => removeRecord(record)} busy={deletingId === record._id} />
                           </span>
                         </div>
                       </td>
                     </tr>
                     {expanded && (
                       <tr>
-                        <td colSpan={6} className={editing ? 'bg-emerald-50/60 px-4 py-4 lg:px-6' : 'bg-gray-50 px-4 py-4 lg:px-6'}>
+                        <td colSpan={6} className={editing ? 'bg-emerald-50/60 px-4 py-4 lg:px-6' : 'bg-slate-50 px-4 py-4 lg:px-6'}>
                           {editing ? (
                             <div onClick={(e) => e.stopPropagation()}>
-                              <RecordEditForm
-                                record={editValues}
-                                onChange={changeEdit}
-                                onSave={() => saveEdit(record)}
-                                onCancel={cancelEdit}
-                                saving={savingEdit}
-                              />
+                              <RecordEditForm record={editValues} onChange={changeEdit} onSave={() => saveEdit(record)} onCancel={cancelEdit} saving={savingEdit} />
                             </div>
                           ) : (
                             <RecordDetails record={record} />
@@ -1531,475 +1280,398 @@ const ViewDailyQuranRecords = ({ reportMode = 'both' }) => {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-emerald-50 via-white to-emerald-50">
+    <div className="min-h-screen w-full bg-slate-50">
       <style>{printCss}</style>
 
-      {/* Rendered directly in <body> so the dashboard layout/sidebar can't affect printing */}
       {reportMode !== 'student' && typeof document !== 'undefined' &&
         createPortal(
-          <PrintReport
-            records={filteredRecords}
-            stats={stats}
-            selectedClass={selectedClass}
-            selectedPeriod={classDateRange.label}
-            translations={translations}
-          />,
+          <PrintReport records={filteredRecords} stats={stats} selectedClass={selectedClass} selectedPeriod={classDateRange.label} translations={translations} />,
           document.body
         )}
 
-      <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8">
-        {/* Header */}
-        <header className="mb-4 flex items-start justify-between gap-3 sm:mb-6">
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green-600 text-white sm:h-12 sm:w-12">
-              <FiBook className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-            </div>
+      {/* Full-bleed hero — mode-specific title */}
+      <header className={heroCls}>
+        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: STAR_PATTERN }} aria-hidden="true" />
+
+        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
+              <FiBook className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
+            </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-bold leading-tight text-gray-900 sm:text-3xl">
-                {reportMode === 'student' ? t('quranReportTitle') : translations.heading}
+              <h1 className="truncate text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
+                {heroTitle}
               </h1>
-              {reportMode !== 'student' && <p className="mt-1 text-sm text-gray-600">{translations.subtitle}</p>}
+              <p className="mt-2 max-w-2xl text-sm text-emerald-100 sm:text-base">
+                {heroSubtitle}
+              </p>
             </div>
           </div>
 
-          {reportMode !== 'student' && <div
-            className="hidden shrink-0 items-center gap-1 rounded-lg bg-white p-1 shadow-sm md:flex"
-            role="group"
-            aria-label="View mode"
-          >
-            {[
-              ['table', FiList, 'Table'],
-              ['grid', FiGrid, 'Grid']
-            ].map(([mode, Icon, label]) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setViewMode(mode)}
-                aria-label={label}
-                aria-pressed={viewMode === mode}
-                className={`rounded-md p-2 transition-colors ${
-                  viewMode === mode ? 'bg-emerald-600 text-white' : 'text-gray-600 hover:bg-gray-100'
-                }`}
-              >
-                <Icon className="h-5 w-5" />
-              </button>
-            ))}
-          </div>}
-        </header>
+          {reportMode !== 'student' && (
+            <div className="hidden shrink-0 items-center gap-1 rounded-full bg-white/15 p-1 ring-1 ring-white/30 backdrop-blur md:flex" role="group" aria-label="View mode">
+              {[['table', FiList, 'Table'], ['grid', FiGrid, 'Grid']].map(([mode, Icon, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  aria-label={label}
+                  aria-pressed={viewMode === mode}
+                  className={`rounded-full p-2 transition ${viewMode === mode ? 'bg-white text-emerald-950' : 'text-white/80 hover:bg-white/15'}`}
+                >
+                  <Icon className="h-5 w-5" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
 
-        {reportMode !== 'student' && (
-        <>
-        {/* Filters */}
-        <section className="mb-4 rounded-2xl border border-gray-100 bg-white p-3 shadow-md sm:mb-6 sm:p-5">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label htmlFor="class-select" className="mb-1.5 block text-sm font-semibold text-gray-700">
-                {translations.selectClass}
-              </label>
+      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl space-y-6">
+
+          {reportMode !== 'student' && (
+            <>
+              {/* Floating filters card */}
+              <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="class-select" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      {translations.selectClass}
+                    </label>
+                    <select id="class-select" value={selectedClassId} onChange={(e) => setSelectedClassId(e.target.value)} className={inputClass}>
+                      <option value="">{translations.selectClass}</option>
+                      {classes.map((cls) => (
+                        <option key={cls._id} value={cls._id}>{cls.name} - {cls.subject}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label htmlFor="search-input" className="mb-1.5 block text-sm font-semibold text-slate-700">
+                      {translations.searchLabel}
+                    </label>
+                    <div className="relative">
+                      <FiSearch className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-500" aria-hidden="true" />
+                      <input
+                        id="search-input"
+                        type="search"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder={translations.searchRecords}
+                        className={`${inputClass} pl-11 ${searchQuery ? 'pr-11' : ''}`}
+                      />
+                      {searchQuery && (
+                        <button type="button" onClick={() => setSearchQuery('')} aria-label={translations.clearFilters} className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+                          <FiX />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <DateRangeFilter title="Class Daily Quran Report Period" onApply={setClassDateRange} disabled={loading} languageAware={reportMode !== 'both'} />
+                </div>
+
+                <div className="mt-4 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={loadRecords}
+                    disabled={loading || !selectedClassId || !selectedDate}
+                    className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-2 text-xs font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
+                  >
+                    <FiRefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                    {translations.refresh}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handlePrint}
+                    className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl bg-slate-900 px-2 text-xs font-semibold text-white transition hover:bg-slate-800 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
+                  >
+                    <FiPrinter className="h-4 w-4" aria-hidden="true" />
+                    {translations.print}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExport}
+                    className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl bg-slate-200 px-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-300 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
+                  >
+                    <FiDownload className="h-4 w-4" aria-hidden="true" />
+                    {translations.exportShort}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={deleteSelected}
+                    disabled={selectedIds.length === 0 || bulkDeleting}
+                    className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl bg-rose-600 px-2 text-xs font-semibold text-white shadow-lg shadow-rose-500/30 transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
+                  >
+                    {bulkDeleting ? <FiRefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" /> : <FiTrash2 className="h-4 w-4" aria-hidden="true" />}
+                    {translations.deleteSelected}
+                    {selectedIds.length > 0 && <span className="rounded-full bg-white/25 px-2 text-xs">{selectedIds.length}</span>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={deleteDay}
+                    disabled={records.length === 0 || bulkDeleting || classDateRange.startDate !== classDateRange.endDate}
+                    className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-2xl border border-rose-200 bg-rose-50 px-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
+                  >
+                    <FiTrash2 className="h-4 w-4" aria-hidden="true" />
+                    {translations.deleteAll}
+                  </button>
+                </div>
+
+                {selectedIds.length > 0 && (
+                  <div className="mt-3 flex items-center justify-between rounded-2xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800">
+                    <span>{selectedIds.length} {translations.selectedCount}</span>
+                    <button type="button" onClick={() => setSelectedIds([])} className="font-semibold text-rose-700 underline hover:text-rose-900">
+                      {translations.clearSelection}
+                    </button>
+                  </div>
+                )}
+              </section>
+
+              {/* Summary */}
+              {selectedClass && records.length > 0 && !loading && (
+                <section className="space-y-3" aria-label="Summary">
+                  <div className="rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 p-4 text-white shadow-lg shadow-emerald-500/30 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                      <div className="min-w-0">
+                        <h2 className="text-lg font-bold sm:text-xl">{selectedClass.name} - {selectedClass.subject}</h2>
+                        <p className="mt-1 flex items-center gap-2 text-sm text-emerald-100">
+                          <FiCalendar aria-hidden="true" /> {classDateRange.label}
+                        </p>
+                      </div>
+                      <div className="flex gap-6">
+                        <div>
+                          <p className="text-2xl font-extrabold leading-none">{stats.total}</p>
+                          <p className="mt-1 text-xs text-emerald-100">{translations.totalSessions}</p>
+                        </div>
+                        <div>
+                          <p className="text-2xl font-extrabold leading-none">{stats.students}</p>
+                          <p className="mt-1 text-xs text-emerald-100">{translations.totalStudents}</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                    <CountTile status="gartay" value={stats.gartay} />
+                    <CountTile status="garan waayay" value={stats.garanWaayay} />
+                    <CountTile status="majoogo" value={stats.majoogo} />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:gap-3">
+                    <RateTile label={translations.comprehensionRate} value={stats.comprehensionRate} barClass="bg-emerald-500" textClass="text-emerald-700" />
+                    <RateTile label={translations.attendanceRate} value={stats.attendanceRate} barClass="bg-emerald-500" textClass="text-emerald-700" />
+                  </div>
+                </section>
+              )}
+
+              {/* Results table card */}
+              <section className={`${cardCls} overflow-hidden p-0 sm:p-0`}>
+                {selectedClassId && records.length > 0 && !loading && (
+                  <div className="border-b border-slate-200 p-3 sm:px-5">
+                    <div className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label={translations.filterByStatus}>
+                      {['all', ...STATUS_KEYS].map((key) => {
+                        const active = statusFilter === key;
+                        const label = key === 'all' ? translations.all : getStatusConfig(key).label;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            onClick={() => setStatusFilter(key)}
+                            aria-pressed={active}
+                            className={`flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${
+                              active ? 'border-emerald-600 bg-emerald-600 text-white shadow-lg shadow-emerald-500/30' : 'border-slate-200 bg-white text-slate-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {label}
+                            <span className={`rounded-full px-2 py-0.5 text-xs ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}`}>{countByStatus[key]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {reportMode === 'class' && filteredRecords.length > 0 && (
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-3">
+                        <p className="text-sm font-semibold text-slate-700">{t('quranReportTotalRecords')}: {filteredRecords.length}</p>
+                        <RecordExportActions
+                          title={t('quranPdfTitle')}
+                          subtitle={`${t('quranReportClass')}: ${selectedClass?.name || '—'} · ${t('quranReportPeriod')}: ${classDateRange.label}`}
+                          fileName={`daily-quran-class-${selectedClass?.name || 'report'}-${classDateRange.startDate}-${classDateRange.endDate}`}
+                          direction={language === 'ar' ? 'rtl' : 'ltr'}
+                          screenshotLabel={language === 'so' ? 'Sawir' : language === 'ar' ? 'لقطة شاشة' : 'Screenshot'}
+                          generatedLabel={t('quranPdfGenerated')}
+                          locale={language === 'ar' ? 'ar' : language === 'so' ? 'so-SO' : 'en-US'}
+                          fields={[
+                            { label: t('quranReportClass'), value: selectedClass?.name || '—' },
+                            { label: t('quranReportPeriod'), value: classDateRange.label },
+                            { label: t('quranReportTotalRecords'), value: filteredRecords.length },
+                          ]}
+                          dataTable={{
+                            headers: [t('quranReportNumber'), t('quranReportStudent'), 'ID', t('date'), t('quranReportStatus'), t('quranReportStarting'), t('quranReportTeacher')],
+                            rows: filteredRecords.map((record, index) => [
+                              index + 1,
+                              record.student?.fullname || t('quranReportUnknownStudent'),
+                              record.student?.studentId || '—',
+                              formatStudentReportDate(record.date, language),
+                              reportStatusLabel(record),
+                              surahRangeText(record),
+                              record.teacher?.fullname || record.createdBy?.fullname || record.createdBy?.username || '—',
+                            ]),
+                          }}
+                        />
+                      </div>
+                    )}
+
+                    {hasActiveFilters && (
+                      <div className="mt-2 flex items-center justify-between text-sm text-slate-600">
+                        <span>{filteredRecords.length} / {records.length}</span>
+                        <button type="button" onClick={clearFilters} className="font-semibold text-emerald-600 hover:text-emerald-800">{translations.clearFilters}</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {renderResults()}
+              </section>
+            </>
+          )}
+
+          {/* Student report section */}
+          {reportMode !== 'class' && (
+            <section className={`${reportMode === 'student' ? `${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14` : 'rounded-3xl border border-slate-200 bg-white p-4 shadow-md sm:p-6'}`}>
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+                <div>
+                  <h2 className="text-2xl font-extrabold text-emerald-950">{t('quranReportTitle')}</h2>
+                  <p className="mt-1 text-base text-slate-700">{t('quranReportDescription')}</p>
+                </div>
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 shadow-sm">
+                  <p className="mb-2 text-sm font-bold uppercase tracking-wide text-emerald-900">{t('quranReportActions')}</p>
+                  <button type="button" onClick={exportStudentReportPdf} disabled={!selectedStudentId || !studentDateRange || studentReportLoading || studentReportExporting} className="inline-flex min-h-[48px] items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-4 py-2 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
+                    <FiDownload aria-hidden="true" /> {studentReportExporting ? t('quranReportPreparingPdf') : t('quranReportExportPdf')}
+                  </button>
+                </div>
+              </div>
+
+              <label htmlFor="daily-quran-report-class" className="mb-1.5 block text-sm font-semibold text-slate-700">{t('quranReportClass')}</label>
+              <select id="daily-quran-report-class" value={studentReportClassId} onChange={(event) => { setStudentReportClassId(event.target.value); setSelectedStudentId(''); setStudentDateRange(null); setStudentRecords([]); setStudentReportPage(1); setStudentReportError(''); }} className={`${inputClass} mb-4 md:max-w-md`}>
+                <option value="">{t('quranReportAllClasses')}</option>
+                {classes.map((cls) => <option key={cls._id} value={cls._id}>{cls.name}</option>)}
+              </select>
+
+              <label htmlFor="daily-quran-student" className="mb-1.5 block text-sm font-semibold text-slate-700">{t('quranReportStudent')}</label>
               <select
-                id="class-select"
-                value={selectedClassId}
-                onChange={(e) => setSelectedClassId(e.target.value)}
-                className={inputClass}
+                id="daily-quran-student"
+                value={selectedStudentId}
+                onChange={(event) => { setSelectedStudentId(event.target.value); setStudentDateRange(null); setStudentRecords([]); setStudentReportPage(1); setStudentReportError(''); }}
+                className={`${inputClass} mb-4 md:max-w-md`}
               >
-                <option value="">{translations.selectClass}</option>
-                {classes.map((cls) => (
-                  <option key={cls._id} value={cls._id}>
-                    {cls.name} - {cls.subject}
-                  </option>
+                <option value="">{t('quranReportSelectStudent')}</option>
+                {students.filter((student) => student.educationCategory !== 'HIGAAD' && (!studentReportClassId || String(student.class?._id || student.class) === studentReportClassId)).map((student) => (
+                  <option key={student._id} value={student._id}>{student.fullname}{student.class?.name ? ` — ${student.class.name}` : ''}</option>
                 ))}
               </select>
-            </div>
 
-            <div className="sm:col-span-2">
-              <label htmlFor="search-input" className="mb-1.5 block text-sm font-semibold text-gray-700">
-                {translations.searchLabel}
-              </label>
-              <div className="relative">
-                <FiSearch
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                  aria-hidden="true"
-                />
-                <input
-                  id="search-input"
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={translations.searchRecords}
-                  className={`${inputClass} pl-10 ${searchQuery ? 'pr-10' : ''}`}
-                />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    aria-label={translations.clearFilters}
-                    className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-gray-400 hover:text-gray-600"
-                  >
-                    <FiX />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+              <DateRangeFilter title={t('quranReportPeriod')} onApply={applyStudentDateRange} disabled={studentReportLoading || !selectedStudentId} languageAware />
 
-          <div className="mt-4">
-            <DateRangeFilter
-              title="Class Daily Quran Report Period"
-              onApply={setClassDateRange}
-              disabled={loading}
-              languageAware={reportMode !== 'both'}
-            />
-          </div>
+              {studentReportLoading && <p className="mt-4 text-base font-semibold text-emerald-800" role="status">{t('loadingReport')}</p>}
+              {studentReportError && <p className="mt-4 text-sm font-medium text-rose-600" role="alert">{studentReportError}</p>}
 
-          <div className="mt-4 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-            <button
-              type="button"
-              onClick={loadRecords}
-              disabled={loading || !selectedClassId || !selectedDate}
-              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2 text-xs font-medium text-white shadow-sm hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
-            >
-              <FiRefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-              {translations.refresh}
-            </button>
-            <button
-              type="button"
-              onClick={handlePrint}
-              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white px-2 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
-            >
-              <FiPrinter className="h-4 w-4" aria-hidden="true" />
-              {translations.print}
-            </button>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white px-2 text-xs font-medium text-gray-700 hover:bg-gray-50 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
-            >
-              <FiDownload className="h-4 w-4" aria-hidden="true" />
-              {translations.exportShort}
-            </button>
-
-            {/* Group delete: selected rows, or the whole day */}
-            <button
-              type="button"
-              onClick={deleteSelected}
-              disabled={selectedIds.length === 0 || bulkDeleting}
-              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg bg-red-600 px-2 text-xs font-medium text-white shadow-sm hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
-            >
-              {bulkDeleting ? (
-                <FiRefreshCw className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <FiTrash2 className="h-4 w-4" aria-hidden="true" />
-              )}
-              {translations.deleteSelected}
-              {selectedIds.length > 0 && (
-                <span className="rounded-full bg-white/25 px-2 text-xs">{selectedIds.length}</span>
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={deleteDay}
-              disabled={records.length === 0 || bulkDeleting || classDateRange.startDate !== classDateRange.endDate}
-              className="flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-lg border border-red-300 bg-red-50 px-2 text-xs font-medium text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40 sm:flex-row sm:gap-2 sm:px-5 sm:text-sm"
-            >
-              <FiTrash2 className="h-4 w-4" aria-hidden="true" />
-              {translations.deleteAll}
-            </button>
-          </div>
-
-          {selectedIds.length > 0 && (
-            <div className="mt-3 flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-              <span>
-                {selectedIds.length} {translations.selectedCount}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedIds([])}
-                className="font-medium text-red-700 underline hover:text-red-900"
-              >
-                {translations.clearSelection}
-              </button>
-            </div>
-          )}
-        </section>
-
-        {/* Summary */}
-        {selectedClass && records.length > 0 && !loading && (
-          <section className="mb-4 space-y-3 sm:mb-6" aria-label="Summary">
-            <div className="rounded-2xl bg-gradient-to-r from-emerald-600 to-emerald-600 p-4 text-white shadow-lg sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-                <div className="min-w-0">
-                  <h2 className="text-lg font-bold sm:text-xl">
-                    {selectedClass.name} - {selectedClass.subject}
-                  </h2>
-                  <p className="mt-1 flex items-center gap-2 text-sm text-emerald-100">
-                    <FiCalendar aria-hidden="true" />
-                    {classDateRange.label}
-                  </p>
-                </div>
-                <div className="flex gap-6">
-                  <div>
-                    <p className="text-2xl font-bold leading-none">{stats.total}</p>
-                    <p className="mt-1 text-xs text-emerald-100">{translations.totalSessions}</p>
+              {studentDateRange && selectedStudentId && !studentReportLoading && !studentReportError && (
+                <div className="mt-5">
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+                      <p className="text-sm font-bold text-emerald-800">{t('quranReportStudent')}</p>
+                      <p className="mt-1 break-words text-3xl font-black leading-tight text-emerald-950 sm:text-4xl">
+                        {students.find((student) => student._id === selectedStudentId)?.fullname || t('quranReportUnknownStudent')}
+                      </p>
+                      <p className="mt-1 text-base font-semibold text-emerald-800">{t('quranReportClass')}: {selectedReportClassName} · {studentDateRange.label}</p>
+                    </div>
+                    <p className="text-base font-semibold text-emerald-900">{studentRecords.length} {t('quranReportRecordCount')}</p>
                   </div>
-                  <div>
-                    <p className="text-2xl font-bold leading-none">{stats.students}</p>
-                    <p className="mt-1 text-xs text-emerald-100">{translations.totalStudents}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <CountTile status="gartay" value={stats.gartay} />
-              <CountTile status="garan waayay" value={stats.garanWaayay} />
-              <CountTile status="majoogo" value={stats.majoogo} />
-            </div>
+                  {(() => {
+                    const summary = getStudentReportSummary(studentRecords);
+                    const items = [
+                      [t('quranReportTotalRecords'), summary.total],
+                      [t('quranReportCompleted'), summary.passed],
+                      [t('quranReportIncomplete'), summary.failed],
+                      [t('quranReportAbsent'), summary.absent],
+                      [t('quranReportExcused'), summary.excused],
+                      [t('quranReportAchievement'), `${summary.percentage}%`],
+                    ];
+                    return (
+                      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+                        {items.map(([label, value]) => (
+                          <div key={label} className="rounded-2xl border border-slate-200 bg-emerald-50/60 p-3 text-sm">
+                            <span className="text-slate-600">{label}</span>
+                            <div className="mt-1 text-xl font-extrabold text-emerald-800">{value}</div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
 
-            <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:gap-3">
-              <RateTile
-                label={translations.comprehensionRate}
-                value={stats.comprehensionRate}
-                barClass="bg-emerald-500"
-                textClass="text-emerald-700"
-              />
-              <RateTile
-                label={translations.attendanceRate}
-                value={stats.attendanceRate}
-                barClass="bg-emerald-500"
-                textClass="text-emerald-700"
-              />
-            </div>
-          </section>
-        )}
+                  {studentRecords.length === 0 ? (
+                    <p className="py-3 text-base text-slate-600">{t('quranReportNoRecords')}</p>
+                  ) : (
+                    <>
+                      <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+                        <div className="overflow-x-auto">
+                          <table className="qa-table w-full text-sm">
+                            <thead className="bg-emerald-800 text-white">
+                              <tr>
+                                <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportNumber')}</th>
+                                <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('date')}</th>
+                                <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportStarting')}</th>
+                                <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportEnding')}</th>
+                                <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportTeacher')}</th>
+                                <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportStatus')}</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {visibleStudentRecords.map((record, index) => (
+                                <tr key={record._id || index} className="hover:bg-emerald-50/40">
+                                  <td className="px-4 py-3 text-sm text-slate-500">{(studentReportPage - 1) * STUDENT_REPORT_PAGE_SIZE + index + 1}</td>
+                                  <td className="px-4 py-3 text-sm">{formatStudentReportDate(record.date, language)}</td>
+                                  <td className="px-4 py-3 text-sm">{getRecordValue(record, 'surah', '—')}{!isEmpty(getRecordValue(record, 'fromVerse')) ? `: ${getRecordValue(record, 'fromVerse')}` : ''}</td>
+                                  <td className="px-4 py-3 text-sm">{getRecordValue(record, 'endSurah', '') || getRecordValue(record, 'surah', '—')}{!isEmpty(getRecordValue(record, 'toVerse')) ? `: ${getRecordValue(record, 'toVerse')}` : ''}</td>
+                                  <td className="px-4 py-3 text-sm">{record.teacher?.fullname || record.createdBy?.fullname || record.teacherName || '—'}</td>
+                                  <td className="px-4 py-3 text-sm">{reportStatusLabel(record)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
 
-        {/* Results */}
-        <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-md">
-          {selectedClassId && records.length > 0 && !loading && (
-            <div className="border-b border-gray-100 p-3 sm:px-5">
-              <div
-                className="-mx-3 flex gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                role="group"
-                aria-label={translations.filterByStatus}
-              >
-                {['all', ...STATUS_KEYS].map((key) => {
-                  const active = statusFilter === key;
-                  const label = key === 'all' ? translations.all : getStatusConfig(key).label;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => setStatusFilter(key)}
-                      aria-pressed={active}
-                      className={`flex min-h-[40px] shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors ${
-                        active
-                          ? 'border-emerald-600 bg-emerald-600 text-white'
-                          : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                      }`}
-                    >
-                      {label}
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs ${
-                          active ? 'bg-white/20 text-white' : 'bg-gray-100 text-gray-600'
-                        }`}
-                      >
-                        {countByStatus[key]}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {reportMode === 'class' && filteredRecords.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3">
-                  <p className="text-sm font-medium text-gray-700">
-                    {t('quranReportTotalRecords')}: {filteredRecords.length}
-                  </p>
-                  <RecordExportActions
-                    title={t('quranPdfTitle')}
-                    subtitle={`${t('quranReportClass')}: ${selectedClass?.name || '—'} · ${t('quranReportPeriod')}: ${classDateRange.label}`}
-                    fileName={`daily-quran-class-${selectedClass?.name || 'report'}-${classDateRange.startDate}-${classDateRange.endDate}`}
-                    direction={language === 'ar' ? 'rtl' : 'ltr'}
-                    screenshotLabel={language === 'so' ? 'Sawir' : language === 'ar' ? 'لقطة شاشة' : 'Screenshot'}
-                    generatedLabel={t('quranPdfGenerated')}
-                    locale={language === 'ar' ? 'ar' : language === 'so' ? 'so-SO' : 'en-US'}
-                    fields={[
-                      { label: t('quranReportClass'), value: selectedClass?.name || '—' },
-                      { label: t('quranReportPeriod'), value: classDateRange.label },
-                      { label: t('quranReportTotalRecords'), value: filteredRecords.length },
-                    ]}
-                    dataTable={{
-                      headers: [
-                        t('quranReportNumber'),
-                        t('quranReportStudent'),
-                        'ID',
-                        t('date'),
-                        t('quranReportStatus'),
-                        t('quranReportStarting'),
-                        t('quranReportTeacher'),
-                      ],
-                      rows: filteredRecords.map((record, index) => [
-                        index + 1,
-                        record.student?.fullname || t('quranReportUnknownStudent'),
-                        record.student?.studentId || '—',
-                        formatStudentReportDate(record.date, language),
-                        reportStatusLabel(record),
-                        surahRangeText(record),
-                        record.teacher?.fullname || record.createdBy?.fullname || record.createdBy?.username || '—',
-                      ]),
-                    }}
-                  />
+                      {studentReportPageCount > 1 && (
+                        <nav className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label={t('quranReportPagination')}>
+                          <p className="text-sm text-slate-600">
+                            {t('quranReportPage')} {studentReportPage} / {studentReportPageCount} · {(studentReportPage - 1) * STUDENT_REPORT_PAGE_SIZE + 1}–{Math.min(studentReportPage * STUDENT_REPORT_PAGE_SIZE, studentRecords.length)} / {studentRecords.length}
+                          </p>
+                          <div className="flex gap-2">
+                            <button type="button" onClick={() => setStudentReportPage((page) => Math.max(1, page - 1))} disabled={studentReportPage === 1} className="min-h-[40px] rounded-2xl bg-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-50">
+                              {t('quranReportPrevious')}
+                            </button>
+                            <button type="button" onClick={() => setStudentReportPage((page) => Math.min(studentReportPageCount, page + 1))} disabled={studentReportPage === studentReportPageCount} className="min-h-[40px] rounded-2xl bg-slate-200 px-4 text-sm font-semibold text-slate-700 transition hover:bg-slate-300 disabled:cursor-not-allowed disabled:opacity-50">
+                              {t('quranReportNext')}
+                            </button>
+                          </div>
+                        </nav>
+                      )}
+                    </>
+                  )}
                 </div>
               )}
-
-              {hasActiveFilters && (
-                <div className="mt-2 flex items-center justify-between text-sm text-gray-600">
-                  <span>
-                    {filteredRecords.length} / {records.length}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={clearFilters}
-                    className="font-medium text-emerald-600 hover:text-emerald-800"
-                  >
-                    {translations.clearFilters}
-                  </button>
-                </div>
-              )}
-            </div>
+            </section>
           )}
-
-          {renderResults()}
-        </section>
-        </>
-        )}
-
-        {reportMode !== 'class' && <section className="mt-8 rounded-2xl border border-gray-100 bg-white p-4 shadow-md sm:p-6">
-          <div className="mb-5 flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 pb-4">
-            <div>
-              <h2 className="text-2xl font-extrabold text-emerald-950">{t('quranReportTitle')}</h2>
-              <p className="mt-1 text-base text-gray-700">{t('quranReportDescription')}</p>
-            </div>
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 shadow-sm">
-              <p className="mb-2 text-sm font-bold uppercase tracking-wide text-emerald-900">{t('quranReportActions')}</p>
-              <button type="button" onClick={exportStudentReportPdf} disabled={!selectedStudentId || !studentDateRange || studentReportLoading || studentReportExporting} className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-base font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
-                <FiDownload aria-hidden="true" />{studentReportExporting ? t('quranReportPreparingPdf') : t('quranReportExportPdf')}
-              </button>
-            </div>
-          </div>
-          <label htmlFor="daily-quran-report-class" className="mb-1.5 block text-base font-semibold text-gray-800">{t('quranReportClass')}</label>
-          <select id="daily-quran-report-class" value={studentReportClassId} onChange={(event) => { setStudentReportClassId(event.target.value); setSelectedStudentId(''); setStudentDateRange(null); setStudentRecords([]); setStudentReportPage(1); setStudentReportError(''); }} className={`${inputClass} mb-4 md:max-w-md`}>
-            <option value="">{t('quranReportAllClasses')}</option>
-            {classes.map((cls) => <option key={cls._id} value={cls._id}>{cls.name}</option>)}
-          </select>
-          <label htmlFor="daily-quran-student" className="mb-1.5 block text-base font-semibold text-gray-800">
-            {t('quranReportStudent')}
-          </label>
-          <select
-            id="daily-quran-student"
-            value={selectedStudentId}
-            onChange={(event) => {
-              setSelectedStudentId(event.target.value);
-              setStudentDateRange(null);
-              setStudentRecords([]);
-              setStudentReportPage(1);
-              setStudentReportError('');
-            }}
-            className={`${inputClass} mb-4 md:max-w-md`}
-          >
-            <option value="">{t('quranReportSelectStudent')}</option>
-            {students.filter((student) => student.educationCategory !== 'HIGAAD' && (!studentReportClassId || String(student.class?._id || student.class) === studentReportClassId)).map((student) => (
-              <option key={student._id} value={student._id}>
-                {student.fullname}{student.class?.name ? ` — ${student.class.name}` : ''}
-              </option>
-            ))}
-          </select>
-          <DateRangeFilter
-            title={t('quranReportPeriod')}
-            onApply={applyStudentDateRange}
-            disabled={studentReportLoading || !selectedStudentId}
-            languageAware
-          />
-          {studentReportLoading && (
-            <p className="mt-4 text-base text-emerald-800" role="status">{t('loadingReport')}</p>
-          )}
-          {studentReportError && (
-            <p className="mt-4 text-sm text-red-600" role="alert">{studentReportError}</p>
-          )}
-          {studentDateRange && selectedStudentId && !studentReportLoading && !studentReportError && (
-            <div className="mt-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div className="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
-                    <p className="text-sm font-bold text-emerald-800">{t('quranReportStudent')}</p>
-                    <p className="mt-1 break-words text-3xl font-black leading-tight text-emerald-950 sm:text-4xl">
-                    {students.find((student) => student._id === selectedStudentId)?.fullname || t('quranReportUnknownStudent')}
-                  </p>
-                    <p className="mt-1 text-base font-semibold text-emerald-800">{t('quranReportClass')}: {selectedReportClassName} · {studentDateRange.label}</p>
-                </div>
-                  <p className="text-base font-semibold text-emerald-900">
-                  {studentRecords.length} {t('quranReportRecordCount')}
-                </p>
-              </div>
-              {(() => {
-                const summary = getStudentReportSummary(studentRecords);
-                const items = [[t('quranReportTotalRecords'), summary.total], [t('quranReportCompleted'), summary.passed], [t('quranReportIncomplete'), summary.failed], [t('quranReportAbsent'), summary.absent], [t('quranReportExcused'), summary.excused], [t('quranReportAchievement'), `${summary.percentage}%`]];
-                return <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">{items.map(([label, value]) => <div key={label} className="rounded-xl border border-gray-100 bg-emerald-50/60 p-3 text-sm"><span className="text-gray-600">{label}</span><div className="mt-1 text-xl font-bold text-emerald-800">{value}</div></div>)}</div>;
-              })()}
-              {studentRecords.length === 0 ? (
-                <p className="py-3 text-base text-gray-600">{t('quranReportNoRecords')}</p>
-              ) : (
-                <>
-                  <div className="overflow-x-auto">
-                    <table className="qa-table min-w-full divide-y divide-gray-200">
-                      <thead className="bg-emerald-800 text-white"><tr>
-  <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportNumber')}</th><th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('date')}</th>
-  <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportStarting')}</th><th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportEnding')}</th>
-  <th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportTeacher')}</th><th className="px-4 py-3 text-start text-xs font-semibold uppercase">{t('quranReportStatus')}</th>
-</tr></thead>
-<tbody className="divide-y divide-gray-200">
-  {visibleStudentRecords.map((record, index) => (
-    <tr key={record._id || index} className={index % 2 ? 'bg-gray-50' : 'bg-white'}>
-      <td className="px-4 py-3 text-sm text-gray-500">{(studentReportPage - 1) * STUDENT_REPORT_PAGE_SIZE + index + 1}</td><td className="px-4 py-3 text-sm">{formatStudentReportDate(record.date, language)}</td>
-      <td className="px-4 py-3 text-sm">{getRecordValue(record, 'surah', '—')}{!isEmpty(getRecordValue(record, 'fromVerse')) ? `: ${getRecordValue(record, 'fromVerse')}` : ''}</td>
-      <td className="px-4 py-3 text-sm">{getRecordValue(record, 'endSurah', '') || getRecordValue(record, 'surah', '—')}{!isEmpty(getRecordValue(record, 'toVerse')) ? `: ${getRecordValue(record, 'toVerse')}` : ''}</td>
-      <td className="px-4 py-3 text-sm">{record.teacher?.fullname || record.createdBy?.fullname || record.teacherName || '—'}</td><td className="px-4 py-3 text-sm">{reportStatusLabel(record)}</td>
-    </tr>
-  ))}
-</tbody>
-                    </table>
-                  </div>
-  {studentReportPageCount > 1 && (
-    <nav className="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label={t('quranReportPagination')}>
-      <p className="text-sm text-slate-600">
-        {t('quranReportPage')} {studentReportPage} / {studentReportPageCount}
-        {' · '}
-        {(studentReportPage - 1) * STUDENT_REPORT_PAGE_SIZE + 1}–{Math.min(studentReportPage * STUDENT_REPORT_PAGE_SIZE, studentRecords.length)} / {studentRecords.length}
-      </p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setStudentReportPage((page) => Math.max(1, page - 1))}
-          disabled={studentReportPage === 1}
-          className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {t('quranReportPrevious')}
-        </button>
-        <button
-          type="button"
-          onClick={() => setStudentReportPage((page) => Math.min(studentReportPageCount, page + 1))}
-          disabled={studentReportPage === studentReportPageCount}
-          className="min-h-10 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {t('quranReportNext')}
-        </button>
-      </div>
-    </nav>
-  )}
-                </>
-              )}
-            </div>
-          )}
-        </section>}
-      </div>
+        </div>
+      </main>
     </div>
   );
 };

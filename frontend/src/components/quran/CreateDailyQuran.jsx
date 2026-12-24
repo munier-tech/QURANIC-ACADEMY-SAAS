@@ -35,7 +35,7 @@ const SO_TRANSLATIONS = {
   submitSingle: 'Diiwaan Geli',
   loading: 'Soo dejinaya...',
   saving: 'Keydinaya...',
-  noClasses: 'Ma jiro fasallo la heli karo',
+  noClasses: 'Ma jiro Fasallo',
   noClassesHint: 'Fadlan hubi in aad leedahay fasallo ama internet-kaaga iska hubi.',
   noStudents: 'Fasalkan ma laha arday',
   noStudentsHint: 'Fasalkan ma laha arday diiwaan gashan.',

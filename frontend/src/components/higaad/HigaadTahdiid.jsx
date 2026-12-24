@@ -3,6 +3,7 @@ import { BookOpenCheck, CalendarDays, Eye, LoaderCircle, Pencil, Plus, Search, T
 import { toast } from 'react-hot-toast';
 import axios from '../../config/axios';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
 import RecordExportActions from '../common/RecordExportActions';
 import { guardHoliday } from '../../utils/holidayGuard';
 
@@ -50,6 +51,11 @@ const STATUS_OPTIONS = [
 
 const inputClass = 'min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100';
 
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
+
 const HigaadTahdiid = () => {
   const { t, language } = useTeacherLanguage();
   const [records, setRecords] = useState([]);
@@ -86,7 +92,7 @@ const HigaadTahdiid = () => {
       const studentResponse = await axios.get('/higaad/tahdiid/students');
       setStudents(studentResponse.data.students || []);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('higaadLoadError'));
+      toast.error(apiErr(error, t('higaadLoadError')));
     } finally {
       setLoading(false);
     }
@@ -107,7 +113,7 @@ const HigaadTahdiid = () => {
         setStudents(response.data.students || []);
       } catch (error) {
         setStudents([]);
-        toast.error(error.response?.data?.message || t('higaadLoadStudentsError'));
+        toast.error(apiErr(error, t('higaadLoadStudentsError')));
       }
     };
     loadClassStudents();
@@ -168,7 +174,7 @@ const HigaadTahdiid = () => {
       setModal(null);
       await loadPage();
     } catch (error) {
-      toast.error(error.response?.data?.message || t('higaadSaveError'));
+      toast.error(apiErr(error, t('higaadSaveError')));
     } finally {
       setSaving(false);
     }
@@ -244,7 +250,7 @@ const HigaadTahdiid = () => {
       const setter = reportType === 'class' ? setClassReport : setStudentReport;
       setter((current) => ({ ...current, applied: { startDate: state.startDate, endDate: state.endDate } }));
     } catch (error) {
-      toast.error(error.response?.data?.message || t('couldNotLoadReport'));
+      toast.error(apiErr(error, t('couldNotLoadReport')));
     } finally {
       setReportLoading(false);
     }
@@ -547,7 +553,7 @@ const HigaadTahdiid = () => {
                 <Field label={t('student')}>
                   <select className={inputClass} required disabled={!form.classId} value={form.studentId} onChange={(event) => setForm((current) => ({ ...current, studentId: event.target.value }))}>
                     <option value="">{form.classId && !students.length ? t('noStudentsInHigaadClass') : t('selectStudent')}</option>
-                    {students.filter((student) => student.isActive !== false).map((student) => <option key={student._id} value={student._id}>{student.fullname}</option>)}
+                    {students.filter((student) => student.isActive === true).map((student) => <option key={student._id} value={student._id}>{student.fullname}</option>)}
                   </select>
                 </Field>
               )}

@@ -7,6 +7,7 @@ import toast from 'react-hot-toast';
 import axios from '../../config/axios';
 import useAuthStore from '../../store/authStore';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
 
 const today = () => {
   const date = new Date();
@@ -73,7 +74,10 @@ const getDisplayDate = (value, language) => {
   const date = new Date(`${String(value).slice(0, 10)}T12:00:00`);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(language === 'so' ? 'so-SO' : language === 'ar' ? 'ar' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' });
 };
-const getErrorMessage = (error, fallback) => error.response?.data?.message || fallback;
+const getErrorMessage = (error, fallback) => {
+    const { code, message } = extractApiError(error);
+    return translateError(code, message || fallback);
+  };
 const getCreatorName = (activity) => activity.createdBy?.username || activity.createdByName || '—';
 const createSubmissionKey = () => globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 

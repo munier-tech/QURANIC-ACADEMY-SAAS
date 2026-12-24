@@ -8,6 +8,12 @@ import { toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import axios from '../../config/axios';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const DICT = {
   so: {
@@ -111,7 +117,7 @@ const Finance = () => {
       setRateOpen(false);
       await load();
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     } finally {
       setSavingRate(false);
     }

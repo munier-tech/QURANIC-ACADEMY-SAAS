@@ -4,6 +4,12 @@ import { toast } from 'react-toastify';
 import { HalaqaAPI } from '../../api/halaqa';
 import useClassesStore from '../../store/classesStore';
 import useStudentsStore from '../../store/studentsStore';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import HalaqaCard from './HalaqaCard';
 
 const getId = (value) => String(value?._id || value || '');
@@ -47,7 +53,7 @@ const SubcisManage = ({ adminMode = false }) => {
       const { data } = await HalaqaAPI.getAll(classId ? { classId } : undefined);
       setHalaqas(data);
     } catch (error) {
-      const message = error.response?.data?.message || 'Xalaqooyinka lama soo gelin karin.';
+      const message = apiErr(error, 'Xalaqooyinka lama soo gelin karin.');
       setLoadError(message);
       setHalaqas([]);
       toast.error(message);
@@ -166,7 +172,7 @@ const SubcisManage = ({ adminMode = false }) => {
       }
       closeModal();
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Kaydintu way fashilantay.');
+      toast.error(apiErr(error, 'Kaydintu way fashilantay.'));
     } finally {
       setSaving(false);
     }
@@ -182,7 +188,7 @@ const SubcisManage = ({ adminMode = false }) => {
       closeModal();
       toast.success('Xalaqada waa la tirtiray.');
     } catch (error) {
-      toast.error(error.response?.data?.message || 'Xalaqada lama tirtirin karin.');
+      toast.error(apiErr(error, 'Xalaqada lama tirtirin karin.'));
     } finally {
       setSaving(false);
     }

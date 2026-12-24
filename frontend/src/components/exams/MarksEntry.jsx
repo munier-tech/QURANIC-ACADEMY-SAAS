@@ -39,14 +39,16 @@ export default function MarksEntry() {
       const ex = await fetchExam(id);
       setExam(ex);
       fetchClasses();
-      const first = ex?.classes?.[0] || ex?.class || '';
+      const first = ex?.classes?.[0]?._id || ex?.classes?.[0] || ex?.class?._id || ex?.class || '';
+
       setClassId(String(first));
       setLoading(false);
     })();
   }, [id, fetchExam, fetchClasses]);
 
   const assignedClasses = useMemo(() => {
-    const ids = exam?.classes?.length ? exam.classes.map(String) : (exam?.class ? [String(exam.class)] : []);
+    const ids = exam?.classes?.length ? exam.classes.map((c) => String(c?._id ?? c)) : (exam?.class ? [String(exam.class?._id ?? exam.class)] : []);
+
     if (ids.length) return ids;
     // Legacy exams created before class assignment: allow any class.
     return classes.map((c) => String(c._id));
@@ -71,6 +73,7 @@ export default function MarksEntry() {
 
       const data = await fetchResults(id, classId);
       if (cancelled) return;
+      if (!data) return;
       setMaxMarks(data.maxMarks ?? examRef.current?.totalMarks ?? null);
       const map = {};
       (data.results || []).forEach((r) => {

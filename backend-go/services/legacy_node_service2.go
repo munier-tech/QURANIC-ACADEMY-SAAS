@@ -1293,6 +1293,10 @@ func (s *LegacyNodeService) NodeBulkDailyQuran(actor LegacyActor, fields map[str
 			res.Errors = append(res.Errors, fmt.Sprintf("student %d is not in this class", sid))
 			continue
 		}
+		if !st.IsActive {
+			res.Errors = append(res.Errors, fmt.Sprintf("student %d is deactivated", sid))
+			continue
+		}
 		surah := lnStrField(m, "surah")
 		if surah == "" {
 			surah = defSurah

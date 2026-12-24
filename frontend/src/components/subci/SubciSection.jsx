@@ -3,6 +3,12 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { HalaqaAPI } from '../../api/halaqa'
 import { guardHoliday } from '../../utils/holidayGuard'
 import useStudentsStore from '../../store/studentsStore'
+import { extractApiError, translateError } from '../../utils/saveToast'
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import { 
   Search, 
   PlusCircle, 
@@ -143,7 +149,7 @@ function SubcisSection({ recordOnly = false }) {
       if (e.response?.status === 403) {
         toast.error('You are not authorized to create this Halaqa.')
       } else {
-        toast.error(e.response?.data?.message || 'Abuuristu wey fashilantay')
+        toast.error(apiErr(e, 'Abuuristu wey fashilantay'))
       }
     } finally {
       setSaving(false)
@@ -181,7 +187,7 @@ function SubcisSection({ recordOnly = false }) {
       if (e.response?.status === 403) {
         toast.error('You are not authorized to access this Halaqa.')
       } else {
-        toast.error(e.response?.data?.message || 'Ku daristu wey fashilantay')
+        toast.error(apiErr(e, 'Ku daristu wey fashilantay'))
       }
     } finally { setSaving(false) }
   }

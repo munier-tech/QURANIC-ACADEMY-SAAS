@@ -4,6 +4,12 @@ import { FiArrowLeft, FiSave } from 'react-icons/fi';
 import useClassesStore from '../../store/classesStore';
 import { toast } from 'react-hot-toast';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const CREATE_TOAST_ID = 'store-class-create'; // same id the store uses, so one toast
 
@@ -62,7 +68,7 @@ const CreateClass = () => {
       }
     } catch (error) {
       toast.dismiss(CREATE_TOAST_ID);
-      toast.error(error.response?.data?.message || t('classCreateError'));
+      toast.error(apiErr(error, t('classCreateError')));
     } finally {
       setIsSubmitting(false);
     }

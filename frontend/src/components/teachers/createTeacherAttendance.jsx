@@ -2,6 +2,13 @@
 // Genuine Teacher Attendance creation page (replaces the misrouted teacher-creation form).
 import React, { useState, useEffect } from 'react';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
+
 import useTeachersStore from '../../store/teachersStore';
 import axios from '../../config/axios';
 import { toast } from 'react-hot-toast';
@@ -106,7 +113,7 @@ const CreateTeacherAttendance = () => {
         succeeded += 1;
         details.push({ id, ok: true });
       } catch (err) {
-        const message = err.response?.data?.message || t('attendanceSaveError') || 'Qalad ayaa dhacay';
+        const message = apiErr(err, t('attendanceSaveError') || 'Qalad ayaa dhacay');
         setRecords((prev) => ({ ...prev, [id]: { ...prev[id], saving: false, saved: false, error: message } }));
         failed += 1;
         details.push({ id, ok: false, message });

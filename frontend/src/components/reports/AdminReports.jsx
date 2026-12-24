@@ -9,6 +9,13 @@ import axios from '../../config/axios';
 import useClassesStore from '../../store/classesStore';
 import useStudentsStore from '../../store/studentsStore';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
+
 import RecordExportActions from '../common/RecordExportActions';
 import {
   DataTable, EmptyState, ErrorNote, Field, HowItWorks, IconField, LoadingState, Panel, PanelHeader, Pill,
@@ -190,7 +197,7 @@ function DebtReport() {
       const response = await axios.get('/reports/debts');
       setFees(pick(response, 'records'));
     } catch (err) {
-      setError(err.response?.data?.message || 'Warbixinta lacagta lama soo gelin karin.');
+      setError(apiErr(err, 'Warbixinta lacagta lama soo gelin karin.'));
     } finally {
       setLoading(false);
     }
@@ -390,7 +397,7 @@ function StudentExamReport() {
       setExams(data.filter((exam) => !exam.class || asId(exam.class) === classId));
       setResultMessage(response.data?.message || '');
     } catch (err) {
-      setError(err.response?.data?.message || 'Natiijooyinka imtixaanka lama soo gelin karin.');
+      setError(apiErr(err, 'Natiijooyinka imtixaanka lama soo gelin karin.'));
       setExams([]);
     } finally {
       setLoading(false);
@@ -495,7 +502,7 @@ function StudentFeeDetail() {
         setRecords(list);
         setStudent(list[0]?.student || null);
       })
-      .catch((err) => setError(err.response?.data?.message || 'Faahfaahinta lacagta lama soo gelin karin.'))
+      .catch((err) => setError(apiErr(err, 'Faahfaahinta lacagta lama soo gelin karin.')))
       .finally(() => setLoading(false));
   }, [studentId]);
 
@@ -1075,7 +1082,7 @@ function StudentReport() {
         // Axios responses carry `config`; plain objects (quran / tahdiid helpers) are already the data.
         return [key, response?.config ? response.data : response];
       } catch (err) {
-        return [key, { error: err.response?.data?.message || 'Xogtan lama heli karin.' }];
+        return [key, { error: apiErr(err, 'Xogtan lama heli karin.') }];
       }
     }));
 
@@ -1408,7 +1415,7 @@ function TeacherReport() {
     });
     setWorkingDates(workingDates);
   } catch (err) {
-    setError(err.response?.data?.message || 'Warbixinta lama soo gelin karin.');
+    setError(apiErr(err, 'Warbixinta lama soo gelin karin.'));
     setResult(null);
   } finally {
     setLoading(false);

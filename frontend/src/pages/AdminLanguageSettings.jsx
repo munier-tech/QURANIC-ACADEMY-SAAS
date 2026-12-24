@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react';
 import axios from '../config/axios';
 import { supportedTeacherLanguages, useTeacherLanguage } from '../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const AdminLanguageSettings = () => {
   const { t, language, setLanguage } = useTeacherLanguage();
@@ -16,7 +22,7 @@ const AdminLanguageSettings = () => {
         if (active) setLanguage(data.defaultLanguage || 'so');
       })
       .catch((requestError) => {
-        if (active) setError(requestError.response?.data?.message || t('loadError'));
+        if (active) setError(apiErr(requestError, t('loadError')));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -34,7 +40,7 @@ const AdminLanguageSettings = () => {
       setLanguage(data.defaultLanguage);
       setMessage(t('languageUpdated'));
     } catch (requestError) {
-      setError(requestError.response?.data?.message || t('languageSwitchError'));
+      setError(apiErr(requestError, t('languageSwitchError')));
     } finally {
       setSaving(false);
     }

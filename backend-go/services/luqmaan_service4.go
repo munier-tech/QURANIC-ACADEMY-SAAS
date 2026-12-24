@@ -124,7 +124,7 @@ func (s *LegacyNodeService) NodeHigaadClassStudents(actor LegacyActor, classID u
 		return nil, ErrNotFound
 	}
 	var list []models.Student
-	err := s.DB.Where("school_id = ? AND class_id = ? AND education_category = 'HIGAAD'", actor.SchoolID, classID).
+	err := s.DB.Where("school_id = ? AND class_id = ? AND education_category = 'HIGAAD' AND is_active = ?", actor.SchoolID, classID, true).
 		Order("full_name asc").Find(&list).Error
 	return list, err
 }
@@ -166,11 +166,11 @@ func (s *LegacyNodeService) NodeCreateHigaadRecord(actor LegacyActor, fields map
 		if !st.IsActive {
 			return nil, ErrStudentInactive
 		}
-		date, ok := lqTimeField(item, "date")
-		startText := strings.TrimSpace(lnStrField(item, "startingPointText", "startingPoint"))
-		endText := strings.TrimSpace(lnStrField(item, "endingPointText", "endingPoint"))
-		status := lnStrField(item, "status")
-		if !ok || startText == "" || endText == "" || len(startText) > 200 || len(endText) > 200 || !lqHigaadStatuses[status] {
+	date, ok := lqTimeField(item, "date")
+	startText := strings.TrimSpace(lnStrField(item, "startingPointText", "startingPoint"))
+	endText := strings.TrimSpace(lnStrField(item, "endingPointText", "endingPoint"))
+	status := lnStrField(item, "status")
+	if !ok || startText == "" || endText == "" || len(startText) > 200 || len(endText) > 200 || !lqHigaadStatuses[status] {
 			return nil, ErrValidation
 		}
 		sp := s.lqResolveLearningPoint(actor, startText)
@@ -189,7 +189,7 @@ func (s *LegacyNodeService) NodeCreateHigaadRecord(actor LegacyActor, fields map
 		assessments = append(assessments, a)
 	}
 	var classStudents []models.Student
-	s.DB.Where("school_id = ? AND class_id = ? AND education_category = 'HIGAAD'", actor.SchoolID, classID).Find(&classStudents)
+	s.DB.Where("school_id = ? AND class_id = ? AND education_category = 'HIGAAD' AND is_active = ?", actor.SchoolID, classID, true).Find(&classStudents)
 	if len(classStudents) != len(assessments) {
 		return nil, ErrValidation
 	}
@@ -380,7 +380,7 @@ func (s *LegacyNodeService) NodeHigaadTahdiidStudents(actor LegacyActor, classID
 	if err := s.requireSchool(actor); err != nil {
 		return nil, err
 	}
-	q := s.DB.Where("school_id = ? AND education_category = 'HIGAAD'", actor.SchoolID)
+	q := s.DB.Where("school_id = ? AND education_category = 'HIGAAD' AND is_active = ?", actor.SchoolID, true)
 	if classID != 0 {
 		if !s.lqCanManageClass(actor, classID) {
 			return nil, ErrForbidden

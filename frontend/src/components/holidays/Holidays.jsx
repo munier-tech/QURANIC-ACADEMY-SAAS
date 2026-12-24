@@ -3,6 +3,7 @@ import { FiPlus, FiX, FiEdit2, FiCalendar, FiTrash2, FiPower } from 'react-icons
 import { toast } from 'react-hot-toast';
 import axios from '../../config/axios';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
 import { useHolidayStatusStore } from '../../store/holidayStatusStore';
 
 const TYPES = ['Fasax Guud', 'Fasaxa Ciidda', 'Fasax Gaar ah', 'Fasax Toddobaadle', 'Fasax Kale'];
@@ -91,6 +92,10 @@ const fmtDate = (v) => {
 const Holidays = () => {
   const { language } = useTeacherLanguage();
   const t = DICT[language] || DICT.so;
+  const apiErr = (err, fallback) => {
+    const { code, message } = extractApiError(err);
+    return translateError(code, message || fallback);
+  };
   const dir = language === 'ar' ? 'rtl' : 'ltr';
 
   const [holidays, setHolidays] = useState([]);
@@ -147,7 +152,7 @@ const Holidays = () => {
       await load();
       useHolidayStatusStore.getState().fetchToday(true);
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     }
   };
 
@@ -160,7 +165,7 @@ const Holidays = () => {
       await load();
       useHolidayStatusStore.getState().fetchToday(true);
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     }
   };
 
@@ -174,7 +179,7 @@ const Holidays = () => {
       await load();
       useHolidayStatusStore.getState().fetchToday(true);
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     }
   };
 
@@ -202,7 +207,7 @@ const Holidays = () => {
       await load();
       useHolidayStatusStore.getState().fetchToday(true);
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     } finally {
       setSaving(false);
     }

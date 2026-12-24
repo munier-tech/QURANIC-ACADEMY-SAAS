@@ -2930,7 +2930,7 @@ func (s *LegacyNodeService) NodeDisciplineStudents(actor LegacyActor, classID ui
 	if err := lq5DisciplineAccess(actor); err != nil {
 		return nil, err
 	}
-	query := s.DB.Where("school_id = ?", actor.SchoolID)
+	query := s.DB.Where("school_id = ? AND is_active = ?", actor.SchoolID, true)
 	if classID != 0 {
 		if err := s.requireTeacherClass(actor, classID); err != nil {
 			return nil, err

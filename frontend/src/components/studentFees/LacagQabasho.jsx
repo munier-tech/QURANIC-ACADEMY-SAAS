@@ -1,5 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 import { toast } from 'react-toastify';
 import axios from '../../config/axios';
 import {
@@ -163,7 +169,7 @@ export default function LacagQabasho() {
       setSelectedAccountId('');
       await loadCollection(year, month, selectedClassId, selectedAccountId);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('collectionError') || 'Diiwaanka lama abuurin karin');
+      toast.error(apiErr(error, t('collectionError') || 'Diiwaanka lama abuurin karin'));
     } finally {
       setCreating(false);
     }
@@ -184,7 +190,7 @@ export default function LacagQabasho() {
       });
       setCollectionOpen(true);
     } catch (error) {
-      toast.error(error.response?.data?.message || t('loadError') || 'Diiwaanka lama soo saari karin');
+      toast.error(apiErr(error, t('loadError') || 'Diiwaanka lama soo saari karin'));
     }
   };
 
@@ -233,7 +239,7 @@ export default function LacagQabasho() {
       student.status = 'paid';
       student.hasExemption = false;
     } catch (error) {
-      toast.error(error.response?.data?.message || t('paymentError') || 'Bixinta lama diiwaangelin karin');
+      toast.error(apiErr(error, t('paymentError') || 'Bixinta lama diiwaangelin karin'));
     } finally {
       const newSaving2 = new Set(savingPayments);
       newSaving2.delete(student._id);
@@ -263,7 +269,7 @@ export default function LacagQabasho() {
       student.status = 'paid';
       student.hasExemption = true;
     } catch (error) {
-      toast.error(error.response?.data?.message || t('exemptionError') || 'Dhaafinta lama diiwaangelin karin');
+      toast.error(apiErr(error, t('exemptionError') || 'Dhaafinta lama diiwaangelin karin'));
     } finally {
       const newSaving2 = new Set(savingExemptions);
       newSaving2.delete(student._id);
@@ -296,7 +302,7 @@ export default function LacagQabasho() {
       setDetails({ open: true, student, history: res.data, loading: false });
     } catch (error) {
       setDetails({ open: true, student, history: null, loading: false });
-      toast.error(error.response?.data?.message || t('loadError') || 'Taariikhda lama soo saari karin');
+      toast.error(apiErr(error, t('loadError') || 'Taariikhda lama soo saari karin'));
     }
   };
 
@@ -332,7 +338,7 @@ export default function LacagQabasho() {
       student.hasExemption = true;
       closeExempt();
     } catch (error) {
-      toast.error(error.response?.data?.message || t('exemptionError') || 'Dhaafinta lama diiwaangelin karin');
+      toast.error(apiErr(error, t('exemptionError') || 'Dhaafinta lama diiwaangelin karin'));
     } finally {
       setSavingExemptConfirm(false);
     }
@@ -379,7 +385,7 @@ export default function LacagQabasho() {
       if (payModal.isExempt) student.amountWaived = money((student.amountWaived || 0) + (student.remaining || 0));
       closePayModal();
     } catch (error) {
-      toast.error(error.response?.data?.message || t('paymentError') || 'Bixinta lama diiwaangelin karin');
+      toast.error(apiErr(error, t('paymentError') || 'Bixinta lama diiwaangelin karin'));
     } finally {
       setSavingModal(false);
     }

@@ -2,6 +2,12 @@ import { create } from "zustand";
 import axios from "../config/axios";
 import toast from "react-hot-toast";
 import { withSaveToast } from "../utils/saveToast";
+import { extractApiError, translateError } from "../utils/saveToast";
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const TOAST_IDS = {
   create: "store-teacher-create",
@@ -36,7 +42,7 @@ const useTeachersStore = create((set, get) => ({
       });
     } catch (error) {
       console.error("Error fetching teachers:", error);
-      toast.error(error.response?.data?.message || "fadlan khadka iska hubi");
+      toast.error(apiErr(error, "fadlan khadka iska hubi"));
       set({ loading: false });
     }
   },
@@ -58,7 +64,7 @@ const useTeachersStore = create((set, get) => ({
 
       return { success: true, teacher: response.data.teacher };
     } catch (error) {
-      toast.error(error.response?.data?.message || "fadlan khadka iska hubi");
+      toast.error(apiErr(error, "fadlan khadka iska hubi"));
       set({ loading: false });
       return { success: false };
     }
@@ -90,7 +96,7 @@ const useTeachersStore = create((set, get) => ({
     } catch (error) {
       console.error("Error creating teacher:", error);
       toast.dismiss(TOAST_IDS.create);
-      toast.error(error.response?.data?.message || "fadlan khadka iska hubi");
+      toast.error(apiErr(error, "fadlan khadka iska hubi"));
       set({ creating: false });
       return { success: false };
     }
@@ -130,7 +136,7 @@ const useTeachersStore = create((set, get) => ({
     } catch (error) {
       console.error("Error updating teacher:", error);
       toast.dismiss(TOAST_IDS.update);
-      toast.error(error.response?.data?.message || "fadlan khadka iska hubi");
+      toast.error(apiErr(error, "fadlan khadka iska hubi"));
       set({ updating: false });
       return { success: false };
     }
@@ -161,7 +167,7 @@ const useTeachersStore = create((set, get) => ({
       );
     } catch (error) {
       toast.dismiss(TOAST_IDS.remove);
-      toast.error(error.response?.data?.message || "fadlan khadka iska hubi");
+      toast.error(apiErr(error, "fadlan khadka iska hubi"));
       set({ deleting: false });
       return { success: false };
     }

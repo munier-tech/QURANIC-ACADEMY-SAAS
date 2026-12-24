@@ -4,6 +4,12 @@ import { toast } from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import axios from '../../config/axios';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const DICT = {
   so: {
@@ -110,7 +116,7 @@ const CurrencyPage = () => {
       setModalOpen(false);
       await load();
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     } finally {
       setSaving(false);
     }
@@ -121,7 +127,7 @@ const CurrencyPage = () => {
       await axios.patch(`/payment-accounts/${acc._id}/toggle`, { isActive: !acc.isActive });
       await load();
     } catch (err) {
-      toast.error(err.response?.data?.message || t.loadError);
+      toast.error(apiErr(err, t.loadError));
     }
   };
 

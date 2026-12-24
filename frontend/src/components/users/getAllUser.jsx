@@ -6,6 +6,12 @@ import {
 } from 'react-icons/fi';
 import { toast } from 'react-hot-toast';
 import useAuthStore from '../../store/authStore';
+import { extractApiError, translateError } from '../../utils/saveToast';
+
+const apiErr = (error, fallback) => {
+  const { code, message } = extractApiError(error);
+  return translateError(code, message || fallback);
+};
 
 const UPDATE_TOAST_ID = 'store-user-update';
 const DELETE_TOAST_ID = 'store-user-delete';
@@ -109,7 +115,7 @@ const GetAllUser = () => {
       // Refresh so the table reflects the canonical record from the server
       await fetchAllUsers();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Cusboonaysiinta waa fashilantay', { id: UPDATE_TOAST_ID });
+      toast.error(apiErr(err, 'Cusboonaysiinta waa fashilantay'), { id: UPDATE_TOAST_ID });
     } finally {
       setSavingId(null);
     }
@@ -125,7 +131,7 @@ const GetAllUser = () => {
       toast.success('Isticmaalaha waa la tirtiray', { id: DELETE_TOAST_ID });
       await fetchAllUsers();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Tirtiristu waa fashilantay', { id: DELETE_TOAST_ID });
+      toast.error(apiErr(err, 'Tirtiristu waa fashilantay'), { id: DELETE_TOAST_ID });
     }
   };
 
@@ -138,7 +144,7 @@ const GetAllUser = () => {
       toast.success(!u.isApproved ? 'Galka waa la furay' : 'Galka waa la xidhay');
       await fetchAllUsers();
     } catch (err) {
-      toast.error(err?.response?.data?.message || 'Beddelka galka waa fashilantay');
+      toast.error(apiErr(err, 'Beddelka galka waa fashilantay'));
     } finally {
       setTogglingId(null);
     }

@@ -1296,7 +1296,7 @@ func (s *LegacyNodeService) NodeMonthlyExamDetail(actor LegacyActor, id uint) (m
 	classes := []map[string]interface{}{}
 	for _, a := range visible {
 		var students []models.Student
-		s.DB.Where("school_id = ? AND class_id = ?", actor.SchoolID, a.ClassID).Find(&students)
+		s.DB.Where("school_id = ? AND class_id = ? AND is_active = ?", actor.SchoolID, a.ClassID, true).Find(&students)
 		var records []models.MonthlyExamRecord
 		s.DB.Where("school_id = ? AND exam_id = ? AND class_id = ?", actor.SchoolID, id, a.ClassID).Find(&records)
 		byStudent := map[uint]models.MonthlyExamRecord{}
