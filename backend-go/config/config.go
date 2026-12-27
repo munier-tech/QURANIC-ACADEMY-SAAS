@@ -2,27 +2,54 @@ package config
 
 import (
 	"os"
+	"path/filepath"
 	"strconv"
+	"strings"
 
 	"github.com/joho/godotenv"
 )
 
+// backendEnvPath locates this module's environment file when the server is
+// launched from the repository root or a directory below the Go module.
+func backendEnvPath(cwd string) string {
+	isBackend := func(dir string) bool {
+		data, err := os.ReadFile(filepath.Join(dir, "go.mod"))
+		if err != nil {
+			return false
+		}
+		first, _, _ := strings.Cut(string(data), "\n")
+		return strings.TrimSpace(first) == "module quranic-academy"
+	}
+	for dir := cwd; ; dir = filepath.Dir(dir) {
+		if isBackend(dir) {
+			return filepath.Join(dir, ".env")
+		}
+		child := filepath.Join(dir, "backend-go")
+		if isBackend(child) {
+			return filepath.Join(child, ".env")
+		}
+		if parent := filepath.Dir(dir); parent == dir {
+			return ""
+		}
+	}
+}
+
 type Config struct {
-	Port              string
-	DatabaseURL       string // postgres DSN; empty => sqlite fallback (local dev/tests only)
-	DBDriver          string // "postgres" | "sqlite"
-	SQLitePath        string
-	JWTSecret         string
-	JWTExpiryHours    int // legacy fallback for access-token lifetime
-	AccessTokenMinutes int // short-lived access token (default 15)
-	RefreshTokenDays  int // refresh session lifetime (default 30)
-	CookieSecure      bool // SECURE_COOKIES=true in production (HTTPS)
-	CORSOrigins       string
-	SuperAdminEmail   string
-	SuperAdminUser    string
-	SuperAdminPass    string
-	SuperAdminName    string
-	SuperAdminReset   bool // SUPERADMIN_RESET_PASSWORD=true (bootstrap CLI only): rotate existing super-admin password
+	Port               string
+	DatabaseURL        string // postgres DSN; empty => sqlite fallback (local dev/tests only)
+	DBDriver           string // "postgres" | "sqlite"
+	SQLitePath         string
+	JWTSecret          string
+	JWTExpiryHours     int  // legacy fallback for access-token lifetime
+	AccessTokenMinutes int  // short-lived access token (default 15)
+	RefreshTokenDays   int  // refresh session lifetime (default 30)
+	CookieSecure       bool // SECURE_COOKIES=true in production (HTTPS)
+	CORSOrigins        string
+	SuperAdminEmail    string
+	SuperAdminUser     string
+	SuperAdminPass     string
+	SuperAdminName     string
+	SuperAdminReset    bool // SUPERADMIN_RESET_PASSWORD=true (bootstrap CLI only): rotate existing super-admin password
 	// Email / notifications (outbox worker sender)
 	EmailDriver  string // "log" (default dev) | "smtp"
 	SMTPHost     string
@@ -38,6 +65,11 @@ type Config struct {
 
 func Load() Config {
 	_ = godotenv.Load()
+	if cwd, err := os.Getwd(); err == nil {
+		if path := backendEnvPath(cwd); path != "" {
+			_ = godotenv.Load(path)
+		}
+	}
 	_ = godotenv.Load("../.env")
 	get := func(k, def string) string {
 		if v := os.Getenv(k); v != "" {
@@ -84,10 +116,10 @@ func Load() Config {
 		}
 	}
 	return Config{
-		Port:           get("PORT", "8099"),
-		DatabaseURL:    dbURL,
-		DBDriver:       driver,
-		SQLitePath:     get("SQLITE_PATH", "quranic_academy.db"),
+		Port:               get("PORT", "8099"),
+		DatabaseURL:        dbURL,
+		DBDriver:           driver,
+		SQLitePath:         get("SQLITE_PATH", "quranic_academy.db"),
 		JWTSecret:          get("JWT_SECRET", "dev-change-me-in-production"),
 		JWTExpiryHours:     exp,
 		AccessTokenMinutes: accessMin,
@@ -104,8 +136,8 @@ func Load() Config {
 		SMTPPort:           get("SMTP_PORT", "587"),
 		SMTPUsername:       get("SMTP_USERNAME", ""),
 		SMTPPassword:       get("SMTP_PASSWORD", ""),
-		SMTPFrom:     get("SMTP_FROM", "no-reply@quranicacademy.so"),
-		SMTPUseTLS:   boolEnv("SMTP_TLS", true),
-		UploadDir:    get("UPLOAD_DIR", "uploads"),
+		SMTPFrom:           get("SMTP_FROM", "no-reply@quranicacademy.so"),
+		SMTPUseTLS:         boolEnv("SMTP_TLS", true),
+		UploadDir:          get("UPLOAD_DIR", "uploads"),
 	}
 }
