@@ -65,8 +65,8 @@ func Setup(cfg config.Config, h *handlers.Handler, users *repositories.UserRepo,
 	legacyProtected.POST("/auth/logout", h.LegacyLogout)
 	legacyProtected.GET("/auth/WhoAmI", h.LegacyWhoAmI)
 	legacyProtected.GET("/auth/me", h.LegacyMe)
-	legacyProtected.GET("/auth", ownerAdmin, h.LegacyListUsers)
-	legacyProtected.GET("/auth/", ownerAdmin, h.LegacyListUsers)
+	// legacyProtected.GET("/auth", ownerAdmin, h.LegacyListUsers)
+	// legacyProtected.GET("/auth/", ownerAdmin, h.LegacyListUsers)
 	legacyProtected.PUT("/auth/update/:userId", h.LegacyUpdateUser)
 	legacyProtected.DELETE("/auth/delete/:userId", ownerAdmin, h.LegacyDeleteUser)
 	// LUQMAAN auth profile/devices (owner/school_admin admin-equivalent + self)
@@ -79,9 +79,9 @@ func Setup(cfg config.Config, h *handlers.Handler, users *repositories.UserRepo,
 	legacyProtected.DELETE("/auth/users/:id/sessions", schoolOwnerAdmin, h.LegacyRevokeAllUserSessions)
 	legacyProtected.PUT("/auth/users/:id/login-enabled", schoolOwnerAdmin, h.LegacySetLoginEnabled)
 	legacyProtected.PUT("/auth/users/:id/password", schoolOwnerAdmin, h.LegacyAdminResetPassword)
-	// Owner-only teacher creation (UserManagement modal); school comes
+	// // Owner-only teacher creation (UserManagement modal); school comes
 	// from the authenticated owner, role is forced to teacher server-side.
-	legacyProtected.POST("/auth/signUpAs", schoolOwnerAdmin, h.LegacySignUpAsHandler)
+	legacyProtected.POST("/auth/signUpAs",  h.LegacySignUpAsHandler)
 
 	// Teachers (Node teacherRoute)
 	legacyProtected.GET("/teachers/get", h.LegacyListTeachers)

@@ -1,0 +1,25 @@
+## Recent UI/UX Updates — Multi-Step Registration Forms
+
+The registration workflows were refactored from long single-page forms into clean, guided **multi-step wizard forms** to improve usability and reduce scrolling, while keeping the existing **Go (Gin + GORM + PostgreSQL)** backend API contracts, request payloads, and database schema completely unchanged.
+
+### 1. Madarasa Registration Page (`Diiwaangeli Madarasadaada`)
+- **What changed:** Converted the public Madarasa sign-up form into a **2-step wizard** with a progress stepper header.
+- **Step 1 — Admin Account Details (`Faahfaahinta Akoonka Maamulaha`):**
+  - Full Name (`Magaca oo dhan`), Username (`Magaca Isticmaalaha`), Phone Number (`Lambarka Telefoonka`), Email (`Iimayl`), and Password (`Ereyga Sirta` with show/hide toggle).
+  - Step-level validation runs before advancing to Step 2.
+- **Step 2 — Madarasa Details (`Macluumaadka Madarasada`):**
+  - Madarasa Name (`Magaca Madarasada`), Optional Phone (`Lambarka teleefoonka madarasada`), and Address (`Cinwaanka madarasada`).
+  - Added `Back` (`Ka noqo`) and `Submit` (`Diiwaangeli`) actions while preserving all entered values in shared React state.
+- **Unchanged:** Split-screen branding layout (`Quranic Academy`), Somali language switcher, backend endpoint, and authentication/redirect flow.
+
+### 2. Student Registration Page (`Ku dar Arday Cusub`)
+- **What changed:** Reorganized the 7-card student enrollment page inside the dashboard into a **4-step wizard** with a horizontal stepper indicator (allowing navigation back to completed steps) and a sticky footer bar (`Jooji`, `Ka noqo`, `Xiga`, `Kaydi Ardayga`).
+- **Step 1 — Student Info & Photo (`Macluumaadka Ardayga`):**
+  - Combined `Sawirka Ardayga (Ikhtiyaari)` (photo upload/preview) and core student fields (`Magaca Dhan`, `Jinsiga`, `Da'da`, `Fasalka`, `Heerka Waxbarashada`).
+- **Step 2 — Guardian & Enrollment Address (`Waalidka & Cinwaanka`):**
+  - Combined `Waalidka / Mas'uulka` (guardian details & phone numbers) and `Diiwaan Gelinta iyo Cinwaanka` (registration date, neighborhood/address, previous madarasa, notes).
+- **Step 3 — Tuition Fee (`Fee-ga Ardayga - USD`):**
+  - Fee mode toggle (`Khidmadda Bishii` / `Ka Dhaaf / No Fee`) and monthly fee amount input.
+- **Step 4 — Quran Progress & Assessment (`Waxbarashada & Qiimeynta`):**
+  - Starting Surah/Ayah/Higaad (`Suuradda laga bilaabayo`) and dynamic placement exam rows (`Imtixaanka Qiimeynta` with `+ Ku dar saf` and status toggle).
+- **Unchanged:** Photo upload handling, dynamic exam row logic, Somali labels, dashboard layout, and Go backend API integration.

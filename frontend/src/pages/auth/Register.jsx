@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
   Eye,
@@ -8,6 +8,8 @@ import {
   School,
   UserRound,
   ArrowRight,
+  ArrowLeft,
+  Check,
 } from 'lucide-react'
 
 import platformApi, {
@@ -21,33 +23,223 @@ import {
   citiesFor,
 } from '../../constants/locations'
 
-import { useT } from '../../store/langStore'
+import useLangStore, { useT } from '../../store/langStore'
 import PublicLayout, {
   LanguageSelector,
 } from '../../components/landing/PublicLayout'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const USERNAME_RE = /^[A-Za-z0-9_]{3,32}$/
+const PHONE_RE = /^[+0-9][0-9\s\-()]{6,19}$/
+
+const STEP_1_FIELDS = [
+  'fullName',
+  'username',
+  'phoneNumber',
+  'email',
+  'password',
+]
+
+const STEP_2_FIELDS = [
+  'schoolName',
+  'schoolPhoneNumber',
+  'schoolAddress',
+  'schoolEmail',
+  'countryOrRegion',
+  'administrativeArea',
+  'city',
+]
+
+const WIZARD_COPY = {
+  so: {
+    progressAria: 'Horumarka diiwaangelinta',
+    stepLabel: 'Tallaabada',
+    of: 'ka mid ah',
+    completed: 'la dhammeeyay',
+    step1Title: 'Faahfaahinta Akoonka Maamulaha',
+    step2Title: 'Macluumaadka Madarasada',
+    next: 'Xiga',
+    back: 'Ka noqo',
+    submit: 'Diiwaangeli',
+    fixStep1: 'Fadlan hubi khaladaadka ku jira faahfaahinta akoonka maamulaha.',
+    fixStep2: 'Fadlan hubi khaladaadka ku jira macluumaadka madarasada.',
+    stepChanged: (n, title) => `Tallaabada ${n} ka mid ah 2: ${title}`,
+  },
+  en: {
+    progressAria: 'Registration progress',
+    stepLabel: 'Step',
+    of: 'of',
+    completed: 'completed',
+    step1Title: 'Owner Account Details',
+    step2Title: 'Madrasa Details',
+    next: 'Next',
+    back: 'Back',
+    submit: 'Submit',
+    fixStep1: 'Please review the errors in the admin account details.',
+    fixStep2: 'Please review the errors in the madrasa details.',
+    stepChanged: (n, title) => `Step ${n} of 2: ${title}`,
+  },
+  ar: {
+    progressAria: 'تقدم التسجيل',
+    stepLabel: 'الخطوة',
+    of: 'من',
+    completed: 'مكتملة',
+    step1Title: 'بيانات حساب المالك',
+    step2Title: 'معلومات المدرسة',
+    next: 'التالي',
+    back: 'رجوع',
+    submit: 'تسجيل',
+    fixStep1: 'يرجى مراجعة الأخطاء في بيانات حساب المدير.',
+    fixStep2: 'يرجى مراجعة الأخطاء في معلومات المدرسة.',
+    stepChanged: (n, title) => `الخطوة ${n} من 2: ${title}`,
+  },
+}
 
 const inputCls = (err) =>
   `w-full rounded-2xl border ${
     err
       ? 'border-rose-400 bg-rose-50/50'
       : 'border-slate-200 bg-slate-50'
-  } px-5 py-4 text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100`
+  } min-h-[48px] px-5 py-3.5 text-base text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100`
 
-function Field({ label, error, children }) {
+function Field({ id, label, required = false, error, errorId, children }) {
   return (
     <div className="min-w-0">
-      <label className="mb-2 block text-sm font-semibold text-slate-700">
+      <label
+        htmlFor={id}
+        className="mb-1.5 block text-sm font-semibold text-slate-700"
+      >
         {label}
+        {required && (
+          <span aria-hidden="true" className="ms-1 text-rose-500">
+            *
+          </span>
+        )}
       </label>
 
       {children}
 
       {error && (
-        <p className="mt-1.5 flex items-center gap-1 text-xs font-medium text-rose-600">
-          <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-          {error}
+        <p
+          id={errorId}
+          className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-600"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{error}</span>
         </p>
       )}
+    </div>
+  )
+}
+
+function RegistrationStepper({ step, steps, copy, onSelectStep }) {
+  const progressValue = step === 1 ? 50 : 100
+
+  return (
+    <div className="mb-7">
+      <style>{`
+        .qa-wizard-progress {
+          appearance: none;
+          border: 0 solid;
+          display: block;
+          width: 100%;
+          height: 0.375rem;
+          border-radius: 9999px;
+          background: #e2e8f0;
+          overflow: clip;
+        }
+        .qa-wizard-progress::-webkit-progress-bar {
+          background: transparent;
+        }
+        .qa-wizard-progress::-webkit-progress-value {
+          background: linear-gradient(90deg, #059669 0%, #d97706 100%);
+          border-radius: 9999px;
+          transition: inline-size 0.3s ease;
+        }
+        .qa-wizard-progress::-moz-progress-bar {
+          background: linear-gradient(90deg, #059669 0%, #d97706 100%);
+          border-radius: 9999px;
+          transition: inline-size 0.3s ease;
+        }
+      `}</style>
+
+      <nav aria-label={copy.progressAria}>
+        <ol className="grid grid-cols-2 gap-3 sm:gap-4">
+          {steps.map((item) => {
+            const isCompleted = step > item.number
+            const isActive = step === item.number
+            const Icon = item.icon
+
+            return (
+              <li key={item.number} aria-current={isActive ? 'step' : undefined}>
+                <button
+                  type="button"
+                  onClick={() => onSelectStep(item.number)}
+                  className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+                    isActive
+                      ? 'border-emerald-300 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-500/15'
+                      : isCompleted
+                        ? 'border-emerald-200 bg-white hover:bg-emerald-50/40'
+                        : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
+                  }`}
+                >
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition ${
+                      isCompleted
+                        ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/25'
+                        : isActive
+                          ? 'bg-gradient-to-br from-emerald-600 to-amber-600 text-white shadow-md shadow-emerald-500/25'
+                          : 'bg-slate-200 text-slate-500'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {isCompleted ? (
+                      <Check className="h-4 w-4 stroke-[2.5]" />
+                    ) : (
+                      item.number
+                    )}
+                  </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                      <span>
+                        {copy.stepLabel} {item.number}
+                      </span>
+                      {isCompleted && (
+                        <span className="sr-only">({copy.completed})</span>
+                      )}
+                    </span>
+                    <span
+                      className={`mt-0.5 block truncate text-xs font-bold sm:text-sm ${
+                        isActive
+                          ? 'text-emerald-900'
+                          : isCompleted
+                            ? 'text-slate-800'
+                            : 'text-slate-500'
+                      }`}
+                    >
+                      {item.title}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+      </nav>
+
+      <div className="mt-3.5 flex items-center gap-3">
+        <progress
+          className="qa-wizard-progress flex-1"
+          value={progressValue}
+          max={100}
+          aria-label={copy.progressAria}
+        />
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-500">
+          {step} / {steps.length}
+        </span>
+      </div>
     </div>
   )
 }
@@ -69,9 +261,13 @@ const EMPTY = {
 
 export default function RegisterPage() {
   const t = useT()
+  const lang = useLangStore((s) => s.lang)
+  const copy = WIZARD_COPY[lang] || WIZARD_COPY.so
   const navigate = useNavigate()
+  const idPrefix = useId()
 
-  const [form, setForm] = useState(EMPTY)
+  const [step, setStep] = useState(1)
+  const [formData, setFormData] = useState(EMPTY)
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
   const [showPw, setShowPw] = useState(false)
@@ -80,6 +276,18 @@ export default function RegisterPage() {
   const [countries, setCountries] = useState(FALLBACK_LOCATION_DATA)
   const [cityQuery, setCityQuery] = useState('')
   const [cityOpen, setCityOpen] = useState(false)
+  const [announcement, setAnnouncement] = useState('')
+
+  const stepHeadingRef = useRef(null)
+  const fieldRefs = useRef({})
+  const hasMountedRef = useRef(false)
+  const pendingFocusFieldRef = useRef(null)
+
+  const fieldId = (name) => `${idPrefix}-${name}`
+  const errorId = (name) => `${idPrefix}-${name}-error`
+  const registerRef = (name) => (el) => {
+    if (el) fieldRefs.current[name] = el
+  }
 
   useEffect(() => {
     platformApi
@@ -96,8 +304,25 @@ export default function RegisterPage() {
       })
   }, [])
 
+  // Move focus cleanly when switching wizard steps (or focus an error field if jumping back).
+  useEffect(() => {
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true
+      return
+    }
+
+    const pendingField = pendingFocusFieldRef.current
+    if (pendingField && fieldRefs.current[pendingField]) {
+      fieldRefs.current[pendingField].focus()
+      pendingFocusFieldRef.current = null
+      return
+    }
+
+    stepHeadingRef.current?.focus()
+  }, [step])
+
   const country = countries.find(
-    (c) => c.name === form.countryOrRegion,
+    (c) => c.name === formData.countryOrRegion,
   )
 
   const areas = country?.areas || []
@@ -106,13 +331,13 @@ export default function RegisterPage() {
     () =>
       citiesFor(
         countries,
-        form.countryOrRegion,
-        form.administrativeArea,
+        formData.countryOrRegion,
+        formData.administrativeArea,
       ),
     [
       countries,
-      form.countryOrRegion,
-      form.administrativeArea,
+      formData.countryOrRegion,
+      formData.administrativeArea,
     ],
   )
 
@@ -120,53 +345,75 @@ export default function RegisterPage() {
     c.toLowerCase().includes(cityQuery.toLowerCase()),
   )
 
-  const set = (key, value) => {
-    setForm((previous) => ({
+  const setField = (key, value) => {
+    setFormData((previous) => ({
       ...previous,
       [key]: value,
     }))
 
-    setErrors((previous) => ({
-      ...previous,
-      [key]: undefined,
-    }))
+    setErrors((previous) => {
+      if (!previous[key] && !previous.form) return previous
+      return {
+        ...previous,
+        [key]: undefined,
+        form: undefined,
+      }
+    })
   }
 
-  const validateClient = () => {
+  const validateStep1 = () => {
     const e = {}
-
-    const required = [
-      'fullName',
-      'username',
-      'phoneNumber',
-      'email',
-      'password',
-      'schoolName',
-      'schoolAddress',
-      'countryOrRegion',
-      'city',
-    ]
+    const required = ['fullName', 'username', 'phoneNumber', 'email', 'password']
 
     required.forEach((key) => {
-      if (!form[key]?.trim()) {
+      if (!formData[key]?.trim()) {
+        e[key] = 'required'
+      }
+    })
+
+    if (!e.username && !USERNAME_RE.test(formData.username)) {
+      e.username = 'username must be 3-32 chars: letters, numbers, underscore'
+    }
+
+    if (!e.phoneNumber && !PHONE_RE.test(formData.phoneNumber.trim())) {
+      e.phoneNumber = 'invalid phone number'
+    }
+
+    if (!e.email && !EMAIL_RE.test(formData.email.trim())) {
+      e.email = 'invalid email format'
+    }
+
+    if (!e.password) {
+      if (formData.password.length < 8) {
+        e.password = 'password must be at least 8 characters'
+      } else if (!/[A-Za-z]/.test(formData.password) || !/[0-9]/.test(formData.password)) {
+        e.password = 'password must contain letters and numbers'
+      }
+    }
+
+    return e
+  }
+
+  const validateStep2 = () => {
+    const e = {}
+    const required = ['schoolName', 'schoolAddress', 'countryOrRegion', 'city']
+
+    required.forEach((key) => {
+      if (!formData[key]?.trim()) {
         e[key] = 'required'
       }
     })
 
     if (
-      form.email &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)
+      formData.schoolPhoneNumber?.trim() &&
+      !PHONE_RE.test(formData.schoolPhoneNumber.trim())
     ) {
-      e.email = 'invalid email format'
-    }
-
-    if (form.password && form.password.length < 8) {
-      e.password = 'password must be at least 8 characters'
+      e.schoolPhoneNumber = 'invalid phone number'
     }
 
     if (
-      form.schoolEmail &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.schoolEmail)
+      formData.schoolEmail?.trim() &&
+      !EMAIL_RE.test(formData.schoolEmail.trim())
     ) {
       e.schoolEmail = 'invalid email format'
     }
@@ -174,28 +421,118 @@ export default function RegisterPage() {
     return e
   }
 
-  const submit = async (ev) => {
+  const focusFirstError = (errorMap, orderedFields, targetStep) => {
+    const first = orderedFields.find((key) => Boolean(errorMap[key]))
+    if (!first) return
+
+    if (targetStep && targetStep !== step) {
+      pendingFocusFieldRef.current = first
+      setStep(targetStep)
+      return
+    }
+
+    fieldRefs.current[first]?.focus()
+  }
+
+  const clearStepErrors = (fieldList) => {
+    setErrors((previous) => {
+      const next = { ...previous }
+      fieldList.forEach((key) => {
+        delete next[key]
+      })
+      delete next.form
+      return next
+    })
+  }
+
+  const handleNext = () => {
+    const step1Errors = validateStep1()
+
+    if (Object.keys(step1Errors).length) {
+      setErrors((previous) => ({
+        ...previous,
+        ...step1Errors,
+        form: undefined,
+      }))
+      setAnnouncement(copy.fixStep1)
+      focusFirstError(step1Errors, STEP_1_FIELDS, 1)
+      return
+    }
+
+    clearStepErrors(STEP_1_FIELDS)
+    setStep(2)
+    setAnnouncement(copy.stepChanged(2, copy.step2Title))
+  }
+
+  const handleBack = () => {
+    setErrors((previous) => ({ ...previous, form: undefined }))
+    setStep(1)
+    setAnnouncement(copy.stepChanged(1, copy.step1Title))
+  }
+
+  const handleSelectStep = (targetStep) => {
+    if (submitting || targetStep === step) return
+
+    if (targetStep < step) {
+      handleBack()
+      return
+    }
+
+    if (targetStep === 2) {
+      handleNext()
+    }
+  }
+
+  const handleSubmit = async (ev) => {
     ev.preventDefault()
 
     if (submitting) return
 
-    const clientErrors = validateClient()
+    // Pressing Enter on Step 1 advances to Step 2 instead of prematurely posting.
+    if (step === 1) {
+      handleNext()
+      return
+    }
 
+    const step1Errors = validateStep1()
+    if (Object.keys(step1Errors).length) {
+      setErrors((previous) => ({
+        ...previous,
+        ...step1Errors,
+        form: undefined,
+      }))
+      setAnnouncement(copy.fixStep1)
+      focusFirstError(step1Errors, STEP_1_FIELDS, 1)
+      return
+    }
+
+    const step2Errors = validateStep2()
     if (!consent) {
       setConsentErr('required')
     } else {
       setConsentErr('')
     }
 
-    if (Object.keys(clientErrors).length || !consent) {
-      setErrors(clientErrors)
+    if (Object.keys(step2Errors).length || !consent) {
+      setErrors((previous) => ({
+        ...previous,
+        ...step2Errors,
+        form: undefined,
+      }))
+      setAnnouncement(copy.fixStep2)
+      if (Object.keys(step2Errors).length) {
+        focusFirstError(step2Errors, STEP_2_FIELDS, 2)
+      } else {
+        fieldRefs.current.consent?.focus()
+      }
       return
     }
 
     setSubmitting(true)
+    setErrors({})
 
     try {
-      const res = await platformApi.post('/auth/register', form)
+      const res = await platformApi.post('/auth/register', formData)
 
       const d = res.data?.data || res.data || {}
       const ref = d.application?.reference || ''
@@ -209,15 +546,29 @@ export default function RegisterPage() {
 
       if (Object.keys(fields).length) {
         setErrors(fields)
+
+        const hasStep1Error = STEP_1_FIELDS.some((key) => Boolean(fields[key]))
+        if (hasStep1Error) {
+          setAnnouncement(copy.fixStep1)
+          focusFirstError(fields, STEP_1_FIELDS, 1)
+        } else {
+          setAnnouncement(copy.fixStep2)
+          focusFirstError(fields, STEP_2_FIELDS, 2)
+        }
       } else {
-        setErrors({
-          form: apiErrorMessage(error),
-        })
+        const message = apiErrorMessage(error)
+        setErrors({ form: message })
+        setAnnouncement(message)
       }
     } finally {
       setSubmitting(false)
     }
   }
+
+  const steps = [
+    { number: 1, title: copy.step1Title, icon: UserRound },
+    { number: 2, title: copy.step2Title, icon: School },
+  ]
 
   return (
     <PublicLayout bare>
@@ -248,14 +599,17 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* RIGHT — Registration form panel */}
-            <div className="min-h-0 min-w-0 bg-white/80 backdrop-blur-xl">
+            {/* RIGHT — Registration wizard panel */}
+            <div className="min-h-0 min-w-0 bg-white/85 backdrop-blur-xl">
               <div className="flex h-full w-full flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-10 xl:px-12">
 
                 {/* Header */}
                 <div className="mb-6 flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <h1 className="text-xl font-bold text-slate-900 sm:text-2xl">
+                    <h1
+                      id={`${idPrefix}-title`}
+                      className="text-xl font-bold text-slate-900 sm:text-2xl"
+                    >
                       {t('register_title')}
                     </h1>
                     <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
@@ -268,263 +622,515 @@ export default function RegisterPage() {
                   </div>
                 </div>
 
-                <form onSubmit={submit} noValidate className="space-y-6">
-                  {errors.form && (
-                    <p className="rounded-2xl bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700">
-                      {errors.form}
-                    </p>
-                  )}
+                {/* 2-Step Indicator + Progress Bar */}
+                <RegistrationStepper
+                  step={step}
+                  steps={steps}
+                  copy={copy}
+                  onSelectStep={handleSelectStep}
+                />
 
-                  {/* Owner details */}
-                  <fieldset>
-                    <legend className="mb-4 flex items-center gap-3 text-base font-bold text-slate-900">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-amber-600 text-white shadow-md shadow-emerald-500/20">
-                        <UserRound className="h-4 w-4" />
-                      </span>
-                      {t('owner_details')}
-                    </legend>
+                {/* Screen-reader live region for step changes & validation summaries */}
+                <div className="sr-only" role="status" aria-live="polite">
+                  {announcement}
+                </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field label={t('f_fullName')} error={errors.fullName}>
-                        <input
-                          className={inputCls(errors.fullName)}
-                          value={form.fullName}
-                          onChange={(e) => set('fullName', e.target.value)}
-                          autoComplete="name"
-                        />
-                      </Field>
+                <form
+                  onSubmit={handleSubmit}
+                  method="POST"
+                  noValidate
+                  aria-labelledby={`${idPrefix}-title`}
+                  className="flex flex-1 flex-col justify-between space-y-6"
+                >
+                  <div className="space-y-5">
+                    {errors.form && (
+                      <p
+                        role="alert"
+                        className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700"
+                      >
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <span>{errors.form}</span>
+                      </p>
+                    )}
 
-                      <Field label={t('f_username')} error={errors.username}>
-                        <input
-                          className={inputCls(errors.username)}
-                          value={form.username}
-                          onChange={(e) => set('username', e.target.value)}
-                          autoComplete="username"
-                        />
-                      </Field>
+                    {/* STEP 1 — Admin Account Details */}
+                    {step === 1 && (
+                      <fieldset className="space-y-5">
+                        <legend
+                          ref={stepHeadingRef}
+                          tabIndex={-1}
+                          className="mb-4 flex items-center gap-3 text-base font-bold text-slate-900 outline-none"
+                        >
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-amber-600 text-white shadow-md shadow-emerald-500/20">
+                            <UserRound className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span>{copy.step1Title}</span>
+                        </legend>
 
-                      <Field label={t('f_phone')} error={errors.phoneNumber}>
-                        <input
-                          className={inputCls(errors.phoneNumber)}
-                          value={form.phoneNumber}
-                          onChange={(e) => set('phoneNumber', e.target.value)}
-                          autoComplete="tel"
-                          inputMode="tel"
-                          placeholder="+252 61 234 5678"
-                        />
-                      </Field>
-
-                      <Field label={t('f_email')} error={errors.email}>
-                        <input
-                          type="email"
-                          className={inputCls(errors.email)}
-                          value={form.email}
-                          onChange={(e) => set('email', e.target.value)}
-                          autoComplete="email"
-                        />
-                      </Field>
-
-                      <div className="sm:col-span-2">
-                        <Field label={t('f_password')} error={errors.password}>
-                          <div className="relative">
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <Field
+                            id={fieldId('fullName')}
+                            label={t('f_fullName')}
+                            required
+                            error={errors.fullName}
+                            errorId={errorId('fullName')}
+                          >
                             <input
-                              type={showPw ? 'text' : 'password'}
-                              className={inputCls(errors.password)}
-                              value={form.password}
-                              onChange={(e) => set('password', e.target.value)}
-                              autoComplete="new-password"
+                              ref={registerRef('fullName')}
+                              id={fieldId('fullName')}
+                              name="fullName"
+                              required
+                              className={inputCls(errors.fullName)}
+                              value={formData.fullName}
+                              onChange={(e) => setField('fullName', e.target.value)}
+                              autoComplete="name"
+                              enterKeyHint="next"
+                              aria-invalid={errors.fullName ? 'true' : 'false'}
+                              aria-describedby={errors.fullName ? errorId('fullName') : undefined}
                             />
-                            <button
-                              type="button"
-                              onClick={() => setShowPw((v) => !v)}
-                              className="absolute end-3 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-500 hover:bg-slate-100"
-                              aria-label={showPw ? t('hide_password') : t('show_password')}
+                          </Field>
+
+                          <Field
+                            id={fieldId('username')}
+                            label={t('f_username')}
+                            required
+                            error={errors.username}
+                            errorId={errorId('username')}
+                          >
+                            <input
+                              ref={registerRef('username')}
+                              id={fieldId('username')}
+                              name="username"
+                              required
+                              className={inputCls(errors.username)}
+                              value={formData.username}
+                              onChange={(e) => setField('username', e.target.value)}
+                              autoComplete="username"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              enterKeyHint="next"
+                              aria-invalid={errors.username ? 'true' : 'false'}
+                              aria-describedby={errors.username ? errorId('username') : undefined}
+                            />
+                          </Field>
+
+                          <Field
+                            id={fieldId('phoneNumber')}
+                            label={t('f_phone')}
+                            required
+                            error={errors.phoneNumber}
+                            errorId={errorId('phoneNumber')}
+                          >
+                            <input
+                              ref={registerRef('phoneNumber')}
+                              id={fieldId('phoneNumber')}
+                              name="phoneNumber"
+                              type="tel"
+                              required
+                              className={inputCls(errors.phoneNumber)}
+                              value={formData.phoneNumber}
+                              onChange={(e) => setField('phoneNumber', e.target.value)}
+                              autoComplete="tel"
+                              inputMode="tel"
+                              placeholder="+252 61 234 5678"
+                              enterKeyHint="next"
+                              aria-invalid={errors.phoneNumber ? 'true' : 'false'}
+                              aria-describedby={errors.phoneNumber ? errorId('phoneNumber') : undefined}
+                            />
+                          </Field>
+
+                          <Field
+                            id={fieldId('email')}
+                            label={t('f_email')}
+                            required
+                            error={errors.email}
+                            errorId={errorId('email')}
+                          >
+                            <input
+                              ref={registerRef('email')}
+                              id={fieldId('email')}
+                              name="email"
+                              type="email"
+                              required
+                              className={inputCls(errors.email)}
+                              value={formData.email}
+                              onChange={(e) => setField('email', e.target.value)}
+                              autoComplete="email"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              enterKeyHint="next"
+                              aria-invalid={errors.email ? 'true' : 'false'}
+                              aria-describedby={errors.email ? errorId('email') : undefined}
+                            />
+                          </Field>
+
+                          <div className="sm:col-span-2">
+                            <Field
+                              id={fieldId('password')}
+                              label={t('f_password')}
+                              required
+                              error={errors.password}
+                              errorId={errorId('password')}
                             >
-                              {showPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                            </button>
-                          </div>
-                        </Field>
-                      </div>
-                    </div>
-                  </fieldset>
-
-                  <div className="h-px bg-slate-200/80" />
-
-                  {/* School details */}
-                  <fieldset>
-                    <legend className="mb-4 flex items-center gap-3 text-base font-bold text-slate-900">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20">
-                        <School className="h-4 w-4" />
-                      </span>
-                      {t('school_details')}
-                    </legend>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <Field label={t('f_schoolName')} error={errors.schoolName}>
-                        <input
-                          className={inputCls(errors.schoolName)}
-                          value={form.schoolName}
-                          onChange={(e) => set('schoolName', e.target.value)}
-                        />
-                      </Field>
-
-                      <Field label={t('f_schoolPhone')} error={errors.schoolPhoneNumber}>
-                        <input
-                          className={inputCls(errors.schoolPhoneNumber)}
-                          value={form.schoolPhoneNumber}
-                          onChange={(e) => set('schoolPhoneNumber', e.target.value)}
-                          inputMode="tel"
-                        />
-                      </Field>
-
-                      <div className="sm:col-span-2">
-                        <Field label={t('f_schoolAddress')} error={errors.schoolAddress}>
-                          <input
-                            className={inputCls(errors.schoolAddress)}
-                            value={form.schoolAddress}
-                            onChange={(e) => set('schoolAddress', e.target.value)}
-                          />
-                        </Field>
-                      </div>
-
-                      <Field label={t('f_schoolEmail')} error={errors.schoolEmail}>
-                        <input
-                          type="email"
-                          className={inputCls(errors.schoolEmail)}
-                          value={form.schoolEmail}
-                          onChange={(e) => set('schoolEmail', e.target.value)}
-                        />
-                      </Field>
-
-                      <Field label={t('f_country')} error={errors.countryOrRegion}>
-                        <select
-                          className={inputCls(errors.countryOrRegion)}
-                          value={form.countryOrRegion}
-                          onChange={(e) => {
-                            set('countryOrRegion', e.target.value)
-                            set('administrativeArea', '')
-                            set('city', '')
-                            setCityQuery('')
-                          }}
-                        >
-                          <option value="">{t('select_country')}</option>
-                          {countries.map((c) => (
-                            <option key={c.name} value={c.name}>{c.name}</option>
-                          ))}
-                        </select>
-                      </Field>
-
-                      <Field label={t('f_area')} error={errors.administrativeArea}>
-                        <select
-                          className={inputCls(errors.administrativeArea)}
-                          value={form.administrativeArea}
-                          disabled={!areas.length}
-                          onChange={(e) => {
-                            set('administrativeArea', e.target.value)
-                            set('city', '')
-                            setCityQuery('')
-                          }}
-                        >
-                          <option value="">{t('select_area')}</option>
-                          {areas.map((a) => (
-                            <option key={a.name} value={a.name}>{a.name}</option>
-                          ))}
-                        </select>
-                      </Field>
-
-                      <div className="relative sm:col-span-2">
-                        <Field label={t('f_city')} error={errors.city}>
-                          <input
-                            className={inputCls(errors.city)}
-                            value={cityOpen ? cityQuery : form.city || cityQuery}
-                            placeholder={t('city_search')}
-                            disabled={!form.countryOrRegion}
-                            onFocus={() => setCityOpen(true)}
-                            onChange={(e) => {
-                              setCityQuery(e.target.value)
-                              setCityOpen(true)
-                            }}
-                            onBlur={() => setTimeout(() => setCityOpen(false), 150)}
-                            autoComplete="off"
-                          />
-                        </Field>
-
-                        {cityOpen && form.countryOrRegion && (
-                          <ul className="absolute z-20 mt-2 max-h-56 w-full overflow-auto rounded-2xl border border-slate-100 bg-white shadow-2xl">
-                            {filteredCities.map((c) => (
-                              <li key={c}>
+                              <div className="relative">
+                                <input
+                                  ref={registerRef('password')}
+                                  id={fieldId('password')}
+                                  name="password"
+                                  type={showPw ? 'text' : 'password'}
+                                  required
+                                  minLength={8}
+                                  className={`${inputCls(errors.password)} pe-12`}
+                                  value={formData.password}
+                                  onChange={(e) => setField('password', e.target.value)}
+                                  autoComplete="new-password"
+                                  enterKeyHint="next"
+                                  aria-invalid={errors.password ? 'true' : 'false'}
+                                  aria-describedby={errors.password ? errorId('password') : undefined}
+                                />
                                 <button
                                   type="button"
-                                  className="w-full px-5 py-3 text-start text-sm text-slate-700 transition hover:bg-emerald-50"
-                                  onMouseDown={() => {
-                                    set('city', c)
-                                    setCityQuery('')
-                                    setCityOpen(false)
-                                  }}
+                                  onClick={() => setShowPw((v) => !v)}
+                                  className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+                                  aria-pressed={showPw}
+                                  aria-label={showPw ? t('hide_password') : t('show_password')}
                                 >
-                                  {c}
+                                  {showPw ? (
+                                    <EyeOff className="h-5 w-5" aria-hidden="true" />
+                                  ) : (
+                                    <Eye className="h-5 w-5" aria-hidden="true" />
+                                  )}
                                 </button>
-                              </li>
-                            ))}
-                            {!filteredCities.length && (
-                              <li className="px-5 py-4 text-sm text-slate-400">
-                                {OTHER_CITY}
-                              </li>
-                            )}
-                          </ul>
-                        )}
-                      </div>
-                    </div>
-                  </fieldset>
+                              </div>
+                            </Field>
+                          </div>
+                        </div>
+                      </fieldset>
+                    )}
 
-                  {/* Consent */}
-                  <div>
-                    <label
-                      className={`flex cursor-pointer items-start gap-3 rounded-2xl px-5 py-4 text-sm leading-relaxed transition ${
-                        consentErr
-                          ? 'bg-rose-50 text-rose-700'
-                          : 'bg-slate-50 text-slate-600 hover:bg-emerald-50/50'
-                      } ring-1 ring-slate-100`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={consent}
-                        onChange={(e) => {
-                          setConsent(e.target.checked)
-                          setConsentErr('')
-                        }}
-                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                      />
-                      {t('consent')}
-                    </label>
+                    {/* STEP 2 — Madarasa Details */}
+                    {step === 2 && (
+                      <fieldset className="space-y-5">
+                        <legend
+                          ref={stepHeadingRef}
+                          tabIndex={-1}
+                          className="mb-4 flex items-center gap-3 text-base font-bold text-slate-900 outline-none"
+                        >
+                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20">
+                            <School className="h-4 w-4" aria-hidden="true" />
+                          </span>
+                          <span>{copy.step2Title}</span>
+                        </legend>
+
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          <Field
+                            id={fieldId('schoolName')}
+                            label={t('f_schoolName')}
+                            required
+                            error={errors.schoolName}
+                            errorId={errorId('schoolName')}
+                          >
+                            <input
+                              ref={registerRef('schoolName')}
+                              id={fieldId('schoolName')}
+                              name="schoolName"
+                              required
+                              className={inputCls(errors.schoolName)}
+                              value={formData.schoolName}
+                              onChange={(e) => setField('schoolName', e.target.value)}
+                              autoComplete="organization"
+                              enterKeyHint="next"
+                              aria-invalid={errors.schoolName ? 'true' : 'false'}
+                              aria-describedby={errors.schoolName ? errorId('schoolName') : undefined}
+                            />
+                          </Field>
+
+                          <Field
+                            id={fieldId('schoolPhoneNumber')}
+                            label={t('f_schoolPhone')}
+                            error={errors.schoolPhoneNumber}
+                            errorId={errorId('schoolPhoneNumber')}
+                          >
+                            <input
+                              ref={registerRef('schoolPhoneNumber')}
+                              id={fieldId('schoolPhoneNumber')}
+                              name="schoolPhoneNumber"
+                              type="tel"
+                              className={inputCls(errors.schoolPhoneNumber)}
+                              value={formData.schoolPhoneNumber}
+                              onChange={(e) => setField('schoolPhoneNumber', e.target.value)}
+                              inputMode="tel"
+                              enterKeyHint="next"
+                              aria-invalid={errors.schoolPhoneNumber ? 'true' : 'false'}
+                              aria-describedby={errors.schoolPhoneNumber ? errorId('schoolPhoneNumber') : undefined}
+                            />
+                          </Field>
+
+                          <div className="sm:col-span-2">
+                            <Field
+                              id={fieldId('schoolAddress')}
+                              label={t('f_schoolAddress')}
+                              required
+                              error={errors.schoolAddress}
+                              errorId={errorId('schoolAddress')}
+                            >
+                              <input
+                                ref={registerRef('schoolAddress')}
+                                id={fieldId('schoolAddress')}
+                                name="schoolAddress"
+                                required
+                                className={inputCls(errors.schoolAddress)}
+                                value={formData.schoolAddress}
+                                onChange={(e) => setField('schoolAddress', e.target.value)}
+                                autoComplete="street-address"
+                                enterKeyHint="next"
+                                aria-invalid={errors.schoolAddress ? 'true' : 'false'}
+                                aria-describedby={errors.schoolAddress ? errorId('schoolAddress') : undefined}
+                              />
+                            </Field>
+                          </div>
+
+                          <Field
+                            id={fieldId('schoolEmail')}
+                            label={t('f_schoolEmail')}
+                            error={errors.schoolEmail}
+                            errorId={errorId('schoolEmail')}
+                          >
+                            <input
+                              ref={registerRef('schoolEmail')}
+                              id={fieldId('schoolEmail')}
+                              name="schoolEmail"
+                              type="email"
+                              className={inputCls(errors.schoolEmail)}
+                              value={formData.schoolEmail}
+                              onChange={(e) => setField('schoolEmail', e.target.value)}
+                              autoComplete="email"
+                              autoCorrect="off"
+                              autoCapitalize="none"
+                              spellCheck={false}
+                              enterKeyHint="next"
+                              aria-invalid={errors.schoolEmail ? 'true' : 'false'}
+                              aria-describedby={errors.schoolEmail ? errorId('schoolEmail') : undefined}
+                            />
+                          </Field>
+
+                          <Field
+                            id={fieldId('countryOrRegion')}
+                            label={t('f_country')}
+                            required
+                            error={errors.countryOrRegion}
+                            errorId={errorId('countryOrRegion')}
+                          >
+                            <select
+                              ref={registerRef('countryOrRegion')}
+                              id={fieldId('countryOrRegion')}
+                              name="countryOrRegion"
+                              required
+                              className={inputCls(errors.countryOrRegion)}
+                              value={formData.countryOrRegion}
+                              onChange={(e) => {
+                                setField('countryOrRegion', e.target.value)
+                                setField('administrativeArea', '')
+                                setField('city', '')
+                                setCityQuery('')
+                              }}
+                              aria-invalid={errors.countryOrRegion ? 'true' : 'false'}
+                              aria-describedby={errors.countryOrRegion ? errorId('countryOrRegion') : undefined}
+                            >
+                              <option value="">{t('select_country')}</option>
+                              {countries.map((c) => (
+                                <option key={c.name} value={c.name}>{c.name}</option>
+                              ))}
+                            </select>
+                          </Field>
+
+                          <Field
+                            id={fieldId('administrativeArea')}
+                            label={t('f_area')}
+                            error={errors.administrativeArea}
+                            errorId={errorId('administrativeArea')}
+                          >
+                            <select
+                              ref={registerRef('administrativeArea')}
+                              id={fieldId('administrativeArea')}
+                              name="administrativeArea"
+                              className={inputCls(errors.administrativeArea)}
+                              value={formData.administrativeArea}
+                              disabled={!areas.length}
+                              onChange={(e) => {
+                                setField('administrativeArea', e.target.value)
+                                setField('city', '')
+                                setCityQuery('')
+                              }}
+                              aria-invalid={errors.administrativeArea ? 'true' : 'false'}
+                              aria-describedby={errors.administrativeArea ? errorId('administrativeArea') : undefined}
+                            >
+                              <option value="">{t('select_area')}</option>
+                              {areas.map((a) => (
+                                <option key={a.name} value={a.name}>{a.name}</option>
+                              ))}
+                            </select>
+                          </Field>
+
+                          <div className="relative">
+                            <Field
+                              id={fieldId('city')}
+                              label={t('f_city')}
+                              required
+                              error={errors.city}
+                              errorId={errorId('city')}
+                            >
+                              <input
+                                ref={registerRef('city')}
+                                id={fieldId('city')}
+                                name="city"
+                                required
+                                className={inputCls(errors.city)}
+                                value={cityOpen ? cityQuery : formData.city || cityQuery}
+                                placeholder={t('city_search')}
+                                disabled={!formData.countryOrRegion}
+                                onFocus={() => setCityOpen(true)}
+                                onChange={(e) => {
+                                  setCityQuery(e.target.value)
+                                  setCityOpen(true)
+                                }}
+                                onBlur={() => setTimeout(() => setCityOpen(false), 150)}
+                                autoComplete="off"
+                                enterKeyHint="done"
+                                aria-invalid={errors.city ? 'true' : 'false'}
+                                aria-describedby={errors.city ? errorId('city') : undefined}
+                              />
+                            </Field>
+
+                            {cityOpen && formData.countryOrRegion && (
+                              <ul className="absolute z-20 mt-2 max-h-56 w-full overflow-auto rounded-2xl border border-slate-100 bg-white shadow-2xl">
+                                {filteredCities.map((c) => (
+                                  <li key={c}>
+                                    <button
+                                      type="button"
+                                      className="w-full px-5 py-3 text-start text-sm text-slate-700 transition hover:bg-emerald-50"
+                                      onMouseDown={() => {
+                                        setField('city', c)
+                                        setCityQuery('')
+                                        setCityOpen(false)
+                                      }}
+                                    >
+                                      {c}
+                                    </button>
+                                  </li>
+                                ))}
+                                {!filteredCities.length && (
+                                  <li className="px-5 py-3 text-sm text-slate-400">
+                                    <button
+                                      type="button"
+                                      className="w-full text-start transition hover:text-emerald-700"
+                                      onMouseDown={() => {
+                                        setField('city', OTHER_CITY)
+                                        setCityQuery('')
+                                        setCityOpen(false)
+                                      }}
+                                    >
+                                      {OTHER_CITY}
+                                    </button>
+                                  </li>
+                                )}
+                              </ul>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Consent */}
+                        <div className="pt-1">
+                          <label
+                            htmlFor={fieldId('consent')}
+                            className={`flex cursor-pointer items-start gap-3 rounded-2xl px-5 py-4 text-sm leading-relaxed transition ring-1 ${
+                              consentErr
+                                ? 'bg-rose-50 text-rose-700 ring-rose-200'
+                                : 'bg-slate-50 text-slate-600 ring-slate-100 hover:bg-emerald-50/50'
+                            }`}
+                          >
+                            <input
+                              ref={registerRef('consent')}
+                              id={fieldId('consent')}
+                              name="consent"
+                              type="checkbox"
+                              required
+                              checked={consent}
+                              onChange={(e) => {
+                                setConsent(e.target.checked)
+                                setConsentErr('')
+                              }}
+                              aria-invalid={consentErr ? 'true' : 'false'}
+                              className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 accent-emerald-600 focus:ring-emerald-500"
+                            />
+                            <span>{t('consent')}</span>
+                          </label>
+                          {consentErr && (
+                            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-rose-600">
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>{consentErr}</span>
+                            </p>
+                          )}
+                        </div>
+                      </fieldset>
+                    )}
                   </div>
 
-                  {/* Submit */}
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-amber-600 px-6 py-4 font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {submitting ? (
-                      <>
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        {t('submitting')}
-                      </>
+                  {/* Actions & Login Link */}
+                  <div className="space-y-4 pt-2">
+                    {step === 1 ? (
+                      <button
+                        type="submit"
+                        enterKeyHint="next"
+                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-amber-600 px-6 py-4 font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:-translate-y-0.5 hover:shadow-xl"
+                      >
+                        <span>{copy.next}</span>
+                        <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+                      </button>
                     ) : (
-                      <>
-                        {t('submit_register')}
-                        <ArrowRight className="h-5 w-5 rtl:-scale-x-100" />
-                      </>
-                    )}
-                  </button>
+                      <div className="flex flex-col-reverse gap-3 sm:flex-row">
+                        <button
+                          type="button"
+                          onClick={handleBack}
+                          disabled={submitting}
+                          enterKeyHint="previous"
+                          className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-4 font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[140px]"
+                        >
+                          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+                          <span>{copy.back}</span>
+                        </button>
 
-                  {/* Login link */}
-                  <p className="text-center text-sm text-slate-500">
-                    {t('already_account') || 'Already have an account?'}{' '}
-                    <Link to="/login" className="font-semibold text-emerald-700 hover:underline">
-                      {t('nav_login')}
-                    </Link>
-                  </p>
+                        <button
+                          type="submit"
+                          disabled={submitting}
+                          enterKeyHint="done"
+                          className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-amber-600 px-6 py-4 font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {submitting ? (
+                            <>
+                              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                              <span>{t('submitting')}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>{copy.submit}</span>
+                              <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Login link */}
+                    <p className="text-center text-sm text-slate-500">
+                      {t('already_account') || 'Already have an account?'}{' '}
+                      <Link to="/login" className="font-semibold text-emerald-700 hover:underline">
+                        {t('nav_login')}
+                      </Link>
+                    </p>
+                  </div>
                 </form>
               </div>
             </div>
