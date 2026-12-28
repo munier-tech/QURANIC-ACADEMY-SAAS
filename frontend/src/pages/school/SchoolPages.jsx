@@ -350,9 +350,9 @@ export function BranchesFor() {
             <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
               <Field label={t('f_branchName')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label={t('f_branchCode')} error={fe.code}><input required className={inputCls(fe.code)} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
-              <Field label={t('f_address')}<input className={inputCls()} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
-              <Field label={t('f_phone')}<input className={inputCls()} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-              <Field label={t('f_description')><textarea className={inputCls()} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
+              <Field label={t('f_address')}> <input className={inputCls()} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+              <Field label={t('f_phone')}> <input className={inputCls()} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+              <Field label={t('f_description')}> <textarea className={inputCls()} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></textarea></Field>
               <Field label={t('status')}>
                 <select className={inputCls()} value={form.isActive ? 'true' : 'false'} onChange={(e) => setForm({ ...form, isActive: e.target.value === 'true' })}>
                   <option value="true">{t('active')}</option>
