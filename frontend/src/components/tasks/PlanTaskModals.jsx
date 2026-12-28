@@ -200,7 +200,7 @@ export function TaskModal({ open, onClose, onSubmit, task, plan, loading }) {
         <label className="block">
           <span className="mb-1 block text-sm font-semibold text-stone-700">{t('statusLabel')}</span>
           <select value={form.status} onChange={(e) => set('status', e.target.value)} className={FIELD_CLS}>
-            {[...TASK_STATUS_OPTIONS].map((s) => {
+            {[...STATUS_SELECT_OPTIONS].map((s) => {
               const keyMap = { sugaya: 'ongoing', socda: 'socda', dhamaaday: 'completed', 'la-joojiyey': 'cancelled' };
               return (
                 <option key={s.value} value={s.value}>{t(keyMap[s.value] ?? s.value)}</option>

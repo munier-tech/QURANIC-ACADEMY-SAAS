@@ -102,6 +102,7 @@ type ActivityCategory struct {
 type Activity struct {
 	ID               uint      `gorm:"primaryKey" json:"id"`
 	SchoolID         uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID         *uint     `gorm:"index" json:"branchId"`
 	ClassID          uint      `gorm:"not null;index" json:"classId"`
 	Date             time.Time `gorm:"not null;index" json:"date"`
 	CategoryID       uint      `gorm:"not null;index" json:"categoryId"`
@@ -180,6 +181,7 @@ type ModuleExam struct {
 type ModuleExamResult struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
 	ExamID    uint      `gorm:"not null;uniqueIndex:idx_mer_exam_student,priority:1;index" json:"examId"`
 	StudentID uint      `gorm:"not null;uniqueIndex:idx_mer_exam_student,priority:2" json:"studentId"`
 	ClassID   uint      `gorm:"not null" json:"classId"`
@@ -217,6 +219,7 @@ type MonthlyExamClass struct {
 type MonthlyExamRecord struct {
 	ID         uint      `gorm:"primaryKey" json:"id"`
 	SchoolID   uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID   *uint     `gorm:"index" json:"branchId"`
 	ExamID     uint      `gorm:"not null;uniqueIndex:idx_mer2_exam_student,priority:1" json:"examId"`
 	StudentID  uint      `gorm:"not null;uniqueIndex:idx_mer2_exam_student,priority:2" json:"studentId"`
 	ClassID    *uint     `gorm:"index" json:"classId"`
@@ -265,6 +268,7 @@ type HigaadLearningPoint struct {
 type HigaadRecord struct {
 	ID                uint      `gorm:"primaryKey" json:"id"`
 	SchoolID          uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID          *uint     `gorm:"index" json:"branchId"`
 	ClassID           uint      `gorm:"not null;uniqueIndex:idx_hgr_school_class_date,priority:1" json:"classId"`
 	Date              time.Time `gorm:"not null;uniqueIndex:idx_hgr_school_class_date,priority:2;index" json:"date"`
 	StartingPointID   *uint     `gorm:"index" json:"startingPointId"`
@@ -280,6 +284,7 @@ type HigaadRecord struct {
 type HigaadTahdiid struct {
 	ID               uint       `gorm:"primaryKey" json:"id"`
 	SchoolID         uint       `gorm:"not null;index" json:"schoolId"`
+	BranchID         *uint      `gorm:"index" json:"branchId"`
 	Type             string     `gorm:"size:16;not null;index" json:"type"`
 	ClassID          uint       `gorm:"not null;index" json:"classId"`
 	StudentID        *uint      `gorm:"index" json:"studentId"`
@@ -297,6 +302,7 @@ type HigaadTahdiid struct {
 type QuranCompletion struct {
 	ID                  uint      `gorm:"primaryKey" json:"id"`
 	SchoolID            uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID            *uint     `gorm:"index" json:"branchId"`
 	StudentID           uint      `gorm:"not null;uniqueIndex:idx_qc_school_student,priority:1" json:"studentId"`
 	ClassID             uint      `gorm:"not null" json:"classId"`
 	CompletionDate      time.Time `gorm:"not null;index" json:"completionDate"`
@@ -315,6 +321,7 @@ type QuranCompletion struct {
 type QuranStopped struct {
 	ID                uint       `gorm:"primaryKey" json:"id"`
 	SchoolID          uint       `gorm:"not null;index" json:"schoolId"`
+	BranchID          *uint      `gorm:"index" json:"branchId"`
 	StudentID         uint       `gorm:"not null;index" json:"studentId"`
 	ClassID           uint       `gorm:"not null" json:"classId"`
 	Reason            string     `gorm:"type:text;not null" json:"reason"`
@@ -372,6 +379,7 @@ type DisciplineType struct {
 type StudentSubject struct {
 	ID         uint       `gorm:"primaryKey" json:"id"`
 	SchoolID   uint       `gorm:"not null;index" json:"schoolId"`
+	BranchID   *uint      `gorm:"index" json:"branchId"`
 	StudentID  uint       `gorm:"not null;uniqueIndex:idx_ss_school_student_subject,priority:1" json:"studentId"`
 	SubjectID  uint       `gorm:"not null;uniqueIndex:idx_ss_school_student_subject,priority:2" json:"subjectId"`
 	ClassID    *uint      `gorm:"index" json:"classId"`
@@ -427,6 +435,7 @@ type FeeExemption struct {
 type PaymentAppointment struct {
 	ID              uint       `gorm:"primaryKey" json:"id"`
 	SchoolID        uint       `gorm:"not null;index" json:"schoolId"`
+	BranchID        *uint      `gorm:"index" json:"branchId"`
 	StudentID       uint       `gorm:"not null;index" json:"studentId"`
 	ClassID         uint       `gorm:"not null;index" json:"classId"`
 	GuardianName    string     `gorm:"size:160" json:"guardianName"`

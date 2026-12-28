@@ -58,10 +58,13 @@ func (r *TenantRepo) CountStudents(schoolID uint) int64 {
 }
 
 // ---- Classes ----
-func (r *TenantRepo) ListClasses(schoolID uint, teacherID *uint) ([]models.Class, error) {
-	q := r.DB.Preload("Teacher").Where("school_id = ?", schoolID).Order("created_at DESC")
+func (r *TenantRepo) ListClasses(schoolID uint, teacherID *uint, branchID *uint) ([]models.Class, error) {
+	q := r.DB.Preload("Teacher").Preload("Branch").Where("school_id = ?", schoolID).Order("created_at DESC")
 	if teacherID != nil {
 		q = q.Where("teacher_id = ?", *teacherID)
+	}
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
 	}
 	var out []models.Class
 	err := q.Find(&out).Error
@@ -69,7 +72,7 @@ func (r *TenantRepo) ListClasses(schoolID uint, teacherID *uint) ([]models.Class
 }
 func (r *TenantRepo) GetClass(schoolID, id uint) (*models.Class, error) {
 	var c models.Class
-	err := r.DB.Preload("Teacher").Where("school_id = ? AND id = ?", schoolID, id).First(&c).Error
+	err := r.DB.Preload("Teacher").Preload("Branch").Where("school_id = ? AND id = ?", schoolID, id).First(&c).Error
 	return &c, err
 }
 func (r *TenantRepo) CreateClass(c *models.Class) error { return r.DB.Create(c).Error }
@@ -229,4 +232,52 @@ func (r *TenantRepo) QuranBySurahForStudents(schoolID uint, studentIDs []uint) (
 	}
 	err := r.DB.Model(&models.QuranRecord{}).Select("surah, COUNT(*) as count").Where("school_id = ? AND student_id IN ?", schoolID, studentIDs).Group("surah").Order("count DESC").Limit(10).Find(&out).Error
 	return out, err
+}
+
+// ---- Branches ----
+func (r *TenantRepo) ListBranches(schoolID uint) ([]models.Branch, error) {
+	var out []models.Branch
+	err := r.DB.Where("school_id = ?", schoolID).Order("name ASC").Find(&out).Error
+	return out, err
+}
+func (r *TenantRepo) GetBranch(schoolID, id uint) (*models.Branch, error) {
+	var b models.Branch
+	err := r.DB.Where("school_id = ? AND id = ?", schoolID, id).First(&b).Error
+	return &b, err
+}
+func (r *TenantRepo) GetBranchByCode(schoolID uint, code string) (*models.Branch, error) {
+	var b models.Branch
+	err := r.DB.Where("school_id = ? AND code = ?", schoolID, code).First(&b).Error
+	return &b, err
+}
+func (r *TenantRepo) CreateBranch(b *models.Branch) error { return r.DB.Create(b).Error }
+func (r *TenantRepo) UpdateBranch(schoolID, id uint, fields map[string]interface{}) error {
+	return r.DB.Model(&models.Branch{}).Where("school_id = ? AND id = ?", schoolID, id).Updates(fields).Error
+}
+func (r *TenantRepo) DeleteBranch(schoolID, id uint) error {
+	res := r.DB.Where("school_id = ? AND id = ?", schoolID, id).Delete(&models.Branch{})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return gorm.ErrRecordNotFound
+	}
+	return nil
+}
+
+// CountClassesByBranch returns class counts per branch id for a school.
+func (r *TenantRepo) CountClassesByBranch(schoolID uint) (map[uint]int64, error) {
+	var rows []struct {
+		BranchID uint
+		Cnt      int64
+	}
+	err := r.DB.Model(&models.Class{}).Select("branch_id, COUNT(*) as cnt").Where("school_id = ? AND branch_id IS NOT NULL", schoolID).Group("branch_id").Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	out := map[uint]int64{}
+	for _, r := range rows {
+		out[r.BranchID] = r.Cnt
+	}
+	return out, nil
 }

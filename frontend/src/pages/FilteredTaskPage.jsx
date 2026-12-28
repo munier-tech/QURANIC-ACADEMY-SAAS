@@ -11,10 +11,6 @@ import {
 } from "../components/tasks/taskUi";
 import { useTeacherLanguage } from "../context/TeacherLanguageContext";
 
-/*
- * One page component for every filtered task view so all views share the same
- * records, filters, permissions and actions — only the header/columns differ.
- */
 export const VIEW_CONFIG = {
   "/tasks/ongoing": {
     view: "ongoing",
@@ -125,7 +121,6 @@ export default function FilteredTaskPage() {
     } else toast.error(result.message);
   };
 
-  // Completed / cancelled columns come from the timestamps on the same records.
   const decorated = tasks.map((task) => ({
     ...task,
     completedAt: task.completedAt,
@@ -140,7 +135,7 @@ export default function FilteredTaskPage() {
       title={title}
       subtitle={subtitle}
       actions={
-        <span className="rounded-xl bg-white/10 px-3 py-2 text-sm font-semibold text-amber-200 ring-1 ring-white/15">
+        <span className="rounded-xl bg-white/10 px-4 py-2.5 text-base font-semibold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
           {tasks.length} {t('taskCount')}
         </span>
       }
@@ -161,7 +156,7 @@ export default function FilteredTaskPage() {
         refreshing={loadingTasks}
       />
 
-      <div className="mt-4">
+      <div className="mt-5">
         <TaskTable
           tasks={decorated}
           loading={loadingTasks}
@@ -176,20 +171,20 @@ export default function FilteredTaskPage() {
       {/* Completion / cancellation metadata for the closed views */}
       {(config.showCompletedAt || config.showCancelledAt) &&
         tasks.length > 0 && (
-          <div className="mt-3 rounded-2xl border border-stone-200 bg-white p-4">
-            <h3 className="mb-2 text-sm font-bold text-stone-700">
+          <div className="mt-5 rounded-2xl border border-[#E9E4F2] bg-white p-5">
+            <h3 className="mb-3 text-lg font-bold text-[#1F1B2E]">
               {config.showCompletedAt ? t('completionDate') : t('cancellationInfo')}
             </h3>
-            <ul className="divide-y divide-stone-100">
+            <ul className="divide-y divide-[#E9E4F2]">
               {decorated.map((task) => (
                 <li
                   key={task._id}
-                  className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 py-3 text-base"
                 >
-                  <span className="font-medium text-stone-800">
+                  <span className="font-semibold text-[#1F1B2E]">
                     {task.title}
                   </span>
-                  <span className="text-xs text-stone-500">
+                  <span className="text-sm text-[#6E6782]">
                     {config.showCompletedAt
                       ? task.completedAt
                         ? new Date(task.completedAt).toLocaleString("en-GB")

@@ -162,6 +162,7 @@ type CreateTeacherInput struct {
 	PhoneNumber string `json:"phoneNumber"`
 	Password    string `json:"password"`
 	Subject     string `json:"subject"`
+	BranchID    *uint  `json:"branchId"`
 }
 
 func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.Teacher, *models.User, error) {
@@ -187,6 +188,11 @@ func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.T
 	if s.Users.ExistsEmail(strings.ToLower(in.Email)) {
 		fe["email"] = "email already registered"
 	}
+	if in.BranchID != nil {
+		if _, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID); err != nil {
+			fe["branchId"] = "branch not found in this school"
+		}
+	}
 	if len(fe) > 0 {
 		return nil, nil, fe
 	}
@@ -209,7 +215,7 @@ func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.T
 		if err := tx.Create(&user).Error; err != nil {
 			return err
 		}
-		prof = models.Teacher{SchoolID: a.SchoolID, UserID: &user.ID, Name: in.FullName, Phone: in.PhoneNumber, Email: strings.ToLower(in.Email), Subject: in.Subject}
+		prof = models.Teacher{SchoolID: a.SchoolID, UserID: &user.ID, Name: in.FullName, Phone: in.PhoneNumber, Email: strings.ToLower(in.Email), Subject: in.Subject, BranchID: in.BranchID}
 		return tx.Create(&prof).Error
 	})
 	if err != nil {
@@ -335,14 +341,23 @@ func (s *SchoolService) DeleteStudent(a Actor, id uint) error {
 	return nil
 }
 
-func (s *SchoolService) ListClasses(a Actor) ([]models.Class, error) {
+func (s *SchoolService) ListClasses(a Actor, branchID *uint) ([]models.Class, error) {
 	if a.IsTeacher {
 		if a.TeacherID == nil {
 			return []models.Class{}, nil
 		}
-		return s.Tenant.ListClasses(a.SchoolID, a.TeacherID)
+		return s.Tenant.ListClasses(a.SchoolID, a.TeacherID, branchID)
 	}
-	return s.Tenant.ListClasses(a.SchoolID, nil)
+	return s.Tenant.ListClasses(a.SchoolID, nil, branchID)
+}
+func (s *SchoolService) ListTeachers(a Actor, branchID *uint) ([]models.Teacher, error) {
+	var out []models.Teacher
+	q := s.DB.Where("school_id = ?", a.SchoolID).Order("created_at DESC")
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
+	}
+	err := q.Find(&out).Error
+	return out, err
 }
 func (s *SchoolService) CreateClass(a Actor, in models.Class) (*models.Class, error) {
 	if !a.IsAdmin {
@@ -352,6 +367,11 @@ func (s *SchoolService) CreateClass(a Actor, in models.Class) (*models.Class, er
 	if in.TeacherID != nil {
 		if _, err := s.Tenant.GetTeacher(a.SchoolID, *in.TeacherID); err != nil {
 			return nil, FieldErrors{"teacherId": "teacher not found in this school"}
+		}
+	}
+	if in.BranchID != nil {
+		if _, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID); err != nil {
+			return nil, FieldErrors{"branchId": "branch not found in this school"}
 		}
 	}
 	if err := s.Tenant.CreateClass(&in); err != nil {
@@ -366,7 +386,12 @@ func (s *SchoolService) UpdateClass(a Actor, id uint, in models.Class) error {
 	if _, err := s.Tenant.GetClass(a.SchoolID, id); err != nil {
 		return ErrNotFound
 	}
-	fields := map[string]interface{}{"name": in.Name, "level": in.Level, "is_active": in.IsActive}
+	if in.BranchID != nil {
+		if _, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID); err != nil {
+			return FieldErrors{"branchId": "branch not found in this school"}
+		}
+	}
+	fields := map[string]interface{}{"name": in.Name, "level": in.Level, "is_active": in.IsActive, "shift": in.Shift, "branch_id": in.BranchID}
 	if in.TeacherID != nil {
 		fields["teacher_id"] = *in.TeacherID
 	}
@@ -388,32 +413,28 @@ func (s *SchoolService) MarkAttendance(a Actor, rec models.Attendance) error {
 	if rec.TeacherID == nil {
 		rec.TeacherID = a.TeacherID
 	}
+	st, err := s.Tenant.GetStudent(a.SchoolID, rec.StudentID)
+	if err != nil {
+		return FieldErrors{"studentId": "student not found in this school"}
+	}
+	if !st.IsActive {
+		return ErrStudentInactive
+	}
 	if a.IsTeacher {
-		// teacher may only mark own-class students
 		ok := false
 		for _, id := range s.teacherStudentIDs(a) {
 			if id == rec.StudentID {
 				ok = true
+				break
 			}
 		}
 		if !ok {
 			return ErrForbidden
 		}
-		st, err := s.Tenant.GetStudent(a.SchoolID, rec.StudentID)
-		if err != nil {
-			return FieldErrors{"studentId": "student not found in this school"}
-		}
-		if !st.IsActive {
-			return ErrStudentInactive
-		}
-	} else {
-		st, err := s.Tenant.GetStudent(a.SchoolID, rec.StudentID)
-		if err != nil {
-			return FieldErrors{"studentId": "student not found in this school"}
-		}
-		if !st.IsActive {
-			return ErrStudentInactive
-		}
+	}
+	// Snapshot the student's class branch so the record is historical.
+	if st.Class != nil && st.Class.BranchID != nil {
+		rec.BranchID = st.Class.BranchID
 	}
 	if rec.Date == "" {
 		rec.Date = time.Now().Format("2006-01-02")
@@ -431,42 +452,106 @@ func (s *SchoolService) CreateQuranRecord(a Actor, rec models.QuranRecord) error
 	if rec.TeacherID == nil {
 		rec.TeacherID = a.TeacherID
 	}
+	st, err := s.Tenant.GetStudent(a.SchoolID, rec.StudentID)
+	if err != nil {
+		return FieldErrors{"studentId": "student not found in this school"}
+	}
+	if !st.IsActive {
+		return ErrStudentInactive
+	}
 	if a.IsTeacher {
 		ok := false
 		for _, id := range s.teacherStudentIDs(a) {
 			if id == rec.StudentID {
 				ok = true
+				break
 			}
 		}
 		if !ok {
 			return ErrForbidden
 		}
-		st, err := s.Tenant.GetStudent(a.SchoolID, rec.StudentID)
-		if err != nil {
-			return FieldErrors{"studentId": "student not found in this school"}
-		}
-		if !st.IsActive {
-			return ErrStudentInactive
-		}
-	} else {
-		st, err := s.Tenant.GetStudent(a.SchoolID, rec.StudentID)
-		if err != nil {
-			return FieldErrors{"studentId": "student not found in this school"}
-		}
-		if !st.IsActive {
-			return ErrStudentInactive
-		}
+	}
+	if st.Class != nil && st.Class.BranchID != nil {
+		rec.BranchID = st.Class.BranchID
 	}
 	if rec.Date == "" {
 		rec.Date = time.Now().Format("2006-01-02")
 	}
 	return s.Tenant.CreateQuranRecord(&rec)
 }
-func (s *SchoolService) ListQuranRecords(a Actor) ([]models.QuranRecord, error) {
+func (s *SchoolService) ListQuranRecords(a Actor, branchID *uint) ([]models.QuranRecord, error) {
 	if a.IsTeacher {
 		return s.Tenant.ListQuranRecords(a.SchoolID, s.teacherStudentIDs(a), true)
 	}
 	return s.Tenant.ListQuranRecords(a.SchoolID, nil, false)
+}
+
+// ---- branches (tenant isolated) ---------------------------------------------
+func (s *SchoolService) ListBranches(a Actor) ([]models.Branch, error) {
+	return s.Tenant.ListBranches(a.SchoolID)
+}
+func (s *SchoolService) GetBranch(a Actor, id uint) (*models.Branch, error) {
+	if !a.IsAdmin {
+		return nil, ErrForbidden
+	}
+	return s.Tenant.GetBranch(a.SchoolID, id)
+}
+func (s *SchoolService) CreateBranch(a Actor, in models.Branch) (*models.Branch, error) {
+	if !a.IsAdmin {
+		return nil, ErrForbidden
+	}
+	in.SchoolID = a.SchoolID
+	if strings.TrimSpace(in.Name) == "" {
+		return nil, FieldErrors{"name": "required"}
+	}
+	if strings.TrimSpace(in.Code) == "" {
+		return nil, FieldErrors{"code": "required"}
+	}
+	if _, err := s.Tenant.GetBranchByCode(a.SchoolID, in.Code); err == nil {
+		return nil, FieldErrors{"code": "code already taken"}
+	}
+	if err := s.Tenant.CreateBranch(&in); err != nil {
+		return nil, err
+	}
+	return &in, nil
+}
+func (s *SchoolService) UpdateBranch(a Actor, id uint, in models.Branch) error {
+	if !a.IsAdmin {
+		return ErrForbidden
+	}
+	if _, err := s.Tenant.GetBranch(a.SchoolID, id); err != nil {
+		return ErrNotFound
+	}
+	fields := map[string]interface{}{"name": in.Name, "code": in.Code, "address": in.Address, "phone": in.Phone, "description": in.Description, "is_active": in.IsActive}
+	return s.Tenant.UpdateBranch(a.SchoolID, id, fields)
+}
+func (s *SchoolService) DeleteBranch(a Actor, id uint) error {
+	if !a.IsAdmin {
+		return ErrForbidden
+	}
+	// Prevent deleting a branch that still has classes.
+	cnt, err := s.Tenant.CountClassesByBranch(a.SchoolID)
+	if err != nil {
+		return err
+	}
+	if cnt[id] > 0 {
+		return FieldErrors{"id": "branch has assigned classes; reassign or delete them first"}
+	}
+	return s.Tenant.DeleteBranch(a.SchoolID, id)
+}
+func (s *SchoolService) ToggleBranch(a Actor, id uint) (*models.Branch, error) {
+	if !a.IsAdmin {
+		return nil, ErrForbidden
+	}
+	b, err := s.Tenant.GetBranch(a.SchoolID, id)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+	if err := s.Tenant.UpdateBranch(a.SchoolID, id, map[string]interface{}{"is_active": !b.IsActive}); err != nil {
+		return nil, err
+	}
+	b.IsActive = !b.IsActive
+	return b, nil
 }
 func (s *SchoolService) Reports(a Actor) (map[string]interface{}, error) {
 	return s.Dashboard(a)

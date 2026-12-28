@@ -376,13 +376,21 @@ func (h *Handler) SchoolUsers(c *gin.Context) {
 func (h *Handler) SchoolSettings(c *gin.Context) { h.SchoolProfile(c) }
 
 func (h *Handler) ListTeachers(c *gin.Context) {
-	teachers, err := h.Tenant.ListTeachers(middleware.CurrentSchoolID(c))
+	var branchID *uint
+	if b := c.Query("branch"); b != "" {
+		if n, err := strconv.Atoi(b); err == nil {
+			u := uint(n)
+			branchID = &u
+		}
+	}
+	teachers, err := h.School.ListTeachers(h.actor(c), branchID)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
 	utils.OK(c, http.StatusOK, gin.H{"teachers": teachers})
 }
+
 func (h *Handler) CreateTeacher(c *gin.Context) {
 	var in services.CreateTeacherInput
 	if err := c.ShouldBindJSON(&in); err != nil {
@@ -451,7 +459,14 @@ func (h *Handler) DeleteStudent(c *gin.Context) {
 }
 
 func (h *Handler) ListClasses(c *gin.Context) {
-	classes, err := h.School.ListClasses(h.actor(c))
+	var branchID *uint
+	if b := c.Query("branch"); b != "" {
+		if n, err := strconv.Atoi(b); err == nil {
+			u := uint(n)
+			branchID = &u
+		}
+	}
+	classes, err := h.School.ListClasses(h.actor(c), branchID)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
@@ -514,6 +529,7 @@ func (h *Handler) ListAttendance(c *gin.Context) {
 	}
 	utils.OK(c, http.StatusOK, gin.H{"attendance": rows})
 }
+
 func (h *Handler) CreateQuranRecord(c *gin.Context) {
 	var in models.QuranRecord
 	if err := c.ShouldBindJSON(&in); err != nil {
@@ -529,12 +545,79 @@ func (h *Handler) CreateQuranRecord(c *gin.Context) {
 	utils.OK(c, http.StatusCreated, gin.H{"saved": true})
 }
 func (h *Handler) ListQuranRecords(c *gin.Context) {
-	rows, err := h.School.ListQuranRecords(h.actor(c))
+	var branchID *uint
+	if b := c.Query("branch"); b != "" {
+		if n, err := strconv.Atoi(b); err == nil {
+			u := uint(n)
+			branchID = &u
+		}
+	}
+	rows, err := h.School.ListQuranRecords(h.actor(c), branchID)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
 	utils.OK(c, http.StatusOK, gin.H{"quranRecords": rows})
+}
+
+// ---- branches ---------------------------------------------------------------
+func (h *Handler) ListBranches(c *gin.Context) {
+	branches, err := h.School.ListBranches(h.actor(c))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"branches": branches})
+}
+func (h *Handler) GetBranch(c *gin.Context) {
+	b, err := h.School.GetBranch(h.actor(c), paramID(c, "id"))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"branch": b})
+}
+func (h *Handler) CreateBranch(c *gin.Context) {
+	var in models.Branch
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	in.SchoolID = 0
+	in.ID = 0
+	b, err := h.School.CreateBranch(h.actor(c), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusCreated, gin.H{"branch": b})
+}
+func (h *Handler) UpdateBranch(c *gin.Context) {
+	var in models.Branch
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON")
+		return
+	}
+	if err := h.School.UpdateBranch(h.actor(c), paramID(c, "id"), in); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"updated": true})
+}
+func (h *Handler) DeleteBranch(c *gin.Context) {
+	if err := h.School.DeleteBranch(h.actor(c), paramID(c, "id")); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"deleted": true})
+}
+func (h *Handler) ToggleBranch(c *gin.Context) {
+	b, err := h.School.ToggleBranch(h.actor(c), paramID(c, "id"))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"branch": b})
 }
 func (h *Handler) SchoolReports(c *gin.Context) {
 	d, err := h.School.Reports(h.actor(c))

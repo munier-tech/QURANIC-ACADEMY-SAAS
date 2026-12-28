@@ -23,48 +23,49 @@ import {
 } from "../components/tasks/taskUi";
 import { useTeacherLanguage } from "../context/TeacherLanguageContext";
 
+/* Each stat card keeps its own eye-catching color */
 const CARDS = [
   {
     key: "dhamaaday",
     labelKey: "completed",
     Icon: CheckCircle2,
     to: "/tasks/completed",
-    tone: "from-emerald-500 to-teal-600",
+    tone: "from-emerald-500 to-teal-600 shadow-emerald-500/30",
   },
   {
     key: "socda",
     labelKey: "ongoing",
     Icon: CircleDot,
     to: "/tasks/ongoing",
-    tone: "from-amber-400 to-orange-500",
+    tone: "from-amber-400 to-orange-500 shadow-amber-500/30",
   },
   {
     key: "la-joojiyey",
     labelKey: "cancelled",
     Icon: Ban,
     to: "/tasks/cancelled",
-    tone: "from-stone-400 to-stone-600",
+    tone: "from-slate-400 to-slate-600 shadow-slate-500/30",
   },
   {
     key: "total",
     labelKey: "total",
     Icon: ListChecks,
     to: "/tasks/plans",
-    tone: "from-teal-500 to-emerald-600",
+    tone: "from-violet-500 to-purple-700 shadow-violet-500/30",
   },
   {
     key: "sugaya",
     labelKey: "pending",
     Icon: Clock,
     to: "/tasks/pending",
-    tone: "from-emerald-500 to-emerald-600",
+    tone: "from-sky-500 to-blue-700 shadow-sky-500/30",
   },
   {
     key: "daahay",
     labelKey: "overdue",
     Icon: AlertTriangle,
     to: "/tasks/overdue",
-    tone: "from-rose-500 to-red-600",
+    tone: "from-rose-500 to-pink-600 shadow-rose-500/30",
   },
 ];
 
@@ -143,50 +144,52 @@ export default function TasksDashboard() {
       actions={
         <Button
           variant="primary"
-          className="!bg-amber-300 !text-emerald-950 !shadow-amber-900/30"
+          className="!bg-[#6D4AA8] !text-white !shadow-[#6D4AA8]/30 hover:!bg-[#5A3C8E] !text-base !px-5 !py-3"
           onClick={() => navigate("/tasks/plans")}
         >
-          <Plus className="h-4 w-4" /> {t('plansAndTasks')}
+          <Plus className="h-5 w-5" /> {t('plansAndTasks')}
         </Button>
       }
     >
+      {/* Stat cards — each card keeps its own color, larger text */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {CARDS.map(({ key, labelKey, Icon, to, tone }) => (
           <button
             key={key}
             type="button"
             onClick={() => navigate(to)}
-            className="group relative overflow-hidden rounded-2xl bg-white p-4 text-left shadow-sm ring-1 ring-stone-200 transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+            className="group relative overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white p-5 text-left transition hover:-translate-y-0.5 hover:border-[#6D4AA8]/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]"
           >
             <span
-              className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${tone}`}
+              className={`mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-lg ${tone}`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-6 w-6" />
             </span>
-            <p className="text-xs font-medium text-stone-500">{t(labelKey)}</p>
-            <p className="text-2xl font-bold text-stone-900">{value(key)}</p>
-            <TrendingUp className="absolute right-3 top-3 h-4 w-4 text-stone-200 transition group-hover:text-emerald-400" />
+            <p className="text-sm font-medium text-[#6E6782]">{t(labelKey)}</p>
+            <p className="mt-1 text-3xl font-bold text-[#1F1B2E]">{value(key)}</p>
+            <TrendingUp className="absolute right-4 top-4 h-5 w-5 text-[#E9E4F2] transition group-hover:text-[#6D4AA8]" />
           </button>
         ))}
       </div>
 
-      <div className="mt-5 rounded-2xl border border-stone-200 bg-white p-3 shadow-sm">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      {/* Search + filter bar */}
+      <div className="mt-6 rounded-2xl border border-[#E9E4F2] bg-white p-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6D4AA8]" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('searchTasks')}
-              className={`${FIELD_CLS} pl-9`}
+              className={`${FIELD_CLS} min-h-[52px] pl-12 text-base`}
               aria-label={t('searchTasks')}
             />
           </div>
           <select
             value={planFilter}
             onChange={(e) => setPlanFilter(e.target.value)}
-            className={`${FIELD_CLS} sm:w-60`}
+            className={`${FIELD_CLS} min-h-[52px] text-base sm:w-64`}
             aria-label={t('selectPlan')}
           >
             <option value="">{t('allPlans')}</option>
@@ -198,6 +201,7 @@ export default function TasksDashboard() {
           </select>
           <Button
             variant="subtle"
+            className="min-h-[52px] text-base"
             onClick={() => {
               fetchTasks({});
               fetchStats();
@@ -209,8 +213,9 @@ export default function TasksDashboard() {
         </div>
       </div>
 
-      <div className="mt-4">
-        <h2 className="mb-2 text-sm font-bold uppercase tracking-wide text-stone-500">
+      {/* Task table */}
+      <div className="mt-6">
+        <h2 className="mb-3 text-base font-bold uppercase tracking-wide text-[#6E6782] sm:text-lg">
           {t('tasksAndPlans')}
         </h2>
         <TaskTable

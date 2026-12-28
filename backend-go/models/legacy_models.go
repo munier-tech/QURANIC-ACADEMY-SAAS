@@ -47,6 +47,7 @@ type Subject struct {
 type Exam struct {
 	ID            uint      `gorm:"primaryKey" json:"id"`
 	SchoolID      uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID      *uint     `gorm:"index" json:"branchId"`
 	StudentID     uint      `gorm:"not null;index" json:"studentId"`
 	ClassID       *uint     `gorm:"index" json:"classId"`
 	TeacherID     *uint     `gorm:"index" json:"teacherId"`
@@ -66,6 +67,7 @@ type Exam struct {
 type DisciplineRecord struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
 	StudentID uint      `gorm:"not null;index" json:"studentId"`
 	Date      time.Time `gorm:"index" json:"date"`
 	Issue     string    `gorm:"size:500" json:"issue"`
@@ -113,6 +115,7 @@ type TeacherAttendance struct {
 type FeeRecord struct {
 	ID           uint       `gorm:"primaryKey" json:"id"`
 	SchoolID     uint       `gorm:"not null;uniqueIndex:idx_fee_student_month,priority:1;index" json:"schoolId"`
+	BranchID     *uint      `gorm:"index" json:"branchId"`
 	StudentID    uint       `gorm:"not null;uniqueIndex:idx_fee_student_month,priority:2;index" json:"studentId"`
 	ClassID      *uint      `gorm:"index" json:"classId"`
 	Month        int        `gorm:"not null;uniqueIndex:idx_fee_student_month,priority:3" json:"month"`
@@ -237,6 +240,7 @@ type Halaqa struct {
 type DailyQuranRecord struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
 	StudentID uint      `gorm:"not null;index" json:"studentId"`
 	ClassID   *uint     `gorm:"index" json:"classId"`
 	HalaqaID  *uint     `gorm:"index" json:"halaqaId"`
@@ -261,6 +265,7 @@ type DailyQuranRecord struct {
 type LessonRecord struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
 	Type      string    `gorm:"size:16;not null;index" json:"type"` // quran | subcis
 	Date      time.Time `gorm:"index" json:"date"`
 	StudentID *uint     `gorm:"index" json:"studentId"`

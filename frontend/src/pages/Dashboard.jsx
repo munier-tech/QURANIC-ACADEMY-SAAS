@@ -16,9 +16,6 @@ import { toast } from 'react-toastify';
 import { useNavigate } from 'react-router-dom';
 import { useTeacherLanguage } from '../context/TeacherLanguageContext';
 
-/* NOTE: Fredoka is applied by DashboardLayout (font-fredoka on its root),
-   so everything rendered here â€” including the modals â€” inherits it. */
-
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.15 } },
@@ -28,16 +25,18 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 };
 
-/* Colour system (Quran theme: emerald and gold). One entry per tone, reused by every component. */
+/* Colour system — each box gets its own tone */
 const TONES = {
-  emerald: { grad: 'from-emerald-500 to-teal-600', glow: 'shadow-emerald-500/40', soft: 'bg-emerald-50 text-emerald-700' },
-  gold: { grad: 'from-amber-400 to-amber-600', glow: 'shadow-amber-500/40', soft: 'bg-amber-50 text-amber-800' },
-  teal: { grad: 'from-teal-500 to-cyan-700', glow: 'shadow-teal-500/40', soft: 'bg-teal-50 text-teal-700' },
-  sky: { grad: 'from-sky-500 to-blue-700', glow: 'shadow-sky-500/40', soft: 'bg-sky-50 text-sky-700' },
-  rose: { grad: 'from-rose-500 to-pink-600', glow: 'shadow-rose-500/40', soft: 'bg-rose-50 text-rose-700' },
+  emerald: { grad: 'from-emerald-500 to-teal-600', glow: 'shadow-emerald-500/40', soft: 'bg-emerald-50 text-emerald-700', ring: 'ring-emerald-200' },
+  gold:    { grad: 'from-amber-400 to-amber-600',  glow: 'shadow-amber-500/40',  soft: 'bg-amber-50 text-amber-800',       ring: 'ring-amber-200' },
+  teal:    { grad: 'from-teal-500 to-cyan-700',    glow: 'shadow-teal-500/40',   soft: 'bg-teal-50 text-teal-700',         ring: 'ring-teal-200' },
+  sky:     { grad: 'from-sky-500 to-blue-700',     glow: 'shadow-sky-500/40',    soft: 'bg-sky-50 text-sky-700',           ring: 'ring-sky-200' },
+  rose:    { grad: 'from-rose-500 to-pink-600',    glow: 'shadow-rose-500/40',   soft: 'bg-rose-50 text-rose-700',         ring: 'ring-rose-200' },
+  violet:  { grad: 'from-violet-500 to-purple-700', glow: 'shadow-violet-500/40', soft: 'bg-violet-50 text-violet-700',     ring: 'ring-violet-200' },
+  indigo:  { grad: 'from-indigo-500 to-violet-700', glow: 'shadow-indigo-500/40', soft: 'bg-indigo-50 text-indigo-700',     ring: 'ring-indigo-200' },
+  fuchsia: { grad: 'from-fuchsia-500 to-pink-700', glow: 'shadow-fuchsia-500/40', soft: 'bg-fuchsia-50 text-fuchsia-700',  ring: 'ring-fuchsia-200' },
 };
 
-// Eight-point star pattern, same as the reports pages.
 const STAR_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fcd34d' stroke-opacity='0.28' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
 
 /* ------------------------------------------------------------------ */
@@ -120,40 +119,40 @@ const buildRecentActivities = ({ students, teachers, classes }) => {
 /* Cards                                                               */
 /* ------------------------------------------------------------------ */
 const QuickActionCard = ({ title, description, icon: Icon, color, onClick }) => {
-  const t = TONES[color];
+  const t = TONES[color] || TONES.emerald;
   return (
     <motion.button
       variants={itemVariants}
       whileHover={{ y: -4 }}
       whileTap={{ scale: 0.97 }}
       onClick={onClick}
-      className="group relative w-full overflow-hidden rounded-2xl bg-stone-50 p-4 text-left ring-1 ring-stone-200 transition hover:bg-white hover:shadow-xl hover:shadow-emerald-900/10 hover:ring-amber-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+      className="group relative w-full overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white p-4 text-left transition hover:border-[#6D4AA8]/40 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/20"
     >
       <div className="flex items-center gap-4">
         <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg transition-transform duration-300 group-hover:rotate-6 group-hover:scale-110 ${t.grad} ${t.glow}`}>
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-stone-900">{title}</h3>
-          <p className="text-sm text-stone-500">{description}</p>
+          <h3 className="font-bold text-[#1F1B2E]">{title}</h3>
+          <p className="text-sm text-[#6E6782]">{description}</p>
         </div>
-        <ArrowUpRight className="h-5 w-5 shrink-0 text-stone-300 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-amber-600" />
+        <ArrowUpRight className="h-5 w-5 shrink-0 text-[#B8B1C7] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#6D4AA8]" />
       </div>
     </motion.button>
   );
 };
 
 const RecentActivityItem = ({ icon: Icon, title, description, time, color, isLast }) => {
-  const t = TONES[color];
+  const t = TONES[color] || TONES.emerald;
   return (
     <motion.div variants={itemVariants} className="relative flex gap-4 pb-5">
-      {!isLast && <span className="absolute left-5 top-11 h-[calc(100%-2.25rem)] w-px border-l-2 border-dashed border-stone-200" />}
+      {!isLast && <span className="absolute left-5 top-11 h-[calc(100%-2.25rem)] w-px border-l-2 border-dashed border-[#E9E4F2]" />}
       <span className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-md ${t.grad} ${t.glow}`}>
         <Icon className="h-4 w-4" />
       </span>
-      <div className="min-w-0 flex-1 rounded-2xl bg-stone-50 px-4 py-3 ring-1 ring-stone-200 transition hover:bg-white hover:shadow-md">
-        <p className="text-sm font-bold text-stone-900">{title}</p>
-        <p className="break-words text-xs text-stone-500">{description}</p>
+      <div className="min-w-0 flex-1 rounded-2xl border border-[#E9E4F2] bg-white px-4 py-3 transition hover:border-[#6D4AA8]/30 hover:shadow-sm">
+        <p className="text-sm font-bold text-[#1F1B2E]">{title}</p>
+        <p className="break-words text-xs text-[#6E6782]">{description}</p>
         <p className={`mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${t.soft}`}>
           <Clock className="h-3 w-3" />
           {time}
@@ -164,72 +163,73 @@ const RecentActivityItem = ({ icon: Icon, title, description, time, color, isLas
 };
 
 /* ------------------------------------------------------------------ */
-/* Modal building blocks (shared by the three forms)                   */
+/* Modal building blocks                                               */
 /* ------------------------------------------------------------------ */
 
-// Inputs are deliberately easy to see: filled background, 2px border, dark text.
 const inputCls =
-  'w-full rounded-xl border-2 border-stone-300 bg-stone-50 px-4 py-3 text-base font-medium text-stone-900 outline-none transition ' +
-  'placeholder:font-normal placeholder:text-stone-500 hover:border-stone-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-100';
+  'w-full rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition ' +
+  'placeholder:font-normal placeholder:text-[#B8B1C7] focus:border-[#6D4AA8] focus:bg-white focus:ring-4 focus:ring-[#6D4AA8]/15';
 
 const Field = ({ label, children }) => (
   <div>
-    <label className="mb-1.5 block text-sm font-semibold text-stone-700">{label}</label>
+    <label className="mb-1.5 block text-sm font-semibold text-[#1F1B2E]">{label}</label>
     {children}
   </div>
 );
 
-const ModalShell = ({ title, subtitle, icon: Icon, tone = 'emerald', onClose, children }) => (
-  <motion.div
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    exit={{ opacity: 0 }}
-    className="fixed inset-0 z-50 flex items-end justify-center bg-emerald-950/60 p-0 backdrop-blur-md sm:items-center sm:p-4"
-  >
+const ModalShell = ({ title, subtitle, icon: Icon, tone = 'emerald', onClose, children }) => {
+  const t = TONES[tone] || TONES.emerald;
+  return (
     <motion.div
-      initial={{ scale: 0.95, y: 20 }}
-      animate={{ scale: 1, y: 0 }}
-      exit={{ scale: 0.95, y: 20 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-      className="max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white shadow-2xl ring-1 ring-white/20 sm:rounded-3xl"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#1F1B2E]/50 p-0 backdrop-blur-md sm:items-center sm:p-4"
     >
-      <div className={`sticky top-0 z-10 flex items-center justify-between gap-3 overflow-hidden bg-gradient-to-br px-6 py-5 ${TONES[tone].grad}`}>
-        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: STAR_PATTERN }} />
-        <div className="relative flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 text-white ring-1 ring-white/30">
-            <Icon className="h-5 w-5" />
-          </span>
-          <div>
-            <h3 className="text-lg font-bold text-white">{title}</h3>
-            <p className="text-xs text-white/85">{subtitle}</p>
+      <motion.div
+        initial={{ scale: 0.95, y: 20 }}
+        animate={{ scale: 1, y: 0 }}
+        exit={{ scale: 0.95, y: 20 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+        className="max-h-[94vh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+      >
+        <div className={`sticky top-0 z-10 flex items-center justify-between gap-3 overflow-hidden bg-gradient-to-br px-6 py-5 ${t.grad}`}>
+          <div className="relative flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/20 text-white ring-1 ring-white/30">
+              <Icon className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="text-lg font-bold text-white">{title}</h3>
+              <p className="text-xs text-white/85">{subtitle}</p>
+            </div>
           </div>
+          <button
+            onClick={onClose}
+            aria-label="Close"
+            className="relative rounded-xl bg-white/15 p-2 text-white transition hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-        <button
-          onClick={onClose}
-          aria-label="Close"
-          className="relative rounded-xl bg-white/15 p-2 text-white transition hover:bg-white/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
-      {children}
+        {children}
+      </motion.div>
     </motion.div>
-  </motion.div>
-);
+  );
+};
 
 const FormActions = ({ onClose, isLoading, label, loadingLabel }) => (
   <div className="flex justify-end gap-3 pt-3">
     <button
       type="button"
       onClick={onClose}
-      className="min-h-12 rounded-xl border-2 border-stone-300 px-5 text-sm font-bold text-stone-700 transition hover:bg-stone-100"
+      className="min-h-12 rounded-xl border border-[#E9E4F2] bg-white px-5 text-sm font-bold text-[#1F1B2E] transition hover:bg-[#F3EFFA]"
     >
       Jooji
     </button>
     <button
       type="submit"
       disabled={isLoading}
-      className="min-h-12 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-6 text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-12 rounded-xl bg-[#6D4AA8] px-6 text-sm font-bold text-white shadow-md transition hover:bg-[#5A3C8E] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {isLoading ? loadingLabel : label}
     </button>
@@ -238,21 +238,21 @@ const FormActions = ({ onClose, isLoading, label, loadingLabel }) => (
 
 const ImagePicker = ({ id, label, previewImage, onChange }) => (
   <Field label={label}>
-    <div className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-amber-300 bg-amber-50/60 p-3">
+    <div className="flex items-center gap-4 rounded-2xl border-2 border-dashed border-[#E9E4F2] bg-[#F7F5FA] p-3">
       <div className="relative shrink-0">
         {previewImage ? (
           <img src={previewImage} alt="Preview" className="h-16 w-16 rounded-full object-cover ring-4 ring-white" />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-100 text-amber-500">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#EDE7F8] text-[#6D4AA8]">
             <UserPlus className="h-6 w-6" />
           </div>
         )}
-        <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white ring-2 ring-white">
+        <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full bg-[#6D4AA8] text-white ring-2 ring-white">
           <Camera className="h-3.5 w-3.5" />
         </span>
         <input type="file" id={id} accept="image/*" onChange={onChange} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" />
       </div>
-      <label htmlFor={id} className="cursor-pointer text-sm font-bold text-emerald-800 hover:text-emerald-950">
+      <label htmlFor={id} className="cursor-pointer text-sm font-bold text-[#6D4AA8] hover:text-[#5A3C8E]">
         {previewImage ? 'Beddel sawirka' : 'U soo rogo sawirka'}
       </label>
     </div>
@@ -335,7 +335,7 @@ const AddTeacherModal = ({ isOpen, onClose, onCreate }) => {
             id="certificate"
             accept=".pdf,.doc,.docx"
             onChange={(e) => setFormData((prev) => ({ ...prev, certificate: e.target.files[0] }))}
-            className="block w-full rounded-xl border-2 border-stone-300 bg-stone-50 p-2 text-sm text-stone-600 file:mr-4 file:rounded-lg file:border-0 file:bg-emerald-100 file:px-4 file:py-2 file:text-sm file:font-bold file:text-emerald-800 hover:file:bg-emerald-200"
+            className="block w-full rounded-xl border border-[#E9E4F2] bg-white p-2 text-sm text-[#6E6782] file:mr-4 file:rounded-lg file:border-0 file:bg-[#EDE7F8] file:px-4 file:py-2 file:text-sm file:font-bold file:text-[#6D4AA8] hover:file:bg-[#E1D8F2]"
           />
         </Field>
         <FormActions onClose={onClose} isLoading={isLoading} label="Ku dar Macallinka" loadingLabel="Ku daraya..." />
@@ -460,7 +460,6 @@ const AddClassModal = ({ isOpen, onClose, onCreate, teachers }) => {
         name: formData.name,
         level: formData.level,
         teacher: formData.teacher || undefined,
-        // null = still unassigned; a specific shift filters the dashboard by it.
         shift: formData.shift || null,
       });
       if (result.success) {
@@ -505,14 +504,14 @@ const AddClassModal = ({ isOpen, onClose, onCreate, teachers }) => {
             ))}
           </select>
         </Field>
-        <label htmlFor="isActive" className="flex cursor-pointer items-center gap-3 rounded-xl bg-stone-50 px-4 py-3 text-sm font-semibold text-stone-700 ring-1 ring-stone-200">
+        <label htmlFor="isActive" className="flex cursor-pointer items-center gap-3 rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-sm font-semibold text-[#1F1B2E]">
           <input
             type="checkbox"
             id="isActive"
             name="isActive"
             checked={formData.isActive}
             onChange={handleChange}
-            className="h-5 w-5 rounded accent-emerald-700"
+            className="h-5 w-5 rounded accent-[#6D4AA8]"
           />
           Fasalku waa firfircoon
         </label>
@@ -521,10 +520,6 @@ const AddClassModal = ({ isOpen, onClose, onCreate, teachers }) => {
     </ModalShell>
   );
 };
-
-/* ------------------------------------------------------------------ */
-/* Main Dashboard                                                      */
-/* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
 /* Admin dashboard building blocks                                     */
@@ -552,11 +547,9 @@ const ATTENDANCE_BADGE = {
   present: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
 };
 
-
-/* A clickable summary card. Every card navigates to its own filtered view.
-   `scroll-mt-24` keeps the target section clear of the sticky header after the jump. */
+/* Summary card — keeps the multi-color look */
 const SummaryCard = ({ title, value, caption, icon: Icon, color, onClick, loading, badge }) => {
-  const t = TONES[color];
+  const t = TONES[color] || TONES.emerald;
   return (
     <motion.button
       type="button"
@@ -565,19 +558,19 @@ const SummaryCard = ({ title, value, caption, icon: Icon, color, onClick, loadin
       whileTap={{ scale: 0.985 }}
       transition={{ type: 'spring', stiffness: 300, damping: 22 }}
       onClick={onClick}
-      className="group relative overflow-hidden rounded-3xl bg-white p-5 text-left shadow-sm ring-1 ring-emerald-900/10 transition hover:shadow-xl hover:ring-amber-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+      className="group relative overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white p-5 text-left transition hover:border-[#6D4AA8]/40 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/20"
     >
-      <Icon className="pointer-events-none absolute -bottom-4 -right-3 h-24 w-24 text-stone-100 transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110" />
+      <Icon className="pointer-events-none absolute -bottom-4 -right-3 h-24 w-24 text-[#F3EFFA] transition-transform duration-500 group-hover:rotate-6 group-hover:scale-110" />
       <div className={`pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-gradient-to-br ${t.grad} opacity-10 blur-2xl`} />
       <div className="relative flex items-start justify-between gap-2">
         <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg ${t.grad} ${t.glow}`}>
           <Icon className="h-6 w-6" />
         </span>
-        <ArrowUpRight className="h-4 w-4 text-stone-300 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-emerald-600" />
+        <ArrowUpRight className="h-4 w-4 text-[#B8B1C7] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#6D4AA8]" />
       </div>
-      <p className="relative mt-4 text-sm font-semibold text-stone-600">{title}</p>
-      <div className="relative mt-1 text-4xl font-extrabold tracking-tight text-stone-900">
-        {loading ? <div className="h-10 w-20 animate-pulse rounded-xl bg-stone-200" /> : value}
+      <p className="relative mt-4 text-sm font-semibold text-[#6E6782]">{title}</p>
+      <div className="relative mt-1 text-4xl font-extrabold tracking-tight text-[#1F1B2E]">
+        {loading ? <div className="h-10 w-20 animate-pulse rounded-xl bg-[#EDE7F8]" /> : value}
       </div>
       {badge}
       {caption && !badge && (
@@ -589,16 +582,16 @@ const SummaryCard = ({ title, value, caption, icon: Icon, color, onClick, loadin
   );
 };
 
-const SectionHeader = ({ title, description, action, icon: Icon, accent = 'from-emerald-500 to-amber-400' }) => (
+const SectionHeader = ({ title, description, action, icon: Icon, accent = 'from-[#6D4AA8] to-[#B68FE0]' }) => (
   <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
     <div className="flex items-start gap-3">
       <span className={`mt-1 h-8 w-1.5 rounded-full bg-gradient-to-b ${accent}`} />
       <div>
-        <h2 className="flex items-center gap-2 text-xl font-extrabold text-stone-900">
-          {Icon && <Icon className="h-5 w-5 text-emerald-700" />}
+        <h2 className="flex items-center gap-2 text-xl font-extrabold text-[#1F1B2E]">
+          {Icon && <Icon className="h-5 w-5 text-[#6D4AA8]" />}
           {title}
         </h2>
-        {description && <p className="mt-0.5 text-xs text-stone-500">{description}</p>}
+        {description && <p className="mt-0.5 text-xs text-[#6E6782]">{description}</p>}
       </div>
     </div>
     {action}
@@ -608,16 +601,16 @@ const SectionHeader = ({ title, description, action, icon: Icon, accent = 'from-
 const SkeletonBlock = ({ rows = 4 }) => (
   <div className="space-y-2">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-12 animate-pulse rounded-xl bg-stone-100" />
+      <div key={i} className="h-12 animate-pulse rounded-xl bg-[#F3EFFA]" />
     ))}
   </div>
 );
 
 const EmptyState = ({ icon: Icon = ClipboardList, title, hint }) => (
-  <div className="flex flex-col items-center gap-2 rounded-2xl bg-stone-50 px-5 py-10 text-center ring-1 ring-stone-200">
-    <Icon className="h-8 w-8 text-stone-300" />
-    <p className="text-sm font-bold text-stone-700">{title}</p>
-    {hint && <p className="text-xs text-stone-500">{hint}</p>}
+  <div className="flex flex-col items-center gap-2 rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] px-5 py-10 text-center">
+    <Icon className="h-8 w-8 text-[#B8B1C7]" />
+    <p className="text-sm font-bold text-[#1F1B2E]">{title}</p>
+    {hint && <p className="text-xs text-[#6E6782]">{hint}</p>}
   </div>
 );
 
@@ -629,7 +622,6 @@ const MODULE_LABELS = { attendance: 'Xaadiriska', quran: 'Cashar maalinle', subc
 const ClassWorkModal = ({ open, onClose, work }) => {
   const [onlyMissing, setOnlyMissing] = useState(false);
 
-  // Escape closes the modal (the shared ModalShell has no keyboard handling).
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
@@ -659,8 +651,8 @@ const ClassWorkModal = ({ open, onClose, work }) => {
               {work?.summary?.incomplete ?? 0} aan dhamaystirnayn
             </span>
           </div>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-stone-600">
-            <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} className="h-4 w-4 rounded accent-emerald-700" />
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#6E6782]">
+            <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} className="h-4 w-4 rounded accent-[#6D4AA8]" />
             Kaliya kuwa dhiman
           </label>
         </div>
@@ -672,11 +664,11 @@ const ClassWorkModal = ({ open, onClose, work }) => {
             {rows.map((cls) => (
               <li key={cls.classId} className={`rounded-2xl border p-3 ${cls.isComplete ? 'border-emerald-200 bg-emerald-50/50' : 'border-rose-200 bg-rose-50/40'}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-bold text-stone-900">
-                    {cls.name} <span className="font-medium text-stone-500">· {cls.level}</span>
+                  <p className="font-bold text-[#1F1B2E]">
+                    {cls.name} <span className="font-medium text-[#6E6782]">· {cls.level}</span>
                   </p>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-stone-600 ring-1 ring-stone-200">{cls.shiftLabel}</span>
+                    <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#6E6782] ring-1 ring-[#E9E4F2]">{cls.shiftLabel}</span>
                     {cls.isComplete
                       ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white"><CheckCircle2 className="h-3 w-3" /> Dhamaystiran</span>
                       : <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2 py-0.5 text-[11px] font-bold text-white"><AlertTriangle className="h-3 w-3" /> Dhiman</span>}
@@ -774,7 +766,6 @@ function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load the authenticated user's actual school name for the poster banner.
   useEffect(() => {
     let mounted = true;
     const loadSchoolName = async () => {
@@ -817,57 +808,53 @@ function Dashboard() {
     : 0;
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-full w-full space-y-6 bg-[#fbf8f1] px-3 pb-12 pt-3 sm:px-5 sm:pt-4 lg:px-8">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="min-h-full w-full space-y-6 bg-[#F7F5FA] px-3 pb-12 pt-3 sm:px-5 sm:pt-4 lg:px-8">
       <AddTeacherModal isOpen={isAddTeacherModalOpen} onClose={() => setIsAddTeacherModalOpen(false)} onCreate={handleCreateTeacher} />
       <AddStudentModal isOpen={isAddStudentModalOpen} onClose={() => setIsAddStudentModalOpen(false)} onCreate={handleCreateStudent} classes={shift === 'all' ? classes : classes.filter((c) => (c.shift || '') === shift)} />
       <AddClassModal isOpen={isAddClassModalOpen} onClose={() => setIsAddClassModalOpen(false)} onCreate={handleCreateClass} teachers={teachers} />
       <ClassWorkModal open={isClassWorkOpen} onClose={() => setIsClassWorkOpen(false)} work={{ ...classWork, date: friendlyDate(date, language, t('today')) }} />
 
       {/* Header: school name + date & shift filters */}
-      <header className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-emerald-800 to-teal-700 px-4 py-5 text-white shadow-lg shadow-emerald-900/15 sm:px-6">
-        <div className="absolute inset-0 -z-10 opacity-70" style={{ backgroundImage: STAR_PATTERN }} aria-hidden="true" />
-        <div className="pointer-events-none absolute -left-16 -top-16 h-44 w-44 rounded-full bg-amber-300/20 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-20 right-0 h-48 w-48 rounded-full bg-teal-300/20 blur-3xl" aria-hidden="true" />
-
+      <header className="relative isolate overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white px-4 py-5 sm:px-6">
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-200 ring-1 ring-amber-200/40">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-300" />
+            <p className="inline-flex items-center gap-2 rounded-full bg-[#F3EFFA] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#6D4AA8]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6D4AA8]" />
               {t('dashboardManagement')} · {user?.username || ''}
             </p>
-            <h1 className="mt-2 text-2xl font-extrabold leading-tight sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-extrabold leading-tight text-[#1F1B2E] sm:text-3xl">
               {schoolLoading ? (
-                <span className="inline-block animate-pulse text-emerald-200/60">{t('loading')}</span>
+                <span className="inline-block animate-pulse text-[#B8B1C7]">{t('loading')}</span>
               ) : (
                 schoolName || t('dashboardSchoolName')
               )}
             </h1>
-            <p className="mt-1 max-w-xl text-sm text-emerald-50">
+            <p className="mt-1 max-w-xl text-sm text-[#6E6782]">
               {friendlyDate(date, language, t('today'))} · {shift === 'all' ? t('dashboardAllShifts') : t('dashboardShift', { shift: localShiftLabel(shift) })}
             </p>
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-end gap-2">
-                <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wide text-amber-200">
-                  {t('date')}
+              <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wide text-[#6E6782]">
+                {t('date')}
                 <span className="relative">
-                  <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-800" />
+                  <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6D4AA8]" />
                   <input
                     type="date"
                     value={date}
                     max={dateKey(new Date())}
                     onChange={(e) => setDate(e.target.value)}
-                    className="min-h-11 rounded-xl border-0 bg-white pl-9 pr-3 text-sm font-bold text-emerald-950 outline-none ring-2 ring-transparent focus:ring-4 focus:ring-amber-300"
+                    className="min-h-11 rounded-xl border border-[#E9E4F2] bg-white pl-9 pr-3 text-sm font-bold text-[#1F1B2E] outline-none focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15"
                   />
                 </span>
               </label>
-                <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wide text-amber-200">
-                  {t('shift')}
+              <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wide text-[#6E6782]">
+                {t('shift')}
                 <select
                   value={shift}
                   onChange={(e) => setShift(e.target.value)}
-                  className="min-h-11 rounded-xl border-0 bg-white px-3 text-sm font-bold text-emerald-950 outline-none ring-2 ring-transparent focus:ring-4 focus:ring-amber-300"
+                  className="min-h-11 rounded-xl border border-[#E9E4F2] bg-white px-3 text-sm font-bold text-[#1F1B2E] outline-none focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15"
                 >
                   {SHIFT_OPTIONS.map((s) => (
                     <option key={s.value} value={s.value}>{localShiftLabel(s.value)}</option>
@@ -879,7 +866,7 @@ function Dashboard() {
                 whileTap={{ scale: 0.96 }}
                 onClick={fetchAllData}
                 disabled={isRefreshing || dashLoading}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-300 px-4 text-emerald-950 shadow-lg shadow-emerald-950/30 transition hover:bg-amber-200 disabled:opacity-70"
+                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-4 text-white shadow-md transition hover:bg-[#5A3C8E] disabled:opacity-70"
               >
                 <RefreshCw className={`h-4 w-4 ${isRefreshing || dashLoading ? 'animate-spin' : ''}`} />
                 <span className="text-sm font-bold">{t('saveChanges')}</span>
@@ -946,7 +933,7 @@ function Dashboard() {
           title={t('dashboardClassWork')}
           value={`${workProgress}%`}
           icon={Percent}
-          color="emerald"
+          color="violet"
           loading={dashLoading && !overview}
           onClick={() => setIsClassWorkOpen(true)}
           badge={(
@@ -959,7 +946,7 @@ function Dashboard() {
       </motion.div>
 
       {/* Absent & late students for the whole selected calendar day */}
-      <section id="absent-late" className="scroll-mt-24 rounded-3xl bg-white p-5 shadow-sm ring-1 ring-emerald-900/10">
+      <section id="absent-late" className="scroll-mt-24 rounded-2xl border border-[#E9E4F2] bg-white p-5">
         <SectionHeader
           title={t('dashboardAbsentTitle')}
           description={`${t('dashboardAllDayAttendance')} · ${friendlyDate(date, language, t('today'))} · ${localShiftLabel(shift)}`}
@@ -977,7 +964,7 @@ function Dashboard() {
                   type="button"
                   onClick={() => setAttendanceStatus(tab.key)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-bold ring-1 transition ${
-                    attendanceStatus === tab.key ? 'bg-emerald-950 text-white ring-emerald-950' : `bg-white ${tab.cls || 'text-stone-600 ring-stone-200'} hover:bg-stone-50`
+                    attendanceStatus === tab.key ? 'bg-[#6D4AA8] text-white ring-[#6D4AA8]' : `bg-white ${tab.cls || 'text-[#6E6782] ring-[#E9E4F2]'} hover:bg-[#F3EFFA]`
                   }`}
                 >
                   {tab.label} · {tab.key === 'all' ? (attendance.summary?.absent ?? 0) + (attendance.summary?.late ?? 0) : tab.count}
@@ -1010,10 +997,10 @@ function Dashboard() {
             hint={attendance.summary?.recordedClasses ? t('dashboardNoAbsenceHint') : t('dashboardNoAttendanceHint')}
           />
         ) : (
-          <div className="overflow-hidden rounded-2xl ring-1 ring-stone-200">
+          <div className="overflow-hidden rounded-2xl border border-[#E9E4F2]">
             <div className="overflow-x-auto">
               <table className="min-w-full text-left text-sm">
-                <thead className="bg-stone-50 text-[11px] uppercase tracking-wide text-stone-500">
+                <thead className="bg-[#F3EFFA] text-[11px] uppercase tracking-wide text-[#6E6782]">
                   <tr>
                     <th className="px-3 py-2.5 font-bold">{t('no')}</th>
                     <th className="px-3 py-2.5 font-bold">{t('student')}</th>
@@ -1023,24 +1010,24 @@ function Dashboard() {
                     <th className="px-3 py-2.5 font-bold">{t('status')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-[#E9E4F2]">
                   {filteredAttendance.map((row, index) => (
-                    <tr key={row.id} className="transition hover:bg-stone-50">
-                      <td className="px-3 py-2.5 text-stone-500">{index + 1}</td>
-                      <td className="px-3 py-2.5 font-semibold text-stone-900">{row.name}</td>
-                      <td className="px-3 py-2.5 font-mono text-xs text-stone-600">{row.code || '—'}</td>
-                      <td className="px-3 py-2.5 text-stone-600">
+                    <tr key={row.id} className="transition hover:bg-[#F3EFFA]/60">
+                      <td className="px-3 py-2.5 text-[#6E6782]">{index + 1}</td>
+                      <td className="px-3 py-2.5 font-semibold text-[#1F1B2E]">{row.name}</td>
+                      <td className="px-3 py-2.5 font-mono text-xs text-[#6E6782]">{row.code || '—'}</td>
+                      <td className="px-3 py-2.5 text-[#6E6782]">
                         {row.className}{row.classLevel ? ` · ${row.classLevel}` : ''}
-                        <span className="ml-1 rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-stone-500">{localShiftLabel(row.shift) || row.shiftLabel}</span>
+                        <span className="ml-1 rounded bg-[#EDE7F8] px-1.5 py-0.5 text-[10px] font-semibold text-[#6D4AA8]">{localShiftLabel(row.shift) || row.shiftLabel}</span>
                       </td>
-                      <td className="px-3 py-2.5 text-stone-600">
-                        <p className="font-medium text-stone-800">{row.guardianName || '—'}</p>
-                        <p className="text-xs text-stone-500">
+                      <td className="px-3 py-2.5 text-[#6E6782]">
+                        <p className="font-medium text-[#1F1B2E]">{row.guardianName || '—'}</p>
+                        <p className="text-xs text-[#6E6782]">
                           {[row.guardianType, row.guardianPhone].filter(Boolean).join(' · ') || t('dashboardContactNotRecorded')}
                         </p>
                       </td>
                       <td className="px-3 py-2.5">
-                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${ATTENDANCE_BADGE[row.status] || 'bg-stone-100 text-stone-600 ring-stone-200'}`}>
+                        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${ATTENDANCE_BADGE[row.status] || 'bg-[#F3EFFA] text-[#6E6782] ring-[#E9E4F2]'}`}>
                           {({ present: t('attendanceReportPresent'), absent: t('attendanceReportAbsent'), late: t('attendanceReportLate'), excused: t('dashboardExcused') })[row.status] || row.status}
                         </span>
                       </td>
@@ -1053,15 +1040,15 @@ function Dashboard() {
         )}
       </section>
 
-      {/* Monthly fee alerts (current billing month) */}
-      <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-emerald-900/10">
+      {/* Monthly fee alerts */}
+      <section className="rounded-2xl border border-[#E9E4F2] bg-white p-5">
         <SectionHeader
           title={t('dashboardMonthlyFees')}
           description={monthlyFees ? t('dashboardAccountingMonth', { month: monthlyFees.periodLabel }) : t('dashboardCurrentAccountingMonth')}
           icon={Wallet}
           accent="from-amber-400 to-orange-500"
           action={(
-            <button type="button" onClick={() => navigate('/admin/reports/debt')} className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100">
+            <button type="button" onClick={() => navigate('/admin/reports/debt')} className="inline-flex items-center gap-1 rounded-xl bg-[#F3EFFA] px-3 py-1.5 text-xs font-bold text-[#6D4AA8] ring-1 ring-[#EDE7F8] hover:bg-[#EDE7F8]">
               {t('dashboardFullReport')} <ChevronRight className="h-3.5 w-3.5" />
             </button>
           )}
@@ -1074,9 +1061,9 @@ function Dashboard() {
             { label: t('dashboardPartialPayment'), value: feeSummary.partialPayments ?? 0 },
             { label: t('dashboardUnpaid'), value: feeSummary.fullyUnpaid ?? 0 },
           ].map((s) => (
-            <div key={s.label} className="rounded-2xl bg-stone-50 px-3 py-2 ring-1 ring-stone-200">
-              <p className="text-[11px] font-bold uppercase tracking-wide text-stone-500">{s.label}</p>
-              <p className="text-xl font-extrabold text-stone-900">{s.value}</p>
+            <div key={s.label} className="rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] px-3 py-2">
+              <p className="text-[11px] font-bold uppercase tracking-wide text-[#6E6782]">{s.label}</p>
+              <p className="text-xl font-extrabold text-[#1F1B2E]">{s.value}</p>
             </div>
           ))}
         </div>
@@ -1086,10 +1073,10 @@ function Dashboard() {
         ) : feeRows.length === 0 ? (
           <EmptyState icon={Wallet} title={t('dashboardNoDebts')} hint={t('dashboardFeesPaidHint')} />
         ) : (
-          <div className="overflow-hidden rounded-2xl ring-1 ring-stone-200">
+          <div className="overflow-hidden rounded-2xl border border-[#E9E4F2]">
             <div className="overflow-x-auto">
               <table className="min-w-full text-left text-sm">
-                <thead className="bg-stone-50 text-[11px] uppercase tracking-wide text-stone-500">
+                <thead className="bg-[#F3EFFA] text-[11px] uppercase tracking-wide text-[#6E6782]">
                   <tr>
                     <th className="px-3 py-2.5 font-bold">{t('code')}</th>
                     <th className="px-3 py-2.5 font-bold">{t('student')}</th>
@@ -1102,18 +1089,18 @@ function Dashboard() {
                     <th className="px-3 py-2.5 font-bold">{t('actions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-stone-100">
+                <tbody className="divide-y divide-[#E9E4F2]">
                   {feeRows.slice(0, 15).map((row) => (
-                    <tr key={`${row.source}-${row.id}`} className="transition hover:bg-stone-50">
-                      <td className="px-3 py-2.5 font-mono text-xs text-stone-600">{row.code || '—'}</td>
-                      <td className="px-3 py-2.5 font-semibold text-stone-900">{row.studentName}</td>
-                      <td className="px-3 py-2.5 text-stone-600">{row.className}{row.classLevel ? ` · ${row.classLevel}` : ''}</td>
-                      <td className="px-3 py-2.5 text-stone-600">{money(row.amount)}</td>
+                    <tr key={`${row.source}-${row.id}`} className="transition hover:bg-[#F3EFFA]/60">
+                      <td className="px-3 py-2.5 font-mono text-xs text-[#6E6782]">{row.code || '—'}</td>
+                      <td className="px-3 py-2.5 font-semibold text-[#1F1B2E]">{row.studentName}</td>
+                      <td className="px-3 py-2.5 text-[#6E6782]">{row.className}{row.classLevel ? ` · ${row.classLevel}` : ''}</td>
+                      <td className="px-3 py-2.5 text-[#6E6782]">{money(row.amount)}</td>
                       <td className="px-3 py-2.5 text-emerald-700">{money(row.paidAmount)}</td>
                       <td className="px-3 py-2.5 font-bold text-rose-700">{money(row.remaining)}</td>
-                      <td className="px-3 py-2.5 text-stone-600">
-                        <p className="font-medium text-stone-800">{row.guardianName || '—'}</p>
-                        <p className="text-xs text-stone-500">{[row.guardianType, row.guardianPhone].filter(Boolean).join(' · ')}</p>
+                      <td className="px-3 py-2.5 text-[#6E6782]">
+                        <p className="font-medium text-[#1F1B2E]">{row.guardianName || '—'}</p>
+                        <p className="text-xs text-[#6E6782]">{[row.guardianType, row.guardianPhone].filter(Boolean).join(' · ')}</p>
                       </td>
                       <td className="px-3 py-2.5">
                         <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${
@@ -1126,7 +1113,7 @@ function Dashboard() {
                         <button
                           type="button"
                           onClick={() => navigate(`/admin/reports/student-fees/${row.studentId}`)}
-                          className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100"
+                          className="rounded-lg bg-[#F3EFFA] px-2.5 py-1.5 text-xs font-bold text-[#6D4AA8] ring-1 ring-[#EDE7F8] hover:bg-[#EDE7F8]"
                         >
                           {t('feeMoney')}
                         </button>
@@ -1137,7 +1124,7 @@ function Dashboard() {
               </table>
             </div>
             {feeRows.length > 15 && (
-              <div className="border-t border-stone-100 bg-stone-50 px-3 py-2 text-center text-xs font-semibold text-stone-500">
+              <div className="border-t border-[#E9E4F2] bg-[#F7F5FA] px-3 py-2 text-center text-xs font-semibold text-[#6E6782]">
                 Waxaa la soo bandhigay 15 ka ugu deynta badan {feeRows.length} — warbixinta buuxda fiiri.
               </div>
             )}
@@ -1148,42 +1135,42 @@ function Dashboard() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {/* Quick actions */}
         <div className="lg:col-span-2">
-          <div className="h-full rounded-3xl bg-white p-6 shadow-sm ring-1 ring-emerald-900/10">
+          <div className="h-full rounded-2xl border border-[#E9E4F2] bg-white p-6">
             <div className="mb-6 flex items-center gap-3">
-              <span className="h-8 w-1.5 rounded-full bg-gradient-to-b from-emerald-500 to-amber-400" />
-              <h2 className="text-xl font-extrabold text-stone-900">{t('recentActivities')}</h2>
+              <span className="h-8 w-1.5 rounded-full bg-gradient-to-b from-[#6D4AA8] to-[#B68FE0]" />
+              <h2 className="text-xl font-extrabold text-[#1F1B2E]">{t('recentActivities')}</h2>
             </div>
             <motion.div variants={containerVariants} initial="hidden" animate="visible" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <QuickActionCard title={t('quickAddStudent')} description={t('quickAddStudentDesc')} icon={UserPlus} color="emerald" onClick={() => setIsAddStudentModalOpen(true)} />
               <QuickActionCard title={t('quickAddTeacher')} description={t('quickAddTeacherDesc')} icon={UserPlus} color="gold" onClick={() => setIsAddTeacherModalOpen(true)} />
               <QuickActionCard title={t('quickAddClass')} description={t('quickAddClassDesc')} icon={BookMarked} color="teal" onClick={() => setIsAddClassModalOpen(true)} />
               <QuickActionCard title={t('quickPlansTasks')} description={t('quickPlansTasksDesc')} icon={ClipboardList} color="sky" onClick={() => navigate('/tasks/plans')} />
-              <QuickActionCard title={t('quickHigaadManagement')} description={t('quickHigaadManagementDesc')} icon={BookOpen} color="emerald" onClick={() => navigate('/admin/higaad/learning-points')} />
+              <QuickActionCard title={t('quickHigaadManagement')} description={t('quickHigaadManagementDesc')} icon={BookOpen} color="indigo" onClick={() => navigate('/admin/higaad/learning-points')} />
             </motion.div>
           </div>
         </div>
 
         {/* Recent activity */}
-        <div className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-emerald-900/10">
+        <div className="rounded-2xl border border-[#E9E4F2] bg-white p-6">
           <div className="mb-2 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="h-8 w-1.5 rounded-full bg-gradient-to-b from-amber-400 to-orange-500" />
-              <h2 className="text-xl font-extrabold text-stone-900">{t('topActivities')}</h2>
+              <span className="h-8 w-1.5 rounded-full bg-gradient-to-b from-[#6D4AA8] to-[#B68FE0]" />
+              <h2 className="text-xl font-extrabold text-[#1F1B2E]">{t('topActivities')}</h2>
             </div>
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8]">
               <Activity className="h-5 w-5" />
             </span>
           </div>
-          <p className="mb-5 text-xs text-stone-500">{t('activityDesc')}</p>
+          <p className="mb-5 text-xs text-[#6E6782]">{t('activityDesc')}</p>
 
           <motion.div variants={containerVariants} initial="hidden" animate="visible">
             {isActivityLoading ? (
               Array.from({ length: 4 }).map((_, index) => (
                 <div key={index} className="flex gap-4 pb-5">
-                  <div className="h-10 w-10 shrink-0 animate-pulse rounded-2xl bg-stone-200" />
-                  <div className="flex-1 space-y-2 rounded-2xl bg-stone-50 px-4 py-3">
-                    <div className="h-4 w-3/4 animate-pulse rounded bg-stone-200" />
-                    <div className="h-3 w-1/2 animate-pulse rounded bg-stone-100" />
+                  <div className="h-10 w-10 shrink-0 animate-pulse rounded-2xl bg-[#EDE7F8]" />
+                  <div className="flex-1 space-y-2 rounded-2xl border border-[#E9E4F2] bg-white px-4 py-3">
+                    <div className="h-4 w-3/4 animate-pulse rounded bg-[#EDE7F8]" />
+                    <div className="h-3 w-1/2 animate-pulse rounded bg-[#F3EFFA]" />
                   </div>
                 </div>
               ))
@@ -1200,7 +1187,7 @@ function Dashboard() {
                 />
               ))
             ) : (
-              <div className="rounded-2xl bg-stone-50 p-5 text-center text-sm text-stone-500 ring-1 ring-stone-200">
+              <div className="rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] p-5 text-center text-sm text-[#6E6782]">
                 {t('activityEmptyState')}
               </div>
             )}

@@ -747,6 +747,9 @@ func (s *LegacyNodeService) NodeCreateClass(actor LegacyActor, fields map[string
 	}
 	cls := models.Class{SchoolID: actor.SchoolID, Name: name, Level: level, IsActive: true}
 	s.applyClassTeacher(&cls, fields)
+	if v := strings.TrimSpace(lnStrField(fields, "shift")); v != "" {
+		cls.Shift = v
+	}
 	if err := s.DB.Create(&cls).Error; err != nil {
 		return nil, err
 	}
@@ -775,6 +778,9 @@ func (s *LegacyNodeService) NodeUpdateClass(actor LegacyActor, id uint, fields m
 	}
 	if v := strings.TrimSpace(lnStrField(fields, "level")); v != "" {
 		cls.Level = v
+	}
+	if v, ok := fields["shift"]; ok {
+		cls.Shift = strings.TrimSpace(lnStrField(map[string]interface{}{"shift": v}, "shift"))
 	}
 	s.applyClassTeacher(&cls, fields)
 	if err := s.DB.Save(&cls).Error; err != nil {

@@ -17,15 +17,34 @@ const apiErr = (error, fallback) => {
 };
 
 import RecordExportActions from '../common/RecordExportActions';
-import {
-  DataTable, EmptyState, ErrorNote, Field, HowItWorks, IconField, LoadingState, Panel, PanelHeader, Pill,
-  ProgressBar, ReportPage, Stat, StatGrid, asId, fieldClass, formatDate, formatNumber,
-  getCurrentAcademicYear, ghostButtonClass, pick, primaryButtonClass, today,
-} from './AdminReportsUI';
 
 /* ================================================================== */
 /* Shared data helpers                                                 */
 /* ================================================================== */
+
+const ReportPage = ({ children, title, description }) => <div className="p-4"><h1 className="text-xl font-bold">{title}</h1>{description && <p className="text-sm text-gray-500">{description}</p>}{children}</div>;
+const Panel = ({ children }) => <div className="p-4 border rounded">{children}</div>;
+const PanelHeader = ({ children }) => <div className="font-semibold mb-2">{children}</div>;
+const DataTable = ({ headers, rows }) => <table><thead><tr>{(headers||[]).map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{(rows||[]).map((r,i)=><tr key={i}>{(r||[]).map((c,j)=><td key={j}>{c}</td>)}</tr>)}</tbody></table>;
+const EmptyState = ({ children }) => <div>{children}</div>;
+const ErrorNote = ({ children }) => <div className="text-red-500">{children}</div>;
+const Field = ({ children }) => <div>{children}</div>;
+const HowItWorks = () => null;
+const IconField = ({ children }) => <div>{children}</div>;
+const LoadingState = () => <div>Loading...</div>;
+const Pill = ({ children }) => <span>{children}</span>;
+const ProgressBar = () => null;
+const Stat = ({ children }) => <div>{children}</div>;
+const StatGrid = ({ children }) => <div>{children}</div>;
+const asId = (x) => x?._id || x?.id || x;
+const fieldClass = "border rounded px-2 py-1";
+const formatDate = (d) => d ? new Date(d).toLocaleDateString() : "";
+const formatNumber = (n) => n;
+const getCurrentAcademicYear = () => new Date().getFullYear().toString();
+const ghostButtonClass = "px-3 py-1 border rounded";
+const pick = (o,k) => o?.[k];
+const primaryButtonClass = "px-3 py-1 bg-purple-600 text-white rounded";
+const today = () => new Date().toISOString().slice(0,10);
 
 const PATHS = {
   classes: '/admin/reports/classes',
@@ -35,7 +54,6 @@ const PATHS = {
   studentExams: '/admin/reports/student-exams',
 };
 
-/** Loads the four lesson modules of one class for a date range. Each result is "settled" (success or failure). */
 const loadClassModules = async (classId, params) => {
   const [attendance, quran, subcis, higaad] = await Promise.allSettled([
     axios.get(`/attendance/report/class/${classId}`, { params }),
@@ -46,7 +64,6 @@ const loadClassModules = async (classId, params) => {
   return { attendance, quran, subcis, higaad };
 };
 
-/** Returns the list from a settled request, or [] when that request failed. */
 const settledList = (result, key) => (result.status === 'fulfilled' ? pick(result.value, key) : []);
 
 const toClassRecords = (settled) => ({
@@ -97,12 +114,12 @@ function ActionDropdown({ items, label = 'Actions' }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={label}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-stone-600 ring-1 ring-stone-200 transition hover:bg-stone-100"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6E6782] ring-1 ring-[#E9E4F2] transition hover:bg-[#F3EFFA] hover:text-[#6D4AA8]"
       >
         <MoreHorizontal size={18} />
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-1 w-44 overflow-hidden rounded-xl bg-white p-1 shadow-lg ring-1 ring-stone-200">
+        <div role="menu" className="absolute right-0 z-30 mt-1 w-44 overflow-hidden rounded-xl border border-[#E9E4F2] bg-white p-1 shadow-lg">
           {items.map((item) => {
             const Icon = item.icon;
             return (
@@ -111,9 +128,9 @@ function ActionDropdown({ items, label = 'Actions' }) {
                 type="button"
                 role="menuitem"
                 onClick={() => { setOpen(false); item.onClick?.(); }}
-                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-stone-700 transition hover:bg-stone-100"
+                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-[#1F1B2E] transition hover:bg-[#F3EFFA] hover:text-[#6D4AA8]"
               >
-                {Icon ? <Icon size={16} className="text-emerald-700" aria-hidden="true" /> : null}
+                {Icon ? <Icon size={16} className="text-[#6D4AA8]" aria-hidden="true" /> : null}
                 {item.label}
               </button>
             );
@@ -129,13 +146,22 @@ function ActionDropdown({ items, label = 'Actions' }) {
 /* ================================================================== */
 
 const REPORT_CARDS = [
-  { title: 'Warbixinta Fasallada', text: 'La soco xaadiriska iyo diiwaannada fasal kasta.', path: PATHS.classes, Icon: Users },
-  { title: 'Daymaha Maqan', text: 'Eeg lacagaha ardayda ee aan weli la bixin.', path: PATHS.debt, Icon: Wallet },
-  { title: 'Warbixinta Ardayga', text: 'Raadi xogta ardayga iyo diiwaannadiisa.', path: PATHS.students, Icon: GraduationCap },
-  { title: 'Warbixinta Macalinka', text: 'Dib u eeg fasallada iyo diiwaannada macalinka.', path: PATHS.teachers, Icon: ChartNoAxesCombined },
-  { title: 'Exam (Fasal)', text: 'Fur warbixinta imtixaanka fasalka ee hadda jirta.', path: '/allExams', Icon: BookOpen },
-  { title: 'Exam (Arday)', text: 'Eeg natiijooyinka imtixaanka arday gaar ah.', path: PATHS.studentExams, Icon: ClipboardList },
+  { title: 'Warbixinta Fasallada', text: 'La soco xaadiriska iyo diiwaannada fasal kasta.', path: PATHS.classes, Icon: Users, tone: 'violet' },
+  { title: 'Daymaha Maqan', text: 'Eeg lacagaha ardayda ee aan weli la bixin.', path: PATHS.debt, Icon: Wallet, tone: 'amber' },
+  { title: 'Warbixinta Ardayga', text: 'Raadi xogta ardayga iyo diiwaannadiisa.', path: PATHS.students, Icon: GraduationCap, tone: 'emerald' },
+  { title: 'Warbixinta Macalinka', text: 'Dib u eeg fasallada iyo diiwaannada macalinka.', path: PATHS.teachers, Icon: ChartNoAxesCombined, tone: 'sky' },
+  { title: 'Exam (Fasal)', text: 'Fur warbixinta imtixaanka fasalka ee hadda jirta.', path: '/allExams', Icon: BookOpen, tone: 'rose' },
+  { title: 'Exam (Arday)', text: 'Eeg natiijooyinka imtixaanka arday gaar ah.', path: PATHS.studentExams, Icon: ClipboardList, tone: 'teal' },
 ];
+
+const REPORT_TONES = {
+  violet:  'from-violet-500 to-purple-700 text-white shadow-violet-500/30',
+  amber:   'from-amber-400 to-orange-600 text-white shadow-amber-500/30',
+  emerald: 'from-emerald-500 to-teal-600 text-white shadow-emerald-500/30',
+  sky:     'from-sky-500 to-blue-700 text-white shadow-sky-500/30',
+  rose:    'from-rose-500 to-pink-600 text-white shadow-rose-500/30',
+  teal:    'from-teal-500 to-cyan-700 text-white shadow-teal-500/30',
+};
 
 function ReportsHome() {
   return (
@@ -147,20 +173,20 @@ function ReportsHome() {
       </HowItWorks>
 
       <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-        {REPORT_CARDS.map(({ title, text, path, Icon }, index) => (
+        {REPORT_CARDS.map(({ title, text, path, Icon, tone }, index) => (
           <Link
             key={path}
             to={path}
-            className="group relative flex flex-col overflow-hidden rounded-3xl bg-white p-7 shadow-sm ring-1 ring-emerald-900/10 transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:ring-amber-300 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+            className="group relative flex flex-col overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white p-7 transition duration-300 hover:-translate-y-1 hover:border-[#6D4AA8]/40 hover:shadow-xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/20 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           >
-            <span className="absolute -right-8 -top-9 h-32 w-32 rounded-full bg-amber-100/70 transition group-hover:scale-125" aria-hidden="true" />
-            <span className="absolute right-5 top-4 text-5xl font-black text-emerald-900/5" aria-hidden="true">{index + 1}</span>
-            <span className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-600 text-amber-200 shadow-lg shadow-emerald-900/20">
+            <span className="absolute -right-8 -top-9 h-32 w-32 rounded-full bg-[#F3EFFA] transition group-hover:scale-125" aria-hidden="true" />
+            <span className="absolute right-5 top-4 text-5xl font-black text-[#6D4AA8]/10" aria-hidden="true">{index + 1}</span>
+            <span className={`relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br shadow-lg ${REPORT_TONES[tone]}`}>
               <Icon size={30} aria-hidden="true" />
             </span>
-            <h2 className="relative text-2xl font-extrabold text-emerald-900">{title}</h2>
-            <p className="relative mt-2 min-h-12 text-base leading-7 text-stone-600">{text}</p>
-            <span className="relative mt-5 inline-flex items-center gap-2 font-bold text-amber-700">
+            <h2 className="relative text-2xl font-extrabold text-[#1F1B2E]">{title}</h2>
+            <p className="relative mt-2 min-h-12 text-base leading-7 text-[#6E6782]">{text}</p>
+            <span className="relative mt-5 inline-flex items-center gap-2 font-bold text-[#6D4AA8]">
               Fur warbixinta <ChevronRight size={18} className="transition group-hover:translate-x-1" aria-hidden="true" />
             </span>
           </Link>
@@ -208,7 +234,6 @@ function DebtReport() {
     loadFees();
   }, []);
 
-  // Step 1: keep the fee records that match every filter.
   const filteredRecords = useMemo(() => fees.filter((fee) => {
     const feeDate = fee.dueDate
       ? dayjs(fee.dueDate)
@@ -221,7 +246,6 @@ function DebtReport() {
     return matchesClass && matchesStudent && matchesPeriod && afterStart && beforeEnd;
   }), [fees, filters]);
 
-  // Step 2: from those, the unpaid ones (balance above zero) are the debts.
   const debtRows = filteredRecords.filter((fee) => Number(fee.balance) > 0);
   const totalDue = debtRows.reduce((sum, fee) => sum + (Number(fee.balance) || 0), 0);
   const totalPaid = filteredRecords.reduce((sum, fee) => sum + (Number(fee.paidAmount) || 0), 0);
@@ -255,7 +279,7 @@ function DebtReport() {
     }
     return [
       index + 1,
-      <span className="font-bold text-stone-900">{fee.student?.fullname || '—'}</span>,
+      <span className="font-bold text-[#1F1B2E]">{fee.student?.fullname || '—'}</span>,
       fee.class?.name || fee.student?.class?.name || '—',
       parentLabel(fee.student, t('lamaDiiwaangelin')),
       formatNumber(fee.paidAmount),
@@ -306,10 +330,9 @@ function DebtReport() {
         <li><b>Maqan</b> waa balance-ka lacagta diiwaanka; halkan waxaa ka muuqda oo keliya diiwaannada Maqan uu ka weyn yahay eber.</li>
         <li><b>Wadarta daynta</b> = isku-darka &quot;Maqan&quot; ee diiwaannada ku jira shaandhada.</li>
         <li><b>Lacagta la bixiyay</b> waxaa la isku daraa dhammaan diiwaannada ku jira shaandhada, xataa kuwa si buuxda loo bixiyey.</li>
-          </HowItWorks>
+      </HowItWorks>
 
-
-          <Panel>
+      <Panel>
         <PanelHeader
           icon={Wallet}
           title="Faahfaahinta lacagaha"
@@ -404,7 +427,6 @@ function StudentExamReport() {
     }
   };
 
-  // Percentage = marks obtained / total marks. Shown as "—" when the total is zero.
   const rows = exams.map((exam, index) => {
     const obtained = Number(exam.obtainedMarks ?? 0);
     const total = Number(exam.totalMarks ?? 0);
@@ -514,12 +536,12 @@ function StudentFeeDetail() {
     const paid = Number(record.paidAmount) || 0;
     const balance = Number(record.balance) || 0;
     const status = balance <= 0 ? t('paid') : paid > 0 ? t('partial') : t('unpaid');
-    const student = record.student || {};
-    const className = record.class?.name || student.class?.name || '—';
+    const studentData = record.student || {};
+    const className = record.class?.name || studentData.class?.name || '—';
     return [
       index + 1,
       `${record.month}/${record.year}`,
-      parentLabel(student, t('lamaDiiwaangelin')),
+      parentLabel(studentData, t('lamaDiiwaangelin')),
       className,
       formatNumber(paid),
       <span className={balance > 0 ? 'font-extrabold text-rose-700' : 'font-bold text-emerald-700'}>{formatNumber(balance)}</span>,
@@ -530,12 +552,12 @@ function StudentFeeDetail() {
         <button
           type="button"
           onClick={() => navigate('/studentFees', { state: { studentId, feeId: asId(record._id), remaining: balance, source: 'student-fees-report' } })}
-          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-800 ring-1 ring-rose-200 transition hover:bg-rose-100"
+          className="inline-flex items-center gap-1 rounded-lg bg-[#F3EFFA] px-2.5 py-1.5 text-xs font-bold text-[#6D4AA8] ring-1 ring-[#EDE7F8] transition hover:bg-[#EDE7F8]"
         >
           <Plus className="h-3.5 w-3.5" /> {t('bixi')}
         </button>
       ) : (
-        <span className="text-xs text-stone-400">—</span>
+        <span className="text-xs text-[#B8B1C7]">—</span>
       ),
     ];
   });
@@ -591,7 +613,6 @@ const CLASS_MODULES = [
   { label: 'Higaad', key: 'higaad', Icon: GraduationCap },
 ];
 
-/** How many different students have at least one record in this module (within the date range). */
 const countStudentsWithRecords = (data, key) => {
   const list = data?.[key] || [];
   if (key === 'attendance') return new Set(list.flatMap((record) => (record.students || []).map((s) => asId(s.student)))).size;
@@ -665,15 +686,15 @@ function ClassesReport() {
       <div className="grid gap-6 lg:grid-cols-2 2xl:grid-cols-3">
         {classes.map((cls, index) => {
           const totalStudents = students.filter((student) => asId(student.class) === cls._id).length;
-          const teacher = teachers.find((t) => (t.assignedClasses || []).some((assigned) => asId(assigned) === cls._id));
+          const teacher = (teachers || []).find((t) => (t.assignedClasses || []).some((assigned) => asId(assigned) === cls._id));
           return (
-            <article key={cls._id} className="flex flex-col rounded-3xl bg-white p-6 shadow-sm ring-1 ring-emerald-900/10 transition hover:shadow-lg">
+            <article key={cls._id} className="flex flex-col rounded-2xl border border-[#E9E4F2] bg-white p-6 transition hover:border-[#6D4AA8]/30 hover:shadow-lg">
               <div className="flex items-start gap-4">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-300 to-amber-500 text-lg font-black text-emerald-950">{index + 1}</span>
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-purple-700 text-lg font-black text-white shadow-md shadow-violet-500/30">{index + 1}</span>
                 <div className="min-w-0">
-                  <h2 className="break-words text-2xl font-extrabold text-emerald-800">{cls.name}</h2>
-                  <p className="mt-1 text-sm text-stone-600">Macalin: <b>{teacher?.name || '—'}</b> · Ardayda: <b>{totalStudents}</b></p>
-                  <p className="text-xs text-stone-500">{startDate} ilaa {endDate}</p>
+                  <h2 className="break-words text-2xl font-extrabold text-[#1F1B2E]">{cls.name}</h2>
+                  <p className="mt-1 text-sm text-[#6E6782]">Macalin: <b className="text-[#1F1B2E]">{teacher?.name || '—'}</b> · Ardayda: <b className="text-[#1F1B2E]">{totalStudents}</b></p>
+                  <p className="text-xs text-[#6E6782]">{startDate} ilaa {endDate}</p>
                 </div>
               </div>
 
@@ -684,8 +705,8 @@ function ClassesReport() {
                   return (
                     <div key={key}>
                       <div className="mb-2 flex items-center justify-between gap-2 text-sm">
-                        <span className="flex items-center gap-2 font-bold text-stone-800"><Icon size={17} className="text-emerald-700" aria-hidden="true" /> {label}</span>
-                        <span className="flex items-center gap-2 text-stone-600">
+                        <span className="flex items-center gap-2 font-bold text-[#1F1B2E]"><Icon size={17} className="text-[#6D4AA8]" aria-hidden="true" /> {label}</span>
+                        <span className="flex items-center gap-2 text-[#6E6782]">
                           {done} / {totalStudents} · {Math.round(percent)}%
                           <Pill tone={completionTone(percent)}>{completionLabel(percent)}</Pill>
                         </span>
@@ -697,7 +718,7 @@ function ClassesReport() {
               </div>
 
               <Link
-                className="mt-6 inline-flex items-center gap-1 self-start font-bold text-emerald-700 hover:text-emerald-900"
+                className="mt-6 inline-flex items-center gap-1 self-start font-bold text-[#6D4AA8] hover:text-[#5A3C8E]"
                 to={`/admin/reports/classes/${cls._id}?startDate=${startDate}&endDate=${endDate}`}
               >
                 Faahfaahinta fasalka <ChevronRight size={18} aria-hidden="true" />
@@ -721,7 +742,6 @@ const CLASS_DETAIL_SECTIONS = [
   { key: 'higaad', label: 'Higaad', Icon: GraduationCap, headers: ['Taariikh', 'Arday', 'Bilaabay', 'Gaadhay', 'Xaalad'] },
 ];
 
-/** Turns the raw records of one module into table rows. */
 const buildClassDetailRows = (key, list) => {
   if (key === 'attendance') {
     return list.flatMap((record) => (record.students || []).map((s) => [
@@ -737,7 +757,6 @@ const buildClassDetailRows = (key, list) => {
       a.status || '—',
     ]));
   }
-  // Quran and Subcis share the same record shape (studentPerformances).
   return list.flatMap((record) => (record.studentPerformances || []).map((p) => [
     formatDate(record.date),
     p.student?.fullname || '—',
@@ -873,14 +892,12 @@ const joinWords = (...parts) => parts.filter(Boolean).join(' ').trim() || '—';
 const pointName = (point, text) => point?.name || text || '—';
 const shortDate = (value) => (value ? dayjs(value).format('DD/MM/YYYY') : '—');
 
-/** The student's own performance lines inside every Subcis record. */
 const subcisPerformances = (value, studentId) => (value.records || []).flatMap((record) => (
   (record.studentPerformances || [])
     .filter((performance) => asId(performance.student) === studentId)
     .map((performance) => ({ performance, record }))
 ));
 
-/** Raw table rows for one module (the "NO." column is added afterwards). */
 const buildStudentRows = (key, value, studentId) => {
   if (key === 'attendance') {
     return (value.attendance || []).map((record) => {
@@ -925,7 +942,6 @@ const buildStudentRows = (key, value, studentId) => {
         pointName(a.endingPoint, a.endingPointText), a.status || '—',
       ]));
   }
-  // tahdiid
   return (value.records || []).map((r) => [
     shortDate(r.date), r.currentPointText || r.currentPoint?.name || '—', r.targetPointText || r.targetPoint?.name || '—',
     r.lessonAmount || r.dailyLessonAmount || '—', shortDate(r.deadline), TAHDIID_LABELS[r.status] || r.status || '—',
@@ -933,7 +949,6 @@ const buildStudentRows = (key, value, studentId) => {
   ]);
 };
 
-/** The small number tiles above each table: [label, value]. */
 const buildStudentSummary = (key, value, studentId, rowCount) => {
   if (key === 'attendance') {
     const stats = value.statistics || {};
@@ -980,7 +995,6 @@ const buildStudentSummary = (key, value, studentId, rowCount) => {
   return [['Wadar', rowCount]];
 };
 
-/** One big highlighted number per module (when the module has a meaningful rate). */
 const buildHeadline = (key, value, summary) => {
   if (key === 'attendance') return { label: 'Heerka xaadiriska', value: `${value.statistics?.attendanceRate || 0}%` };
   if (key === 'quran') return { label: 'Heerka xifdinta', value: `${value.statistics?.percentage || 0}%` };
@@ -1043,7 +1057,6 @@ function StudentReport() {
     setLoading(true);
     const params = { startDate, endDate };
 
-    // One request per module. Each module can fail on its own without hiding the others.
     const requests = {
       attendance: () => axios.get(`/attendance/report/student/${studentId}`, { params }),
       discipline: () => axios.get(`/discipline/report/student/${studentId}`, { params }),
@@ -1079,7 +1092,6 @@ function StudentReport() {
     const entries = await Promise.all(selectedModules.map(async (key) => {
       try {
         const response = await requests[key]();
-        // Axios responses carry `config`; plain objects (quran / tahdiid helpers) are already the data.
         return [key, response?.config ? response.data : response];
       } catch (err) {
         return [key, { error: apiErr(err, 'Xogtan lama heli karin.') }];
@@ -1093,7 +1105,6 @@ function StudentReport() {
 
   const visibleKeys = activeTab === 'all' ? selectedModules : [activeTab];
 
-  // Build everything once per render, so the table, tiles and export all agree.
   const sections = report
     ? visibleKeys.map((key) => {
       const value = report[key] || {};
@@ -1132,15 +1143,15 @@ function StudentReport() {
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-sm font-semibold text-stone-700">Noocyada warbixinta</legend>
+            <legend className="mb-2 text-sm font-semibold text-[#1F1B2E]">Noocyada warbixinta</legend>
             <div className="flex flex-wrap gap-2">
               {STUDENT_MODULES.map(({ key, label, Icon }) => {
                 const selected = selectedModules.includes(key);
                 return (
                   <label
                     key={key}
-                    className={`flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold transition focus-within:ring-4 focus-within:ring-emerald-200 ${
-                      selected ? 'border-emerald-700 bg-emerald-700 text-white shadow-md shadow-emerald-900/20' : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'
+                    className={`flex cursor-pointer items-center gap-2 rounded-full border-2 px-4 py-2 text-sm font-bold transition focus-within:ring-4 focus-within:ring-[#6D4AA8]/20 ${
+                      selected ? 'border-[#6D4AA8] bg-[#6D4AA8] text-white shadow-md shadow-[#6D4AA8]/25' : 'border-[#E9E4F2] bg-white text-[#1F1B2E] hover:bg-[#F3EFFA]'
                     }`}
                   >
                     <input type="checkbox" className="sr-only" checked={selected} onChange={() => toggleModule(key)} />
@@ -1151,8 +1162,8 @@ function StudentReport() {
             </div>
           </fieldset>
 
-          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-stone-700">
-            <input type="checkbox" checked={showDetails} onChange={(event) => setShowDetails(event.target.checked)} className="h-5 w-5 rounded accent-emerald-700" />
+          <label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-semibold text-[#1F1B2E]">
+            <input type="checkbox" checked={showDetails} onChange={(event) => setShowDetails(event.target.checked)} className="h-5 w-5 rounded accent-[#6D4AA8]" />
             Muuji faahfaahinta diiwaanka
           </label>
 
@@ -1193,14 +1204,14 @@ function StudentReport() {
               )}
             />
 
-            <div className="flex flex-wrap gap-2 border-b border-stone-100 p-4">
+            <div className="flex flex-wrap gap-2 border-b border-[#E9E4F2] p-4">
               {[{ key: 'all', label: 'Dhammaan' }, ...selectedModules.map((key) => ({ key, label: moduleOf(key)?.label }))].map(({ key, label }) => (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setActiveTab(key)}
                   aria-pressed={activeTab === key}
-                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${activeTab === key ? 'bg-amber-300 text-emerald-950 shadow-md shadow-amber-400/30' : 'bg-stone-100 text-stone-700 hover:bg-stone-200'}`}
+                  className={`rounded-full px-4 py-2 text-sm font-bold transition ${activeTab === key ? 'bg-[#6D4AA8] text-white shadow-md shadow-[#6D4AA8]/25' : 'bg-[#F3EFFA] text-[#1F1B2E] hover:bg-[#EDE7F8]'}`}
                 >
                   {label}
                 </button>
@@ -1211,9 +1222,9 @@ function StudentReport() {
               {sections.map(({ key, value, rows, summary, headline }) => {
                 const { label, Icon } = moduleOf(key);
                 return (
-                  <article key={key} className="rounded-2xl border border-stone-200 p-4 sm:p-5">
-                    <h3 className="mb-4 flex flex-wrap items-center gap-2 text-xl font-extrabold text-emerald-900">
-                      <Icon size={22} className="text-amber-600" aria-hidden="true" /> {label}
+                  <article key={key} className="rounded-2xl border border-[#E9E4F2] p-4 sm:p-5">
+                    <h3 className="mb-4 flex flex-wrap items-center gap-2 text-xl font-extrabold text-[#1F1B2E]">
+                      <Icon size={22} className="text-[#6D4AA8]" aria-hidden="true" /> {label}
                       <Pill tone="slate">{rows.length} diiwaan</Pill>
                     </h3>
 
@@ -1231,7 +1242,7 @@ function StudentReport() {
                         </StatGrid>
 
                         {showDetails ? (
-                          <div className="overflow-hidden rounded-2xl ring-1 ring-stone-200">
+                          <div className="overflow-hidden rounded-2xl ring-1 ring-[#E9E4F2]">
                             <DataTable
                               headers={TABLE_HEADERS[key]}
                               rows={rows}
@@ -1241,7 +1252,7 @@ function StudentReport() {
                             />
                           </div>
                         ) : (
-                          <p className="text-sm text-stone-600">Diiwaanno jira muddadan: {rows.length}</p>
+                          <p className="text-sm text-[#6E6782]">Diiwaanno jira muddadan: {rows.length}</p>
                         )}
                       </>
                     )}
@@ -1296,7 +1307,6 @@ function TeacherReport() {
     setLoading(true);
     setError('');
 
-    // days["2026-11-23"] = { teacherAttendance: 'present', attendance: true, quran: true, ... }
     const days = {};
     const stats = {};
     const sessionKeys = new Set();
@@ -1322,110 +1332,105 @@ function TeacherReport() {
       const attendanceResponse = await axios.get('/teachersAttendance/get', { params: { from, to, teacherId } });
       (attendanceResponse.data?.data || []).forEach((entry) => markDay(entry.date, { teacherAttendance: entry.status }));
 
-    const classIds = classId ? [classId] : assignedClasses.map((cls) => asId(cls));
-    const holidays = await axios.get('/holidays')
-      .then((response) => (response.data?.holidays || []).filter((holiday) => holiday.isActive !== false))
-      .catch(() => []);
-    const selectedClassIds = new Set(classIds.map(String));
-    const isNonWorking = (day) => {
-      if (day.day() === 4 || day.day() === 5) return true; // Thursday/Friday weekly rule
-      const dateStr = day.format('YYYY-MM-DD');
-      return holidays.some((holiday) => {
-        const start = dayjs(holiday.startDate).startOf('day');
-        const end = dayjs(holiday.endDate).endOf('day');
-        if (day.isBefore(start) || day.isAfter(end)) return false;
-        if (holiday.scope === 'madarasa') return true;
-        const holidayClasses = (holiday.classes || []).map(asId).map(String);
-        if (!holidayClasses.length) return false;
-        if (classId) return holidayClasses.includes(String(classId));
-        return holidayClasses.some((id) => selectedClassIds.has(id));
-      });
-    };
+      const classIds = classId ? [classId] : assignedClasses.map((cls) => asId(cls));
+      const holidays = await axios.get('/holidays')
+        .then((response) => (response.data?.holidays || []).filter((holiday) => holiday.isActive !== false))
+        .catch(() => []);
+      const selectedClassIds = new Set(classIds.map(String));
+      const isNonWorking = (day) => {
+        if (day.day() === 4 || day.day() === 5) return true;
+        const dateStr = day.format('YYYY-MM-DD');
+        return holidays.some((holiday) => {
+          const start = dayjs(holiday.startDate).startOf('day');
+          const end = dayjs(holiday.endDate).endOf('day');
+          if (day.isBefore(start) || day.isAfter(end)) return false;
+          if (holiday.scope === 'madarasa') return true;
+          const holidayClasses = (holiday.classes || []).map(asId).map(String);
+          if (!holidayClasses.length) return false;
+          if (classId) return holidayClasses.includes(String(classId));
+          return holidayClasses.some((id) => selectedClassIds.has(id));
+        });
+      };
 
-    await Promise.all(classIds.map(async (id) => {
-      const settled = await loadClassModules(id, { startDate: from, endDate: to });
-      const dailyQuranResponse = await axios.get(`/dailyQuran/class/${id}`, { params: { startDate: from, endDate: to } }).catch(() => null);
-      const dailyQuranList = dailyQuranResponse?.data?.data || [];
-      dailyQuranList.forEach((record) => {
-        const recordClassId = asId(record.class);
-        const assigned = classTeachers[recordClassId] || [];
-        const soleTeacher = assigned.length === 1 ? assigned[0] : null;
-        const nameMatches = record.teacherName && teacher?.name
-          && String(record.teacherName).trim().toLowerCase() === String(teacher.name).trim().toLowerCase();
-        const belongsToTeacher = asId(record.teacher) === teacherId
-          || (!record.teacher && soleTeacher === teacherId)
-          || (!record.teacher && nameMatches);
-        if (belongsToTeacher) {
-          markDay(record.date, { quran: true });
-          markStat(record.date, { students: [asId(record.student)], classId: recordClassId });
-        }
-      });
-      TEACHER_MODULES.forEach(([type]) => {
-        const response = settled[type];
-        if (response.status !== 'fulfilled') return;
-        const attendanceList = pick(response.value, 'attendance');
-        const list = attendanceList.length ? attendanceList : pick(response.value, 'records');
-        list.forEach((record) => {
-          // A record counts for this teacher when it stores their id, or (legacy
-          // records without recordedBy) when the class has exactly one teacher.
+      await Promise.all(classIds.map(async (id) => {
+        const settled = await loadClassModules(id, { startDate: from, endDate: to });
+        const dailyQuranResponse = await axios.get(`/dailyQuran/class/${id}`, { params: { startDate: from, endDate: to } }).catch(() => null);
+        const dailyQuranList = dailyQuranResponse?.data?.data || [];
+        dailyQuranList.forEach((record) => {
           const recordClassId = asId(record.class);
           const assigned = classTeachers[recordClassId] || [];
           const soleTeacher = assigned.length === 1 ? assigned[0] : null;
-          const belongsToTeacher = type === 'attendance'
-            ? asId(record.recordedBy) === teacherId
-              || (record.students || []).some((s) => asId(s.teacher) === teacherId)
-              || (!record.recordedBy && soleTeacher === teacherId)
-            : asId(record.teacher) === teacherId
-              || (type === 'subcis' && asId(record.halaqa?.teacher) === teacherId)
-              || (!record.teacher && soleTeacher === teacherId);
+          const nameMatches = record.teacherName && teacher?.name
+            && String(record.teacherName).trim().toLowerCase() === String(teacher.name).trim().toLowerCase();
+          const belongsToTeacher = asId(record.teacher) === teacherId
+            || (!record.teacher && soleTeacher === teacherId)
+            || (!record.teacher && nameMatches);
           if (belongsToTeacher) {
-            markDay(record.date, { [type]: true });
-            const recordStudents = type === 'attendance'
-              ? (record.students || []).map((s) => asId(s.student))
-              : (record.studentPerformances || []).map((s) => asId(s.student));
-            markStat(record.date, { students: recordStudents, classId: recordClassId });
-            if (type === 'attendance') {
-              const day = dayjs(record.date).format('YYYY-MM-DD');
-              sessionKeys.add(`${recordClassId}:${day}`);
-            }
+            markDay(record.date, { quran: true });
+            markStat(record.date, { students: [asId(record.student)], classId: recordClassId });
           }
         });
+        TEACHER_MODULES.forEach(([type]) => {
+          const response = settled[type];
+          if (response.status !== 'fulfilled') return;
+          const attendanceList = pick(response.value, 'attendance');
+          const list = attendanceList.length ? attendanceList : pick(response.value, 'records');
+          list.forEach((record) => {
+            const recordClassId = asId(record.class);
+            const assigned = classTeachers[recordClassId] || [];
+            const soleTeacher = assigned.length === 1 ? assigned[0] : null;
+            const belongsToTeacher = type === 'attendance'
+              ? asId(record.recordedBy) === teacherId
+                || (record.students || []).some((s) => asId(s.teacher) === teacherId)
+                || (!record.recordedBy && soleTeacher === teacherId)
+              : asId(record.teacher) === teacherId
+                || (type === 'subcis' && asId(record.halaqa?.teacher) === teacherId)
+                || (!record.teacher && soleTeacher === teacherId);
+            if (belongsToTeacher) {
+              markDay(record.date, { [type]: true });
+              const recordStudents = type === 'attendance'
+                ? (record.students || []).map((s) => asId(s.student))
+                : (record.studentPerformances || []).map((s) => asId(s.student));
+              markStat(record.date, { students: recordStudents, classId: recordClassId });
+              if (type === 'attendance') {
+                const day = dayjs(record.date).format('YYYY-MM-DD');
+                sessionKeys.add(`${recordClassId}:${day}`);
+              }
+            }
+          });
+        });
+      }));
+
+      const allDates = [];
+      for (let cursor = dayjs(from).startOf('day'); !cursor.isAfter(dayjs(to).startOf('day')); cursor = cursor.add(1, 'day')) {
+        allDates.push(cursor.format('YYYY-MM-DD'));
+      }
+      const nonWorkingDates = new Set(allDates.filter((date) => isNonWorking(dayjs(date))));
+      const workingDates = allDates.filter((date) => !nonWorkingDates.has(date));
+
+      setResult({
+        days,
+        allDates,
+        nonWorkingDates: [...nonWorkingDates],
+        sessions: sessionKeys.size,
+        students: new Set([].concat(...Object.values(stats).map((entry) => [...entry.students]))).size,
+        classes: new Set([].concat(...Object.values(stats).map((entry) => [...entry.classes]))).size,
+        daily: Object.fromEntries(Object.entries(stats).map(([day, entry]) => [day, {
+          students: entry.students.size,
+          classes: entry.classes.size,
+        }])),
       });
-    }));
-
-    // Build the full calendar first, then attach records. Empty days stay visible.
-    const allDates = [];
-    for (let cursor = dayjs(from).startOf('day'); !cursor.isAfter(dayjs(to).startOf('day')); cursor = cursor.add(1, 'day')) {
-      allDates.push(cursor.format('YYYY-MM-DD'));
+      setWorkingDates(workingDates);
+    } catch (err) {
+      setError(apiErr(err, 'Warbixinta lama soo gelin karin.'));
+      setResult(null);
+    } finally {
+      setLoading(false);
     }
-    const nonWorkingDates = new Set(allDates.filter((date) => isNonWorking(dayjs(date))));
-    const workingDates = allDates.filter((date) => !nonWorkingDates.has(date));
+  };
 
-    setResult({
-      days,
-      allDates,
-      nonWorkingDates: [...nonWorkingDates],
-      sessions: sessionKeys.size,
-      students: new Set([].concat(...Object.values(stats).map((entry) => [...entry.students]))).size,
-      classes: new Set([].concat(...Object.values(stats).map((entry) => [...entry.classes]))).size,
-      daily: Object.fromEntries(Object.entries(stats).map(([day, entry]) => [day, {
-        students: entry.students.size,
-        classes: entry.classes.size,
-      }])),
-    });
-    setWorkingDates(workingDates);
-  } catch (err) {
-    setError(apiErr(err, 'Warbixinta lama soo gelin karin.'));
-    setResult(null);
-  } finally {
-    setLoading(false);
-  }
-};
-
-  // The report always covers every calendar day in the selected range.
   const dates = result?.allDates || [];
   const nonWorkingDates = new Set(result?.nonWorkingDates || []);
-  // Percentages use working days only; non-working days are never absences.
   const countedDates = workingDates;
   const daysWithModule = (module) => countedDates.filter((date) => result?.days?.[date]?.[module]).length;
   const percentOf = (module) => (countedDates.length ? Math.round((daysWithModule(module) / countedDates.length) * 100) : 0);
@@ -1451,7 +1456,6 @@ function TeacherReport() {
   const tableHeaders = ['Taariikh', 'Ardayda la diiwaangeliyay', 'Joogitaanka macalinka', ...TEACHER_MODULES.map(([, label]) => label)];
   const exportRows = dates.map(dayRow);
 
-  // Group dates into months, then into Sunday–Saturday weeks.
   const monthMap = new Map();
   dates.forEach((date) => {
     const monthKey = dayjs(date).format('YYYY-MM');
@@ -1541,27 +1545,27 @@ function TeacherReport() {
               <Stat tone="hero" label="Celceliska 4 modules" value={`${overall}%`} />
               <Stat tone="gold" label="Maalmo dhammaan 4-ta la geliyey" value={allModulesDays} />
               {TEACHER_MODULES.map(([module, label]) => (
-                <div key={module} className="rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-200">
-                  <p className="text-sm font-semibold text-stone-600">{label}</p>
-                  <p className="mt-1 text-3xl font-extrabold text-stone-900">{percentOf(module)}%</p>
+                <div key={module} className="rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+                  <p className="text-sm font-semibold text-[#6E6782]">{label}</p>
+                  <p className="mt-1 text-3xl font-extrabold text-[#1F1B2E]">{percentOf(module)}%</p>
                   <div className="mt-2"><ProgressBar value={percentOf(module)} label={`${label}: ${percentOf(module)}%`} /></div>
-                  <p className="mt-2 text-xs text-stone-500">{daysWithModule(module)} / {countedDates.length} maalmo</p>
+                  <p className="mt-2 text-xs text-[#6E6782]">{daysWithModule(module)} / {countedDates.length} maalmo</p>
                 </div>
               ))}
             </div>
 
             {calendarSections.map((section) => (
               <div key={section.monthKey} className="space-y-4">
-                <h3 className="px-1 text-lg font-extrabold text-stone-800">{section.monthLabel}</h3>
+                <h3 className="px-1 text-lg font-extrabold text-[#1F1B2E]">{section.monthLabel}</h3>
                 {section.weeks.map((week) => (
-                  <div key={week.label} className="rounded-2xl ring-1 ring-stone-200">
-                    <p className="rounded-t-2xl bg-stone-100 px-4 py-2 text-sm font-bold text-stone-700">{week.label}</p>
+                  <div key={week.label} className="rounded-2xl ring-1 ring-[#E9E4F2]">
+                    <p className="rounded-t-2xl bg-[#F3EFFA] px-4 py-2 text-sm font-bold text-[#6E6782]">{week.label}</p>
                     <DataTable
                       headers={tableHeaders}
                       rows={week.rows}
                       minWidth={640}
                       statusHeaders={['Joogitaanka macalinka', ...TEACHER_MODULES.map(([, label]) => label)]}
-                      rowClassName={(row) => (String(row[0]).includes('Fasax') ? 'bg-stone-50 text-stone-500' : '')}
+                      rowClassName={(row) => (String(row[0]).includes('Fasax') ? 'bg-[#F7F5FA] text-[#6E6782]' : '')}
                       emptyText="Ma jiraan maalmo."
                     />
                   </div>

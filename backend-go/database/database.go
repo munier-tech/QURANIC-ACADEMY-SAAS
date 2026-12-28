@@ -3,6 +3,7 @@ package database
 import (
 	"fmt"
 	"log"
+	"reflect"
 	"strings"
 
 	"github.com/glebarez/sqlite"
@@ -44,6 +45,7 @@ func Migrate(db *gorm.DB) error {
 		&models.User{}, &models.School{}, &models.SchoolSetting{},
 		&models.SchoolApplication{},
 		&models.Teacher{}, &models.Class{}, &models.Student{},
+		&models.Branch{},
 		&models.Attendance{}, &models.QuranRecord{},
 		// Legacy school-management entities migrated from the Node backend.
 		// Additive only: AutoMigrate creates missing tables/columns and never
@@ -74,7 +76,268 @@ func Migrate(db *gorm.DB) error {
 	if err := ensureLegacyIDIndexes(db); err != nil {
 		return err
 	}
+	if err := migrateBranches(db); err != nil {
+		return err
+	}
 	return ensureStudentCodeIndex(db)
+}
+
+// migrateBranches ensures every school has at least one branch (a "Main Branch"
+// default created only when the school has none), assigns pre-existing classes
+// and teachers with NULL branch_id to their school's default branch, and
+// backfills the branch_id snapshot on class-based academic records from their
+// class's branch. Idempotent and safe to re-run; never drops data.
+func migrateBranches(db *gorm.DB) error {
+	var schools []models.School
+	if err := db.Find(&schools).Error; err != nil {
+		return err
+	}
+	for _, sch := range schools {
+		var count int64
+		db.Model(&models.Branch{}).Where("school_id = ?", sch.ID).Count(&count)
+		if count > 0 {
+			continue
+		}
+		code := "MAIN"
+		for i := 1; i <= 10; i++ {
+			var n int64
+			db.Model(&models.Branch{}).Where("school_id = ? AND code = ?", sch.ID, code).Count(&n)
+			if n == 0 {
+				break
+			}
+			code = fmt.Sprintf("MAIN%d", i)
+		}
+		b := models.Branch{SchoolID: sch.ID, Code: code, Name: "Main Branch",
+			Description: "Default branch created during multi-branch migration. Pre-existing classes, teachers and academic records of this school were assigned here.", IsActive: true}
+		if err := db.Create(&b).Error; err != nil {
+			return err
+		}
+		if err := db.Exec("UPDATE classes SET branch_id = ? WHERE school_id = ? AND branch_id IS NULL", b.ID, sch.ID).Error; err != nil {
+			return err
+		}
+		if err := db.Exec("UPDATE teachers SET branch_id = ? WHERE school_id = ? AND branch_id IS NULL", b.ID, sch.ID).Error; err != nil {
+			return err
+		}
+	}
+
+	// Backfill the branch_id snapshot on class-based academic records from
+	// their class's branch (historical records keep the branch they were
+	// created under; this only fills rows created before branches existed).
+	classToBranch := classBranchMap(db)
+	studentToClass := studentClassMap(db)
+	branchOfClass := func(classID *uint) *uint {
+		if classID == nil {
+			return nil
+		}
+		return classToBranch[*classID]
+	}
+	branchOfStudent := func(studentID uint) *uint {
+		cid := studentToClass[studentID]
+		if cid == nil {
+			return nil
+		}
+		return classToBranch[*cid]
+	}
+
+	// backfill loads every row of slicePtr with branch_id IS NULL and assigns
+	// the resolved branch, saving each row by primary key.
+	backfill := func(slicePtr interface{}, resolve func(interface{}) *uint) error {
+		v := reflect.ValueOf(slicePtr).Elem()
+		if v.Kind() != reflect.Slice {
+			return nil
+		}
+		for i := 0; i < v.Len(); i++ {
+			elem := v.Index(i).Addr().Interface()
+			bid := resolve(elem)
+			if bid == nil {
+				continue
+			}
+			if err := db.Model(elem).Update("branch_id", bid).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	attendances := []models.Attendance{}
+	if err := db.Where("branch_id IS NULL").Find(&attendances).Error; err != nil {
+		return err
+	}
+	if err := backfill(&attendances, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.Attendance).ClassID)
+	}); err != nil {
+		return err
+	}
+	qurans := []models.QuranRecord{}
+	if err := db.Where("branch_id IS NULL").Find(&qurans).Error; err != nil {
+		return err
+	}
+	if err := backfill(&qurans, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.QuranRecord).ClassID)
+	}); err != nil {
+		return err
+	}
+	exams := []models.Exam{}
+	if err := db.Where("branch_id IS NULL").Find(&exams).Error; err != nil {
+		return err
+	}
+	if err := backfill(&exams, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.Exam).ClassID)
+	}); err != nil {
+		return err
+	}
+	daily := []models.DailyQuranRecord{}
+	if err := db.Where("branch_id IS NULL").Find(&daily).Error; err != nil {
+		return err
+	}
+	if err := backfill(&daily, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.DailyQuranRecord).ClassID)
+	}); err != nil {
+		return err
+	}
+	lessons := []models.LessonRecord{}
+	if err := db.Where("branch_id IS NULL").Find(&lessons).Error; err != nil {
+		return err
+	}
+	if err := backfill(&lessons, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.LessonRecord).ClassID)
+	}); err != nil {
+		return err
+	}
+	fees := []models.FeeRecord{}
+	if err := db.Where("branch_id IS NULL").Find(&fees).Error; err != nil {
+		return err
+	}
+	if err := backfill(&fees, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.FeeRecord).ClassID)
+	}); err != nil {
+		return err
+	}
+	moduleResults := []models.ModuleExamResult{}
+	if err := db.Where("branch_id IS NULL").Find(&moduleResults).Error; err != nil {
+		return err
+	}
+	if err := backfill(&moduleResults, func(r interface{}) *uint {
+		return branchOfClass(&r.(*models.ModuleExamResult).ClassID)
+	}); err != nil {
+		return err
+	}
+	monthly := []models.MonthlyExamRecord{}
+	if err := db.Where("branch_id IS NULL").Find(&monthly).Error; err != nil {
+		return err
+	}
+	if err := backfill(&monthly, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.MonthlyExamRecord).ClassID)
+	}); err != nil {
+		return err
+	}
+	higaads := []models.HigaadRecord{}
+	if err := db.Where("branch_id IS NULL").Find(&higaads).Error; err != nil {
+		return err
+	}
+	if err := backfill(&higaads, func(r interface{}) *uint {
+		return branchOfClass(&r.(*models.HigaadRecord).ClassID)
+	}); err != nil {
+		return err
+	}
+	tahdiids := []models.HigaadTahdiid{}
+	if err := db.Where("branch_id IS NULL").Find(&tahdiids).Error; err != nil {
+		return err
+	}
+	if err := backfill(&tahdiids, func(r interface{}) *uint {
+		return branchOfClass(&r.(*models.HigaadTahdiid).ClassID)
+	}); err != nil {
+		return err
+	}
+	activities := []models.Activity{}
+	if err := db.Where("branch_id IS NULL").Find(&activities).Error; err != nil {
+		return err
+	}
+	if err := backfill(&activities, func(r interface{}) *uint {
+		return branchOfClass(&r.(*models.Activity).ClassID)
+	}); err != nil {
+		return err
+	}
+	qcompletions := []models.QuranCompletion{}
+	if err := db.Where("branch_id IS NULL").Find(&qcompletions).Error; err != nil {
+		return err
+	}
+	if err := backfill(&qcompletions, func(r interface{}) *uint {
+		return branchOfClass(&r.(*models.QuranCompletion).ClassID)
+	}); err != nil {
+		return err
+	}
+	qstopped := []models.QuranStopped{}
+	if err := db.Where("branch_id IS NULL").Find(&qstopped).Error; err != nil {
+		return err
+	}
+	if err := backfill(&qstopped, func(r interface{}) *uint {
+		return branchOfClass(&r.(*models.QuranStopped).ClassID)
+	}); err != nil {
+		return err
+	}
+	payments := []models.PaymentAppointment{}
+	if err := db.Where("branch_id IS NULL").Find(&payments).Error; err != nil {
+		return err
+	}
+	if err := backfill(&payments, func(r interface{}) *uint {
+		return branchOfClass(&r.(*models.PaymentAppointment).ClassID)
+	}); err != nil {
+		return err
+	}
+	subjects := []models.StudentSubject{}
+	if err := db.Where("branch_id IS NULL").Find(&subjects).Error; err != nil {
+		return err
+	}
+	if err := backfill(&subjects, func(r interface{}) *uint {
+		return branchOfClass(r.(*models.StudentSubject).ClassID)
+	}); err != nil {
+		return err
+	}
+	// DisciplineRecord has no class_id; resolve via the student's class.
+	discipline := []models.DisciplineRecord{}
+	if err := db.Where("branch_id IS NULL").Find(&discipline).Error; err != nil {
+		return err
+	}
+	if err := backfill(&discipline, func(r interface{}) *uint {
+		return branchOfStudent(r.(*models.DisciplineRecord).StudentID)
+	}); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// classBranchMap returns class_id -> branch_id for every class.
+func classBranchMap(db *gorm.DB) map[uint]*uint {
+	out := map[uint]*uint{}
+	var rows []struct {
+		ClassID  uint
+		BranchID *uint
+	}
+	if err := db.Model(&models.Class{}).Select("id, branch_id").Scan(&rows).Error; err != nil {
+		return out
+	}
+	for _, r := range rows {
+		out[r.ClassID] = r.BranchID
+	}
+	return out
+}
+
+// studentClassMap returns student_id -> class_id for every student.
+func studentClassMap(db *gorm.DB) map[uint]*uint {
+	out := map[uint]*uint{}
+	var rows []struct {
+		StudentID uint
+		ClassID   *uint
+	}
+	if err := db.Model(&models.Student{}).Select("id, class_id").Scan(&rows).Error; err != nil {
+		return out
+	}
+	for _, r := range rows {
+		out[r.StudentID] = r.ClassID
+	}
+	return out
 }
 
 // legacyIDTables lists every table carrying a LegacyID column (the old Mongo

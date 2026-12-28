@@ -89,8 +89,9 @@ type User struct {
 	// LUQMAAN login gating (additive, mirrors Node User fields).
 	LoginEnabled   bool      `gorm:"not null;default:true" json:"loginEnabled"`
 	SessionVersion int       `gorm:"not null;default:0" json:"sessionVersion"`
-	LegacyID       string    `gorm:"size:64" json:"legacyId,omitempty"`
-	CreatedAt      time.Time `json:"createdAt"`
+LegacyID  string    `gorm:"size:64" json:"legacyId,omitempty"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
+	CreatedAt time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
@@ -135,6 +136,26 @@ type SchoolSetting struct {
 	Currency string `gorm:"size:8;default:USD" json:"currency"`
 }
 
+// ---- Branches (multi-branch management) --------------------------------------
+
+// Branch is a location of a school. Every branch belongs to exactly one school
+// (tenant). Classes, teachers and academic records are scoped to a branch so a
+// school can never see another school's branches and records never leak across
+// branches of the same school except through explicit, validated reassignment.
+type Branch struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	SchoolID    uint      `gorm:"not null;index:idx_branch_school_code,priority:1" json:"schoolId"`
+	School      *School   `gorm:"foreignKey:SchoolID" json:"school,omitempty"`
+	Name        string    `gorm:"size:160;not null" json:"name"`
+	Code         string    `gorm:"size:64;not null;uniqueIndex:idx_branch_school_code,priority:2" json:"code"`
+	Address     string    `gorm:"size:300" json:"address"`
+	Phone       string    `gorm:"size:32" json:"phone"`
+	Description string    `gorm:"size:500" json:"description"`
+	IsActive    bool      `gorm:"not null;default:true;index" json:"isActive"`
+	CreatedAt   time.Time `json:"createdAt"`
+	UpdatedAt   time.Time `json:"updatedAt"`
+}
+
 // ---- Applications ---------------------------------------------------------
 
 type SchoolApplication struct {
@@ -172,6 +193,7 @@ type Teacher struct {
 	ProfilePicture string    `gorm:"type:text" json:"profilePicture"`
 	Certificate    string    `gorm:"type:text" json:"certificate"`
 	LegacyID       string    `gorm:"size:64" json:"legacyId,omitempty"`
+	BranchID       *uint     `gorm:"index" json:"branchId"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
@@ -179,6 +201,7 @@ type Teacher struct {
 type Class struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
 	Name      string    `gorm:"size:120;not null" json:"name"`
 	Level     string    `gorm:"size:80" json:"level"`
 	TeacherID *uint     `gorm:"index" json:"teacherId"`
@@ -238,6 +261,7 @@ type Student struct {
 type Attendance struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index:idx_att_school_date_student,priority:1" json:"schoolId"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
 	StudentID uint      `gorm:"not null;index:idx_att_school_date_student,priority:3" json:"studentId"`
 	ClassID   *uint     `gorm:"index" json:"classId"`
 	TeacherID *uint     `gorm:"index" json:"teacherId"`
@@ -252,6 +276,7 @@ type Attendance struct {
 type QuranRecord struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
+	BranchID  *uint     `gorm:"index" json:"branchId"`
 	StudentID uint      `gorm:"not null;index" json:"studentId"`
 	TeacherID *uint     `gorm:"index" json:"teacherId"`
 	ClassID   *uint     `gorm:"index" json:"classId"`

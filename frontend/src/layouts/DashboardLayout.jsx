@@ -26,81 +26,30 @@ const localizedRole = (role, t) => ({
 }[role] || formatRole(role));
 
 /* ------------------------------------------------------------------ */
-/* Themes                                                              */
+/* Theme — purple & white, minimal                                     */
 /* ------------------------------------------------------------------ */
-const THEMES = {
-  teacher: {
-    page: 'from-slate-50 via-violet-50/60 to-sky-50',
-    blobA: 'bg-fuchsia-200/40',
-    blobB: 'bg-sky-200/40',
-    accentBar: 'from-violet-500 via-fuchsia-500 to-amber-400',
-    iconTile: 'from-violet-500 to-indigo-600 shadow-violet-500/30',
-    crumb: 'bg-violet-100 text-violet-700',
-    softBtn: 'bg-violet-50 text-violet-700 hover:bg-violet-100 focus-visible:ring-violet-400',
-    iconBtn: 'hover:bg-violet-100 hover:text-violet-700 focus-visible:ring-violet-400',
-    clock: 'from-violet-600 via-indigo-600 to-fuchsia-600 shadow-violet-500/30',
-    clockSub: 'text-violet-100',
-    avatarRing: 'from-amber-300 via-fuchsia-400 to-violet-500',
-    profileHover: 'hover:bg-violet-50 focus-visible:ring-violet-400',
-    panelHead: 'from-indigo-900 via-violet-700 to-fuchsia-600',
-    panelSub: 'text-violet-200',
-    notifHead: 'from-violet-600 to-fuchsia-600',
-    menuHover: 'hover:bg-violet-50 hover:text-violet-700',
-    menuIcon: 'bg-violet-100 text-violet-600',
-    primary: 'from-violet-600 to-fuchsia-600 shadow-violet-500/30',
-    inputFocus: 'focus:border-violet-500 focus:ring-violet-100',
-    footerLine: 'via-violet-300',
-    spinner: 'from-violet-500 to-fuchsia-600 shadow-violet-900/40',
-    star: 'white',
-    focusBorder: '#7c3aed',
-    focusRing: 'rgb(124 58 237 / 18%)',
-  },
-  admin: {
-    page: 'from-[#fbf8f1] via-[#f8f4e9] to-emerald-50/70',
-    blobA: 'bg-amber-200/40',
-    blobB: 'bg-emerald-200/40',
-    accentBar: 'from-emerald-600 via-amber-400 to-emerald-600',
-    iconTile: 'from-emerald-700 to-teal-600 shadow-emerald-700/30',
-    crumb: 'bg-amber-100 text-amber-900',
-    softBtn: 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 focus-visible:ring-emerald-400',
-    iconBtn: 'hover:bg-emerald-100 hover:text-emerald-800 focus-visible:ring-emerald-400',
-    clock: 'from-emerald-800 via-emerald-700 to-teal-600 shadow-emerald-800/30',
-    clockSub: 'text-emerald-100',
-    avatarRing: 'from-amber-300 via-emerald-400 to-teal-500',
-    profileHover: 'hover:bg-emerald-50 focus-visible:ring-emerald-400',
-    panelHead: 'from-emerald-950 via-emerald-800 to-teal-700',
-    panelSub: 'text-emerald-100',
-    notifHead: 'from-emerald-800 to-teal-600',
-    menuHover: 'hover:bg-emerald-50 hover:text-emerald-800',
-    menuIcon: 'bg-emerald-100 text-emerald-700',
-    primary: 'from-emerald-700 to-teal-600 shadow-emerald-900/25',
-    inputFocus: 'focus:border-emerald-600 focus:ring-emerald-100',
-    footerLine: 'via-amber-300',
-    spinner: 'from-emerald-600 to-teal-600 shadow-emerald-950/40',
-    star: 'gold',
-    focusBorder: '#047857',
-    focusRing: 'rgb(4 120 87 / 20%)',
-  },
+const T = {
+  page: 'bg-[#F7F5FA]',
+  sidebar: 'bg-white',
+  card: 'bg-white',
+  textPrimary: 'text-[#1F1B2E]',
+  textSecondary: 'text-[#6E6782]',
+  border: 'border-[#E9E4F2]',
+  hover: 'hover:bg-[#F3EFFA]',
+  active: 'bg-[#EDE7F8]',
+  muted: 'text-[#B8B1C7]',
+  purple: 'text-[#6D4AA8]',
+  purpleBg: 'bg-[#6D4AA8]',
+  purpleSoft: 'bg-[#F3EFFA]',
+  purpleBorder: 'border-[#6D4AA8]',
+  focusBorder: '#6D4AA8',
+  focusRing: 'rgb(109 74 168 / 18%)',
 };
-
-const TONES = [
-  'from-emerald-400 to-teal-500 shadow-emerald-500/40',
-  'from-amber-300 to-amber-500 shadow-amber-500/40',
-  'from-teal-400 to-cyan-500 shadow-teal-500/40',
-  'from-sky-400 to-blue-500 shadow-sky-500/40',
-  'from-lime-400 to-emerald-500 shadow-lime-500/40',
-  'from-yellow-300 to-amber-500 shadow-yellow-500/40',
-];
 
 const ARABIC_FONT = "'Amiri','Scheherazade New','Noto Naskh Arabic',serif";
 
-const starPattern = (kind) => {
-  const stroke = kind === 'gold' ? "%23fcd34d' stroke-opacity='.25" : "white' stroke-opacity='.07";
-  return `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='${stroke}' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
-};
-
 /* ------------------------------------------------------------------ */
-/* Menu builder                                                        */
+/* Menu builder (unchanged)                                            */
 /* ------------------------------------------------------------------ */
 const buildMenuItems = (t) => [
   { text: t('dashboard'), icon: Home, path: '/dashboard', adminOnly: true },
@@ -251,13 +200,21 @@ const buildMenuItems = (t) => [
   { text: t('settings'), icon: Settings, path: '/settings', adminOnly: true },
 ];
 
+/* Full-bleed page paths — no side padding around children */
 const isFullBleedPath = (pathname) =>
   pathname === '/dashboard' ||
   pathname === '/admin/dashboard-reports' ||
   pathname.startsWith('/admin/reports') ||
   pathname.startsWith('/tasks') ||
   pathname === '/settings' ||
-  pathname.startsWith('/settings/');
+  pathname.startsWith('/settings/') ||
+  /* Full-bleed student pages */
+  pathname === '/getAllStudents' ||
+  pathname === '/createMultipleStudents' ||
+  pathname === '/deactivatedStudents' ||
+  pathname === '/createStudent' ||
+  pathname.startsWith('/editStudent') ||
+  pathname === '/transferStudents';
 
 function useClickOutside(ref, handler) {
   const handlerRef = useRef(handler);
@@ -274,72 +231,37 @@ function useClickOutside(ref, handler) {
 
 function useTheme() {
   useEffect(() => {
-    if (!document.getElementById('outfit-font')) {
-      const old = document.getElementById('fredoka-font');
-      if (old) old.remove();
-
+    if (!document.getElementById('inter-font')) {
       const link = document.createElement('link');
-      link.id = 'outfit-font';
+      link.id = 'inter-font';
       link.rel = 'stylesheet';
-      link.href =
-        'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Amiri:wght@400;700&display=swap';
+      link.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Amiri:wght@400;700&display=swap';
       document.head.appendChild(link);
     }
-
-    if (!document.getElementById('quranic-academy-theme-outfit-v2')) {
-      ['luqmaan-alxakiim-theme', 'luqmaan-alxakiim-theme-outfit', 'luqmaan-alxakiim-theme-outfit-v2'].forEach((id) => document.getElementById(id)?.remove());
-
+    if (!document.getElementById('qa-minimal-theme')) {
       const style = document.createElement('style');
-      style.id = 'quranic-academy-theme-outfit-v2';
+      style.id = 'qa-minimal-theme';
       style.textContent = `
-        .font-fredoka,
-        .font-fredoka * {
-          font-family: 'Outfit', ui-sans-serif, system-ui, -apple-system,
-                       'Segoe UI', Roboto, sans-serif;
+        .font-fredoka, .font-fredoka * {
+          font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         }
-
-        .font-fredoka input,
-        .font-fredoka textarea,
-        .font-fredoka select,
-        .font-fredoka button {
-          font-family: inherit;
-          font-size: inherit;
-          line-height: inherit;
-          letter-spacing: inherit;
+        .font-fredoka input, .font-fredoka textarea, .font-fredoka select, .font-fredoka button {
+          font-family: inherit; font-size: inherit; line-height: inherit; letter-spacing: inherit;
         }
-        .font-fredoka input::placeholder,
-        .font-fredoka textarea::placeholder { font-family: inherit; color: #64748b; opacity: 1; }
-
-        .font-fredoka .text-xs { font-size: .8125rem; line-height: 1.2rem; }
-        .font-fredoka .text-sm { font-size: .9375rem; line-height: 1.45rem; }
-
-        :where(.font-fredoka input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="button"]):not([type="submit"]):not([type="reset"]), .font-fredoka textarea, .font-fredoka select) {
-          min-height: 44px;
-          border: 1px solid #94a3b8;
-          background-color: #fff;
-          color: #0f172a;
-        }
-        :where(.font-fredoka textarea) { min-height: 96px; }
-        :where(.font-fredoka input:focus-visible, .font-fredoka textarea:focus-visible, .font-fredoka select:focus-visible) {
-          border-color: var(--ui-focus-border, #7c3aed);
-          outline: 3px solid var(--ui-focus-ring, rgb(124 58 237 / 18%));
-          outline-offset: 1px;
-        }
-        .font-fredoka input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-        .font-fredoka textarea,
-        .font-fredoka select { font-size: 16px !important; }
-
+        .font-fredoka input::placeholder, .font-fredoka textarea::placeholder { font-family: inherit; color: #B8B1C7; opacity: 1; }
         html, body { overflow-x: hidden; }
-
-        /* Freeze fix: only animate things that do not trigger full-document reflow. */
         .sidebar-anim { will-change: width; contain: layout paint style; }
-        .sidebar-item { transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
-        .sidebar-icon { transition: box-shadow 160ms ease; }
-
+        .sidebar-item { transition: background-color 160ms ease, color 160ms ease; }
         @keyframes f-pop { 0% { transform: scale(.98); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
         .f-pop { animation: f-pop .2s ease-out both; }
-        @media (prefers-reduced-motion: reduce) {
-          .f-pop { animation: none !important; }
+        @media (prefers-reduced-motion: reduce) { .f-pop { animation: none !important; } }
+
+        /* Brand text gradient — larger Quranic Academy name */
+        .qa-brand-gradient {
+          background: linear-gradient(135deg, #6D4AA8 0%, #9F7AE0 50%, #B68FE0 100%);
+          -webkit-background-clip: text;
+          background-clip: text;
+          color: transparent;
         }
       `;
       document.head.appendChild(style);
@@ -350,7 +272,7 @@ function useTheme() {
 const greetingFor = (hour, t) =>
   hour < 12 ? t('morning') : hour < 18 ? t('afternoon') : t('evening');
 
-function LiveClock({ theme, language }) {
+function LiveClock({ language }) {
   const [now, setNow] = useState(new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
@@ -362,13 +284,11 @@ function LiveClock({ theme, language }) {
   const date = now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
-    <div className={`flex items-center gap-3 rounded-2xl bg-gradient-to-br p-1 pr-4 shadow-lg ${theme.clock}`}>
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/20 text-white ring-1 ring-white/30">
-        <Clock className="h-4 w-4" />
-      </div>
+    <div className="flex items-center gap-2 rounded-lg border border-[#E9E4F2] bg-white px-3 py-1.5">
+      <Clock className="h-4 w-4 text-[#6D4AA8]" aria-hidden="true" />
       <div className="leading-tight">
-        <p className="text-sm font-semibold tabular-nums text-white">{time}</p>
-        <p className={`hidden text-[11px] md:block ${theme.clockSub}`}>{date}</p>
+        <p className="text-sm font-semibold tabular-nums text-[#1F1B2E]">{time}</p>
+        <p className="hidden text-[11px] text-[#6E6782] md:block">{date}</p>
       </div>
     </div>
   );
@@ -376,32 +296,27 @@ function LiveClock({ theme, language }) {
 
 function TeacherNotice({ onClose, role, username, t }) {
   const message =
-    role === 'teacher'
-      ? t('macalinNotice')
-      : role === 'admin'
-        ? t('maamuleNotice')
+    role === 'teacher' ? t('macalinNotice')
+      : role === 'admin' ? t('maamuleNotice')
         : '';
   if (!message) return null;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950 via-emerald-800 to-teal-700 py-3 pl-4 pr-14 text-white shadow-md ring-1 ring-amber-300/30">
-      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: starPattern('gold') }} />
-      <div className="relative flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-amber-500 text-emerald-950 shadow-lg shadow-amber-500/30">
-          <Sparkles className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-amber-200">
-            {greetingFor(new Date().getHours(), t)}{username ? `, ${username}` : ''}
-          </p>
-          <p className="text-base font-bold leading-snug sm:text-lg">{message}</p>
-        </div>
+    <div className="relative flex items-center gap-3 rounded-lg border border-[#E9E4F2] bg-white px-4 py-3">
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#F3EFFA] text-[#6D4AA8]">
+        <Sparkles className="h-4 w-4" aria-hidden="true" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-medium text-[#6E6782]">
+          {greetingFor(new Date().getHours(), t)}{username ? `, ${username}` : ''}
+        </p>
+        <p className="text-sm font-semibold text-[#1F1B2E]">{message}</p>
       </div>
       <button
         type="button"
         onClick={onClose}
         aria-label={t('closeNotice')}
-        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-xl bg-white/10 p-2 text-white/80 ring-1 ring-white/10 transition-colors hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200"
+        className="rounded-md p-1.5 text-[#6E6782] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8]"
       >
         <X className="h-4 w-4" />
       </button>
@@ -417,23 +332,32 @@ function SidebarContent({
   const profileImage =
     user?.profilePicture && user.profilePicture !== 'lama keenin sawir'
       ? user.profilePicture
-      : `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'User')}&background=random`;
+      : `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'User')}&background=EDE7F8&color=6D4AA8`;
 
   return (
-    <div dir={language === 'ar' ? 'rtl' : 'ltr'} className="relative flex h-full flex-col overflow-hidden bg-gradient-to-b from-emerald-950 via-emerald-900 to-teal-950 text-emerald-50">
-      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: starPattern('gold') }} />
-      <div className="pointer-events-none absolute -left-20 -top-20 h-64 w-64 rounded-full bg-amber-400/15 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 -right-16 h-64 w-64 rounded-full bg-teal-500/20 blur-3xl" />
-
-      <div className={`relative flex h-16 shrink-0 items-center ${collapsed ? 'justify-center px-2' : 'justify-between px-3'}`}>
-        <div className="flex items-center gap-2.5">
-          <div className="rounded-xl bg-gradient-to-br from-amber-300 via-amber-400 to-amber-600 p-[2px] shadow-lg shadow-amber-500/30">
-            <img src="/quranic-academy-logo.png" alt={t('appName')} className="h-10 w-10 rounded-[10px] object-contain" />
-          </div>
+    <div dir={language === 'ar' ? 'rtl' : 'ltr'} className="relative flex h-full flex-col bg-white">
+      {/* Brand — larger, gradient text */}
+      <div className={`flex h-20 shrink-0 items-center border-b border-[#E9E4F2] ${collapsed ? 'justify-center px-2' : 'justify-between px-4'}`}>
+        <div className="flex items-center gap-3">
+          <img
+            src="/quranic-academy-logo.png"
+            alt={t('appName')}
+            className="h-11 w-11 shrink-0 rounded-xl object-contain shadow-sm ring-1 ring-[#E9E4F2]"
+          />
           {!collapsed && (
-            <div className="flex flex-col leading-tight">
-              <span className="text-[11px] font-medium text-emerald-200" style={{ fontFamily: ARABIC_FONT }}>QURANIC</span>
-              <span className="bg-gradient-to-r from-amber-200 to-white bg-clip-text text-xl font-bold text-transparent" style={{ fontFamily: ARABIC_FONT }}>ACADEMY</span>
+            <div className="flex flex-col leading-none">
+              <span
+                className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#6E6782]"
+                style={{ fontFamily: ARABIC_FONT }}
+              >
+                QURANIC
+              </span>
+              <span
+                className="qa-brand-gradient mt-0.5 text-xl font-extrabold leading-tight tracking-tight"
+                style={{ fontFamily: ARABIC_FONT }}
+              >
+                ACADEMY
+              </span>
             </div>
           )}
         </div>
@@ -441,7 +365,7 @@ function SidebarContent({
         {onClose && (
           <button
             onClick={onClose}
-            className="rounded-xl bg-white/5 p-2 text-emerald-100 transition-colors hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 lg:hidden"
+            className="rounded-md p-2 text-[#6E6782] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8] lg:hidden"
             aria-label={t('sidebarClose')}
           >
             <X className="h-5 w-5" />
@@ -450,7 +374,7 @@ function SidebarContent({
         {!collapsed && onToggleCollapse && (
           <button
             onClick={onToggleCollapse}
-            className="hidden rounded-lg bg-white/5 p-1.5 text-emerald-100 transition-colors hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 lg:inline-flex"
+            className="hidden rounded-md p-1.5 text-[#6E6782] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8] lg:inline-flex"
             aria-label={t('sidebarCollapse')}
             title={t('sidebarCollapse')}
           >
@@ -462,7 +386,7 @@ function SidebarContent({
       {collapsed && onToggleCollapse && (
         <button
           onClick={onToggleCollapse}
-          className="relative mx-auto mb-1 hidden rounded-lg bg-white/5 p-1.5 text-emerald-100 transition-colors hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 lg:inline-flex"
+          className="mx-auto my-1 hidden rounded-md p-1.5 text-[#6E6782] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8] lg:inline-flex"
           aria-label={t('sidebarExpand')}
           title={t('sidebarExpand')}
         >
@@ -470,19 +394,13 @@ function SidebarContent({
         </button>
       )}
 
-      <div className="relative mx-3 flex items-center gap-2 text-amber-300/80" aria-hidden="true">
-        <span className="h-px flex-1 bg-gradient-to-r from-transparent to-amber-300/50" />
-        {!collapsed && <span className="h-1.5 w-1.5 rotate-45 bg-amber-300" />}
-        <span className="h-px flex-1 bg-gradient-to-l from-transparent to-amber-300/50" />
-      </div>
-
-      <nav className={`custom-scrollbar relative flex-1 space-y-1 overflow-y-auto py-3 ${collapsed ? 'px-2' : 'px-2.5'}`}>
-        {items.map((item, index) => {
+      {/* Navigation */}
+      <nav className={`flex-1 space-y-0.5 overflow-y-auto py-3 ${collapsed ? 'px-2' : 'px-2.5'}`}>
+        {items.map((item) => {
           const Icon = item.icon;
           const hasSub = item.subItems?.length > 0;
           const isActive = pathname.startsWith(item.path) || item.subItems?.some((sub) => pathname === sub.path);
           const isOpen = activeParent === item.text;
-          const tone = TONES[index % TONES.length];
 
           return (
             <div key={item.text}>
@@ -502,36 +420,26 @@ function SidebarContent({
                     onItemClick?.();
                   }
                 }}
-                className={`sidebar-item group relative flex w-full items-center rounded-xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
-                  collapsed ? 'justify-center py-1.5' : 'gap-2.5 px-1.5 py-1.5 text-sm'
+                className={`sidebar-item group flex w-full items-center rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8] ${
+                  collapsed ? 'justify-center py-2' : 'gap-2.5 px-2 py-2 text-sm'
                 } ${
                   isActive
-                    ? 'bg-white/10 font-medium text-white ring-1 ring-amber-300/25'
-                    : 'text-emerald-100/90 hover:bg-white/5 hover:text-white'
+                    ? 'bg-[#EDE7F8] font-medium text-[#6D4AA8]'
+                    : 'text-[#1F1B2E] hover:bg-[#F3EFFA]'
                 }`}
               >
-                {isActive && (
-                  <span className="absolute -left-2.5 top-1/2 h-6 w-1.5 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-amber-300 to-amber-500" />
-                )}
-                <span
-                  className={`sidebar-icon flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-white ${tone} ${
-                    isActive ? 'shadow-md' : 'opacity-85 group-hover:opacity-100'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
+                <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#6D4AA8]' : 'text-[#6E6782] group-hover:text-[#6D4AA8]'}`} aria-hidden="true" />
                 {!collapsed && <span className="flex-1 truncate">{item.text}</span>}
                 {!collapsed && hasSub && (
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''} ${
-                      isActive ? 'text-amber-300' : 'text-emerald-300/60'
-                    }`}
+                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#6D4AA8]' : 'text-[#B8B1C7]'}`}
+                    aria-hidden="true"
                   />
                 )}
               </button>
 
               {hasSub && isOpen && !collapsed && (
-                <div className="ml-[18px] mt-1 space-y-0.5 border-l-2 border-dashed border-amber-300/20 pl-3">
+                <div className="ml-4 mt-1 space-y-0.5 border-l border-[#E9E4F2] pl-3">
                   {item.subItems.map((sub) => {
                     const SubIcon = sub.icon;
                     const isSubActive = pathname === sub.path;
@@ -547,18 +455,13 @@ function SidebarContent({
                           navigate(sub.path);
                           onItemClick?.();
                         }}
-                        className={`sidebar-item relative flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
+                        className={`sidebar-item flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8] ${
                           isSubActive
-                            ? 'bg-gradient-to-r from-amber-400/25 to-emerald-500/10 font-medium text-white'
-                            : 'text-emerald-200/80 hover:bg-white/5 hover:text-white'
+                            ? 'bg-[#EDE7F8] font-medium text-[#6D4AA8]'
+                            : 'text-[#6E6782] hover:bg-[#F3EFFA] hover:text-[#6D4AA8]'
                         }`}
                       >
-                        <span
-                          className={`absolute -left-[18px] h-2 w-2 rounded-full ring-4 ring-emerald-900 ${
-                            isSubActive ? 'bg-amber-300' : 'bg-emerald-600'
-                          }`}
-                        />
-                        <SubIcon className={`h-3.5 w-3.5 shrink-0 ${isSubActive ? 'text-amber-300' : ''}`} />
+                        <SubIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="truncate">{sub.text}</span>
                       </button>
                     );
@@ -570,16 +473,17 @@ function SidebarContent({
         })}
       </nav>
 
-      <div className="relative shrink-0 p-2">
-        <div className={`flex items-center rounded-xl bg-gradient-to-br from-white/10 to-white/5 ring-1 ring-amber-300/20 ${collapsed ? 'justify-center p-1.5' : 'gap-2.5 p-2'}`}>
+      {/* Profile */}
+      <div className="shrink-0 border-t border-[#E9E4F2] p-2">
+        <div className={`flex items-center rounded-md ${collapsed ? 'justify-center p-1.5' : 'gap-2.5 p-2'}`}>
           <div className="relative" title={collapsed ? user?.username : undefined}>
-            <img src={profileImage} alt={user?.username || 'User profile'} className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-amber-300/70" />
-            <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-400 ring-2 ring-emerald-950" />
+            <img src={profileImage} alt={user?.username || 'User profile'} className="h-8 w-8 shrink-0 rounded-full object-cover" />
+            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-[#6D4AA8] ring-2 ring-white" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">{user?.username || ''}</p>
-              <p className="truncate text-[11px] text-amber-200">{localizedRole(user?.role, t)}</p>
+              <p className="truncate text-sm font-medium text-[#1F1B2E]">{user?.username || ''}</p>
+              <p className="truncate text-[11px] text-[#6E6782]">{localizedRole(user?.role, t)}</p>
             </div>
           )}
         </div>
@@ -596,19 +500,11 @@ function DashboardLayout({ children }) {
   const [isProfileEditOpen, setIsProfileEditOpen] = useState(false);
   const [showTeacherNotice, setShowTeacherNotice] = useState(true);
   const [collapsed, setCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem('sidebar-collapsed') === '1';
-    } catch {
-      return false;
-    }
+    try { return localStorage.getItem('sidebar-collapsed') === '1'; } catch { return false; }
   });
   const setSidebarCollapsed = (value) => {
     setCollapsed(value);
-    try {
-      localStorage.setItem('sidebar-collapsed', value ? '1' : '0');
-    } catch {
-      /* storage unavailable */
-    }
+    try { localStorage.setItem('sidebar-collapsed', value ? '1' : '0'); } catch { /* storage unavailable */ }
   };
   const [profileForm, setProfileForm] = useState({
     username: '', email: '', fullName: '', phone: '', gender: '', preferredLanguage: '', profilePicture: '',
@@ -622,7 +518,6 @@ function DashboardLayout({ children }) {
   const isTeacherPanel = user?.role === 'teacher';
   const isDisciplinePage = isTeacherPanel && location.pathname.startsWith('/teacher/discipline');
   const isFullBleed = !isTeacherPanel && isFullBleedPath(location.pathname);
-  const T = isTeacherPanel ? THEMES.teacher : THEMES.admin;
 
   const childrenContainerRef = useRef(null);
   const notificationsRef = useRef(null);
@@ -644,14 +539,10 @@ function DashboardLayout({ children }) {
         profilePicture: user.profilePicture || '',
       });
     }
-
     setSidebarOpen(false);
     setNotificationsOpen(false);
     setProfileDropdownOpen(false);
-
-    if (childrenContainerRef.current) {
-      childrenContainerRef.current.scrollTop = 0;
-    }
+    if (childrenContainerRef.current) childrenContainerRef.current.scrollTop = 0;
 
     const currentParent = buildMenuItems(t).find(
       (item) =>
@@ -709,7 +600,7 @@ function DashboardLayout({ children }) {
   const profileImage =
     user?.profilePicture && user.profilePicture !== 'lama dhigin sawir'
       ? user.profilePicture
-      : `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'User')}&background=random`;
+      : `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.username || 'User')}&background=EDE7F8&color=6D4AA8`;
 
   const filteredMenuItems = buildMenuItems(t)
     .map((item) => ({
@@ -767,43 +658,37 @@ function DashboardLayout({ children }) {
     onLogout: handleLogout,
   };
 
-  const inputClass = `w-full rounded-xl border-2 border-stone-300 bg-stone-50 px-4 py-2.5 text-base font-medium text-stone-900 outline-none transition-colors hover:border-stone-400 focus:bg-white focus:ring-4 ${T.inputFocus}`;
+  const inputClass = 'w-full rounded-md border border-[#E9E4F2] bg-white px-3 py-2 text-sm text-[#1F1B2E] outline-none transition-colors focus:border-[#6D4AA8] focus:ring-2 focus:ring-[#6D4AA8]/15';
 
   const showNotice = showTeacherNotice && user && ['admin'].includes(user.role);
 
   return (
     <div
-      className={`font-fredoka relative flex h-screen w-full bg-gradient-to-br antialiased ${T.page}`}
+      className="font-fredoka relative flex h-screen w-full bg-[#F7F5FA] antialiased"
       style={{ '--ui-focus-border': T.focusBorder, '--ui-focus-ring': T.focusRing }}
       aria-busy={isLoggingOut}
     >
       {isLoggingOut && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-4 bg-slate-950/70"
-        >
-          <span className={`flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br shadow-xl ${T.spinner}`}>
-            <Loader2 className="h-7 w-7 animate-spin text-white" aria-hidden="true" />
-          </span>
+        <div role="status" aria-live="polite" className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-3 bg-[#1F1B2E]/70">
+          <Loader2 className="h-8 w-8 animate-spin text-white" aria-hidden="true" />
           <p className="text-sm font-medium text-white">{t('signingOut2')}</p>
           <p className="text-xs text-white/70">{t('signingOutWait')}</p>
         </div>
       )}
-      <div className={`pointer-events-none absolute -right-24 top-24 h-96 w-96 rounded-full blur-3xl ${T.blobA}`} />
-      <div className={`pointer-events-none absolute -left-10 bottom-0 h-80 w-80 rounded-full blur-3xl ${T.blobB}`} />
 
+      {/* Mobile menu button */}
       {!isTeacherPanel && !sidebarOpen && (
         <button
           type="button"
           onClick={() => setSidebarOpen(true)}
           aria-label={t('openMenu')}
-          className={`fixed ${isArabic ? 'right-3' : 'left-3'} top-3 z-40 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-emerald-800 shadow-xl shadow-emerald-950/20 ring-1 ring-emerald-200 transition-colors hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:hidden`}
+          className={`fixed ${isArabic ? 'right-3' : 'left-3'} top-3 z-40 flex h-10 w-10 items-center justify-center rounded-md border border-[#E9E4F2] bg-white text-[#6D4AA8] shadow-sm transition-colors hover:bg-[#F3EFFA] lg:hidden`}
         >
           <Menu className="h-5 w-5" />
         </button>
       )}
 
+      {/* Mobile sidebar */}
       {!isTeacherPanel && (
         <Transition
           show={sidebarOpen}
@@ -815,7 +700,7 @@ function DashboardLayout({ children }) {
           leaveTo={isArabic ? 'translate-x-full' : '-translate-x-full'}
         >
           {(ref) => (
-            <div ref={ref} className={`sidebar-anim fixed inset-y-0 ${isArabic ? 'right-0' : 'left-0'} z-50 w-64 shadow-2xl lg:hidden`}>
+            <div ref={ref} className={`sidebar-anim fixed inset-y-0 ${isArabic ? 'right-0' : 'left-0'} z-50 w-64 border-r border-[#E9E4F2] bg-white shadow-lg lg:hidden`}>
               <SidebarContent
                 {...sidebarProps}
                 onItemClick={() => setSidebarOpen(false)}
@@ -827,15 +712,13 @@ function DashboardLayout({ children }) {
       )}
 
       {!isTeacherPanel && sidebarOpen && (
-        <div
-          onClick={() => setSidebarOpen(false)}
-          className="fixed inset-0 z-40 bg-emerald-950/50 lg:hidden"
-        />
+        <div onClick={() => setSidebarOpen(false)} className="fixed inset-0 z-40 bg-[#1F1B2E]/30 lg:hidden" />
       )}
 
+      {/* Desktop sidebar */}
       {!isTeacherPanel && (
         <aside
-          className={`sidebar-anim fixed inset-y-0 ${isArabic ? 'right-0' : 'left-0'} z-30 hidden shadow-2xl shadow-emerald-950/30 transition-[width] duration-200 ease-out lg:block ${
+          className={`sidebar-anim fixed inset-y-0 ${isArabic ? 'right-0' : 'left-0'} z-30 hidden border-r border-[#E9E4F2] bg-white transition-[width] duration-200 ease-out lg:block ${
             collapsed ? 'w-[4.5rem]' : 'w-60'
           }`}
         >
@@ -853,6 +736,7 @@ function DashboardLayout({ children }) {
           isTeacherPanel ? '' : isArabic ? (collapsed ? 'lg:mr-[4.5rem]' : 'lg:mr-60') : (collapsed ? 'lg:ml-[4.5rem]' : 'lg:ml-60')
         }`}
       >
+        {/* Profile edit modal */}
         <Transition
           show={isProfileEditOpen}
           enter="transition-opacity ease-out duration-150"
@@ -863,39 +747,36 @@ function DashboardLayout({ children }) {
           leaveTo="opacity-0"
         >
           {(ref) => (
-            <div ref={ref} className="font-fredoka fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 sm:items-center sm:p-4">
-              <div className="w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl ring-1 ring-white/20 sm:rounded-3xl">
-                <div className={`relative bg-gradient-to-br px-6 pb-14 pt-5 ${T.panelHead}`}>
-                  <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: starPattern(T.star) }} />
-                  <div className="relative flex items-start justify-between">
-                    <div>
-                      <h3 className="text-xl font-semibold text-white">{t('editProfile')}</h3>
-                      <p className={`text-sm ${T.panelSub}`}>{t('profileDescription')}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsProfileEditOpen(false)}
-                      aria-label={t('closeLabel')}
-                      className="rounded-xl bg-white/15 p-2 text-white transition-colors hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                      <X className="h-4 w-4" />
-                    </button>
+            <div ref={ref} className="font-fredoka fixed inset-0 z-50 flex items-end justify-center bg-[#1F1B2E]/40 p-0 sm:items-center sm:p-4">
+              <div className="w-full max-w-md overflow-hidden rounded-t-2xl bg-white shadow-xl ring-1 ring-[#E9E4F2] sm:rounded-2xl">
+                <div className="flex items-center justify-between border-b border-[#E9E4F2] px-6 py-4">
+                  <div>
+                    <h3 className="text-lg font-semibold text-[#1F1B2E]">{t('editProfile')}</h3>
+                    <p className="text-sm text-[#6E6782]">{t('profileDescription')}</p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsProfileEditOpen(false)}
+                    aria-label={t('closeLabel')}
+                    className="rounded-md p-2 text-[#6E6782] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
 
-                <form onSubmit={handleProfileSave} className="-mt-10 space-y-4 px-6 pb-6">
+                <form onSubmit={handleProfileSave} className="space-y-4 px-6 py-5">
                   <div className="flex flex-col items-center gap-3">
                     <div className="relative">
                       <img
                         src={
                           profileForm.profilePicture && profileForm.profilePicture !== 'lama keenin sawir'
                             ? profileForm.profilePicture
-                            : `https://ui-avatars.com/api/?name=${encodeURIComponent(profileForm.username || user?.username || 'User')}&background=random`
+                            : `https://ui-avatars.com/api/?name=${encodeURIComponent(profileForm.username || user?.username || 'User')}&background=EDE7F8&color=6D4AA8`
                         }
                         alt={t('profilePreview')}
-                        className="h-24 w-24 rounded-full object-cover shadow-xl ring-4 ring-white"
+                        className="h-20 w-20 rounded-full object-cover ring-2 ring-[#E9E4F2]"
                       />
-                      <label className="absolute -bottom-1 -right-1 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-emerald-950 shadow-lg ring-2 ring-white transition-colors hover:bg-amber-400">
+                      <label className="absolute -bottom-1 -right-1 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#E9E4F2] bg-white text-[#6D4AA8] shadow-sm transition-colors hover:bg-[#F3EFFA]">
                         <Camera className="h-4 w-4" />
                         <input type="file" accept="image/*" className="hidden" onChange={handleProfileImageChange} />
                       </label>
@@ -903,69 +784,41 @@ function DashboardLayout({ children }) {
                   </div>
 
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-stone-700">{t('usernameLabel3')}</label>
-                    <input
-                      type="text"
-                      value={profileForm.username}
-                      onChange={(e) => setProfileForm((prev) => ({ ...prev, username: e.target.value }))}
-                      className={inputClass}
-                    />
+                    <label className="mb-1.5 block text-sm font-medium text-[#1F1B2E]">{t('usernameLabel3')}</label>
+                    <input type="text" value={profileForm.username} onChange={(e) => setProfileForm((prev) => ({ ...prev, username: e.target.value }))} className={inputClass} />
                   </div>
-
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-stone-700">{t('emailLabel3')}</label>
-                    <input
-                      type="email"
-                      value={profileForm.email}
-                      onChange={(e) => setProfileForm((prev) => ({ ...prev, email: e.target.value }))}
-                      className={inputClass}
-                    />
+                    <label className="mb-1.5 block text-sm font-medium text-[#1F1B2E]">{t('emailLabel3')}</label>
+                    <input type="email" value={profileForm.email} onChange={(e) => setProfileForm((prev) => ({ ...prev, email: e.target.value }))} className={inputClass} />
                   </div>
-
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-stone-700">{t('fullNameLabel')}</label>
-                    <input
-                      type="text"
-                      value={profileForm.fullName}
-                      onChange={(e) => setProfileForm((prev) => ({ ...prev, fullName: e.target.value }))}
-                      className={inputClass}
-                    />
+                    <label className="mb-1.5 block text-sm font-medium text-[#1F1B2E]">{t('fullNameLabel')}</label>
+                    <input type="text" value={profileForm.fullName} onChange={(e) => setProfileForm((prev) => ({ ...prev, fullName: e.target.value }))} className={inputClass} />
                   </div>
-
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-stone-700">{t('phone')}</label>
-                    <input
-                      type="tel"
-                      value={profileForm.phone}
-                      onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))}
-                      className={inputClass}
-                    />
+                    <label className="mb-1.5 block text-sm font-medium text-[#1F1B2E]">{t('phone')}</label>
+                    <input type="tel" value={profileForm.phone} onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))} className={inputClass} />
                   </div>
-
                   <div>
-                    <label className="mb-1.5 block text-sm font-semibold text-stone-700">{t('preferredLanguage')}</label>
-                    <select
-                      value={profileForm.preferredLanguage}
-                      onChange={(e) => setProfileForm((prev) => ({ ...prev, preferredLanguage: e.target.value }))}
-                      className={inputClass}
-                    >
+                    <label className="mb-1.5 block text-sm font-medium text-[#1F1B2E]">{t('preferredLanguage')}</label>
+                    <select value={profileForm.preferredLanguage} onChange={(e) => setProfileForm((prev) => ({ ...prev, preferredLanguage: e.target.value }))} className={inputClass}>
                       <option value="en">English</option>
                       <option value="so">Soomaali</option>
                       <option value="ar">العربية</option>
                     </select>
                   </div>
 
-                  <div className="flex justify-end gap-3 pt-2">
+                  <div className="flex justify-end gap-2 pt-2">
                     <button
                       type="button"
                       onClick={() => setIsProfileEditOpen(false)}
-                      className="min-h-12 rounded-xl border-2 border-stone-300 px-5 text-sm font-bold text-stone-700 transition-colors hover:bg-stone-100"
+                      className="rounded-md border border-[#E9E4F2] bg-white px-4 py-2 text-sm font-medium text-[#1F1B2E] transition-colors hover:bg-[#F3EFFA]"
                     >
                       {t('cancelBtn')}
                     </button>
                     <button
                       type="submit"
-                      className={`min-h-12 rounded-xl bg-gradient-to-r px-6 text-sm font-bold text-white shadow-lg transition-colors hover:brightness-110 ${T.primary}`}
+                      className="rounded-md bg-[#6D4AA8] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[#5A3C8E]"
                     >
                       {t('saveChanges')}
                     </button>
@@ -976,69 +829,61 @@ function DashboardLayout({ children }) {
           )}
         </Transition>
 
-        <header className="relative z-20 flex h-16 shrink-0 items-center justify-between border-b border-white/60 bg-white/85 px-4 shadow-sm shadow-emerald-900/5 sm:h-[4.5rem] sm:px-6">
-          <div className={`absolute inset-x-0 top-0 h-1 bg-gradient-to-r ${T.accentBar}`} />
-
+        {/* Top bar */}
+        <header className="relative z-20 flex h-16 shrink-0 items-center justify-between border-b border-[#E9E4F2] bg-white px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             {isTeacherPanel && location.pathname !== '/teacher/dashboard' && (
               <button
                 type="button"
                 onClick={() => navigate('/teacher/dashboard')}
-                className={`inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 ${T.softBtn}`}
+                className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[#6D4AA8] transition-colors hover:bg-[#F3EFFA]"
               >
                 <Home className="h-5 w-5" aria-hidden="true" />
                 <span className="hidden sm:inline">{t('returnPanel')}</span>
-                <span className="sr-only sm:hidden">{t('returnPanel')}</span>
               </button>
             )}
 
-            <span className={`hidden h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-white shadow-lg sm:flex ${T.iconTile}`}>
-              <HeaderIcon className="h-5 w-5" />
+            <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md bg-[#F3EFFA] text-[#6D4AA8] sm:flex">
+              <HeaderIcon className="h-5 w-5" aria-hidden="true" />
             </span>
 
             <div className="min-w-0">
-              <h1 className="truncate text-xl font-semibold text-stone-900">
+              <h1 className="truncate text-lg font-semibold text-[#1F1B2E]">
                 {isTeacherPanel
                   ? teacherPageTitles[location.pathname] || t('teacherPanel')
                   : currentItem?.text || t('dashboard')}
               </h1>
               {!isTeacherPanel && currentSub && (
-                <p className="flex items-center gap-1 truncate text-xs text-stone-500">
+                <p className="flex items-center gap-1 truncate text-xs text-[#6E6782]">
                   <span>{currentItem.text}</span>
-                  <ChevronRight className="h-3 w-3" />
-                  <span className={`rounded-full px-2 py-0.5 font-medium ${T.crumb}`}>{currentSub.text}</span>
+                  <ChevronRight className="h-3 w-3" aria-hidden="true" />
+                  <span className="font-medium text-[#6D4AA8]">{currentSub.text}</span>
                 </p>
               )}
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <LiveClock theme={T} language={language} />
+            <LiveClock language={language} />
 
-            <div className="relative">
-              <button
-                onClick={() => {}}
-                className="flex items-center gap-2 rounded-xl bg-stone-100 px-3 py-2 text-xs font-medium text-stone-600"
-                  aria-label={t('currentLanguage')}
-                disabled
-              >
-                <Globe className="h-3 w-3" />
-                <span className="capitalize">
-                  {language === 'en' ? 'English' : language === 'so' ? 'Soomaali' : 'العربية'}
-                </span>
-              </button>
-            </div>
+            <button
+              disabled
+              className="hidden items-center gap-2 rounded-md border border-[#E9E4F2] bg-white px-3 py-1.5 text-xs font-medium text-[#6E6782] sm:flex"
+              aria-label={t('currentLanguage')}
+            >
+              <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+              <span className="capitalize">
+                {language === 'en' ? 'English' : language === 'so' ? 'Soomaali' : 'العربية'}
+              </span>
+            </button>
 
             <div className="relative" ref={notificationsRef}>
               <button
-                onClick={() => {
-                  setNotificationsOpen(!notificationsOpen);
-                  setProfileDropdownOpen(false);
-                }}
-                className={`relative rounded-2xl bg-stone-100 p-3 text-stone-600 transition-colors focus:outline-none focus-visible:ring-2 ${T.iconBtn}`}
-                  aria-label={t('notifications')}
+                onClick={() => { setNotificationsOpen(!notificationsOpen); setProfileDropdownOpen(false); }}
+                className="relative rounded-md border border-[#E9E4F2] bg-white p-2 text-[#6E6782] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8]"
+                aria-label={t('notifications')}
               >
-                <Bell className="h-5 w-5" />
+                <Bell className="h-5 w-5" aria-hidden="true" />
               </button>
 
               <Transition
@@ -1051,44 +896,35 @@ function DashboardLayout({ children }) {
                 leaveTo="opacity-0"
               >
                 {(ref) => (
-                  <div
-                    ref={ref}
-                    className="absolute right-0 z-50 mt-3 w-80 origin-top-right overflow-hidden rounded-3xl bg-white shadow-2xl shadow-emerald-900/20 ring-1 ring-slate-900/5"
-                  >
-                    <div className={`bg-gradient-to-r px-5 py-4 ${T.notifHead}`}>
-                      <span className="font-semibold text-white">{t('notifications')}</span>
+                  <div ref={ref} className="absolute right-0 z-50 mt-2 w-80 origin-top-right overflow-hidden rounded-lg border border-[#E9E4F2] bg-white shadow-lg">
+                    <div className="border-b border-[#E9E4F2] px-4 py-3">
+                      <span className="text-sm font-semibold text-[#1F1B2E]">{t('notifications')}</span>
                     </div>
-
-                    <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
-                      <span className={`flex h-12 w-12 items-center justify-center rounded-full ${T.menuIcon}`}>
-                        <Bell className="h-5 w-5" />
+                    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F3EFFA] text-[#6D4AA8]">
+                        <Bell className="h-5 w-5" aria-hidden="true" />
                       </span>
-                      <p className="text-sm font-semibold text-stone-800">{t('noNotifications')}</p>
-                      <p className="text-xs text-stone-500">{t('notificationsDesc')}</p>
+                      <p className="text-sm font-medium text-[#1F1B2E]">{t('noNotifications')}</p>
+                      <p className="text-xs text-[#6E6782]">{t('notificationsDesc')}</p>
                     </div>
                   </div>
                 )}
               </Transition>
             </div>
 
-            <div className="hidden h-8 w-px bg-stone-200 sm:block" />
+            <div className="hidden h-6 w-px bg-[#E9E4F2] sm:block" />
 
             <div className="relative" ref={profileRef}>
               <button
-                className={`flex items-center gap-2.5 rounded-2xl py-1 pl-1 pr-2.5 transition-colors focus:outline-none focus-visible:ring-2 ${T.profileHover}`}
-                onClick={() => {
-                  setProfileDropdownOpen(!profileDropdownOpen);
-                  setNotificationsOpen(false);
-                }}
+                className="flex items-center gap-2 rounded-md py-1 pl-1 pr-2 transition-colors hover:bg-[#F3EFFA]"
+                onClick={() => { setProfileDropdownOpen(!profileDropdownOpen); setNotificationsOpen(false); }}
               >
-                <span className={`rounded-full bg-gradient-to-br p-[2px] ${T.avatarRing}`}>
-                  <img src={profileImage} alt={user?.username || 'User profile'} className="h-10 w-10 rounded-full object-cover ring-2 ring-white" />
-                </span>
+                <img src={profileImage} alt={user?.username || 'User profile'} className="h-8 w-8 rounded-full object-cover" />
                 <div className="hidden text-left sm:block">
-                  <p className="text-sm font-semibold leading-tight text-stone-800">{user?.username || ''}</p>
-                  <p className="text-[11px] leading-tight text-stone-500">{localizedRole(user?.role, t)}</p>
+                  <p className="text-sm font-medium leading-tight text-[#1F1B2E]">{user?.username || ''}</p>
+                  <p className="text-[11px] leading-tight text-[#6E6782]">{localizedRole(user?.role, t)}</p>
                 </div>
-                <ChevronDown className={`h-4 w-4 text-stone-400 transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`h-4 w-4 text-[#B8B1C7] transition-transform duration-200 ${profileDropdownOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
               </button>
 
               <Transition
@@ -1101,23 +937,19 @@ function DashboardLayout({ children }) {
                 leaveTo="opacity-0"
               >
                 {(ref) => (
-                  <div
-                    ref={ref}
-                    className="absolute right-0 z-50 mt-3 w-72 origin-top-right overflow-hidden rounded-3xl bg-white shadow-2xl shadow-emerald-900/20 ring-1 ring-slate-900/5"
-                  >
-                    <div className={`relative flex items-center gap-3 bg-gradient-to-br px-5 py-5 ${T.panelHead}`}>
-                      <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: starPattern(T.star) }} />
-                      <img src={profileImage} alt={user?.username || 'User profile'} className="relative h-12 w-12 shrink-0 rounded-full object-cover ring-2 ring-amber-300" />
-                      <div className="relative min-w-0">
-                        <p className="truncate font-semibold text-white">{user?.username || ''}</p>
-                        <p className={`truncate text-xs ${T.panelSub}`}>{user?.email || ''}</p>
-                        <span className="mt-1.5 inline-block rounded-full bg-amber-300 px-2.5 py-0.5 text-[11px] font-semibold text-amber-950">
+                  <div ref={ref} className="absolute right-0 z-50 mt-2 w-72 origin-top-right overflow-hidden rounded-lg border border-[#E9E4F2] bg-white shadow-lg">
+                    <div className="flex items-center gap-3 border-b border-[#E9E4F2] px-4 py-4">
+                      <img src={profileImage} alt={user?.username || 'User profile'} className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-[#1F1B2E]">{user?.username || ''}</p>
+                        <p className="truncate text-xs text-[#6E6782]">{user?.email || ''}</p>
+                        <span className="mt-1 inline-block rounded bg-[#EDE7F8] px-2 py-0.5 text-[11px] font-medium text-[#6D4AA8]">
                           {localizedRole(user?.role, t)}
                         </span>
                       </div>
                     </div>
 
-                    <div className="p-2">
+                    <div className="p-1.5">
                       <button
                         onClick={() => {
                           setProfileForm({
@@ -1127,21 +959,17 @@ function DashboardLayout({ children }) {
                           });
                           setIsProfileEditOpen(true);
                         }}
-                        className={`flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-stone-700 transition-colors ${T.menuHover}`}
+                        className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#1F1B2E] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8]"
                       >
-                        <span className={`flex h-8 w-8 items-center justify-center rounded-xl ${T.menuIcon}`}>
-                          <UserCog className="h-4 w-4" />
-                        </span>
+                        <UserCog className="h-4 w-4 text-[#6E6782]" aria-hidden="true" />
                         {t('editProfile')}
                       </button>
                       <button
                         onClick={handleLogout}
                         disabled={isLoggingOut}
-                        className="mt-1 flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left text-sm font-medium text-stone-700 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="mt-0.5 flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-[#1F1B2E] transition-colors hover:bg-[#F3EFFA] hover:text-[#6D4AA8] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
-                          {isLoggingOut ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
-                        </span>
+                        {isLoggingOut ? <Loader2 className="h-4 w-4 animate-spin text-[#6E6782]" /> : <LogOut className="h-4 w-4 text-[#6E6782]" aria-hidden="true" />}
                         {isLoggingOut ? t('signingOut') : t('exit')}
                       </button>
                     </div>
@@ -1152,6 +980,7 @@ function DashboardLayout({ children }) {
           </div>
         </header>
 
+        {/* Main content */}
         <div className={`relative flex-1 ${isDisciplinePage ? 'overflow-visible' : 'overflow-hidden'}`}>
           <main
             ref={childrenContainerRef}
@@ -1170,10 +999,12 @@ function DashboardLayout({ children }) {
               <HolidayBanner />
             </div>
 
-            <footer className={`mt-8 w-full ${isTeacherPanel || isFullBleed ? 'px-4 pb-4' : 'px-2 pb-2'} pt-6 text-center`}>
-              <div className={`mx-auto mb-4 h-px w-full bg-gradient-to-r from-transparent to-transparent ${T.footerLine}`} />
-              <p className="font-medium text-stone-700">{t('footerText')} {new Date().getFullYear()}</p>
-              <p className="mt-1 text-xs text-stone-500">{t('version')}</p>
+            {/* Footer */}
+            <footer className={`mt-8 w-full ${isTeacherPanel || isFullBleed ? 'px-4 pb-4' : 'px-2 pb-2'} pt-4 text-center`}>
+              <div className="mx-auto mb-3 h-px w-full bg-[#E9E4F2]" />
+              <p className="text-xs font-medium text-[#6E6782]">
+                © 2026 All rights reserved by QuranicAcademy.org
+              </p>
             </footer>
           </main>
         </div>
