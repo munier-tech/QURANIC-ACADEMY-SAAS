@@ -22,29 +22,14 @@ import RecordExportActions from '../common/RecordExportActions';
 /* Shared data helpers                                                 */
 /* ================================================================== */
 
-const ReportPage = ({ children, title, description }) => <div className="p-4"><h1 className="text-xl font-bold">{title}</h1>{description && <p className="text-sm text-gray-500">{description}</p>}{children}</div>;
-const Panel = ({ children }) => <div className="p-4 border rounded">{children}</div>;
-const PanelHeader = ({ children }) => <div className="font-semibold mb-2">{children}</div>;
-const DataTable = ({ headers, rows }) => <table><thead><tr>{(headers||[]).map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>{(rows||[]).map((r,i)=><tr key={i}>{(r||[]).map((c,j)=><td key={j}>{c}</td>)}</tr>)}</tbody></table>;
-const EmptyState = ({ children }) => <div>{children}</div>;
-const ErrorNote = ({ children }) => <div className="text-red-500">{children}</div>;
-const Field = ({ children }) => <div>{children}</div>;
-const HowItWorks = () => null;
-const IconField = ({ children }) => <div>{children}</div>;
-const LoadingState = () => <div>Loading...</div>;
-const Pill = ({ children }) => <span>{children}</span>;
-const ProgressBar = () => null;
-const Stat = ({ children }) => <div>{children}</div>;
-const StatGrid = ({ children }) => <div>{children}</div>;
 const asId = (x) => x?._id || x?.id || x;
-const fieldClass = "border rounded px-2 py-1";
-const formatDate = (d) => d ? new Date(d).toLocaleDateString() : "";
+const pick = (o, k) => o?.[k];
+const formatDate = (d) => (d ? new Date(d).toLocaleDateString() : '');
 const formatNumber = (n) => n;
 const getCurrentAcademicYear = () => new Date().getFullYear().toString();
-const ghostButtonClass = "px-3 py-1 border rounded";
-const pick = (o,k) => o?.[k];
-const primaryButtonClass = "px-3 py-1 bg-purple-600 text-white rounded";
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => new Date().toISOString().slice(0, 10);
+const isRangeInvalid = (start, end) => Boolean(start && end && end < start);
+const RANGE_ERROR = 'Dhammaadka kama horrayn karo bilowga.';
 
 const PATHS = {
   classes: '/admin/reports/classes',
@@ -53,6 +38,207 @@ const PATHS = {
   teachers: '/admin/reports/teachers',
   studentExams: '/admin/reports/student-exams',
 };
+
+/* ----------------------------- shared styles ----------------------------- */
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
+const inputCls =
+  'w-full min-h-[52px] min-w-0 rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15';
+const fieldClass = inputCls;
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const ghostButtonClass = secondaryBtnCls;
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
+const primaryButtonClass = primaryBtnCls;
+
+/* ----------------------------- UI primitives ----------------------------- */
+
+const ReportPage = ({ children, title, description, backTo, backLabel }) => {
+  const navigate = useNavigate();
+  return (
+    <div className="min-h-screen w-full bg-[#F7F5FA]">
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+              <ChartNoAxesCombined className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{title}</h1>
+              {description && <p className="mt-1 text-base text-[#6E6782] sm:text-lg">{description}</p>}
+            </div>
+          </div>
+          {backTo && (
+            <button
+              type="button"
+              onClick={() => navigate(backTo)}
+              className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#6D4AA8] transition hover:bg-[#EDE7F8] sm:w-auto"
+            >
+              <ChevronRight className="h-5 w-5 shrink-0 rotate-180" aria-hidden="true" />
+              {backLabel || 'Ku noqo'}
+            </button>
+          )}
+        </div>
+      </header>
+
+      <main className="w-full space-y-6 py-6 pb-10">{children}</main>
+    </div>
+  );
+};
+
+const Panel = ({ children, accent = false, className = '' }) => (
+  <section className={`w-full border-b border-[#E9E4F2] bg-white py-6 ${accent ? '' : ''} ${className}`}>
+    {children}
+  </section>
+);
+
+const PanelHeader = ({ children, icon: Icon, title, subtitle, actions }) => (
+  <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex items-center gap-3">
+      {Icon && (
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+          <Icon size={18} aria-hidden="true" />
+        </span>
+      )}
+      <div className="min-w-0">
+        {title && <h2 className="text-xl font-bold text-[#1F1B2E]">{title}</h2>}
+        {subtitle && <p className="mt-0.5 text-sm text-[#6E6782]">{subtitle}</p>}
+        {children}
+      </div>
+    </div>
+    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+  </div>
+);
+
+const DataTable = ({ headers, rows, minWidth = 600, statusHeaders = [], emptyText = 'Ma jiraan diiwaanno.', rowClassName }) => {
+  if (!rows || rows.length === 0) {
+    return (
+      <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] px-5 py-8 text-center text-sm font-medium text-[#6E6782]">
+        {emptyText}
+      </div>
+    );
+  }
+  return (
+    <div className="overflow-x-auto rounded-xl border border-[#E9E4F2]">
+      <table className="w-full text-left text-base" style={{ minWidth }}>
+        <thead className="bg-[#F3EFFA] text-sm uppercase tracking-wide text-[#6E6782]">
+          <tr>
+            {(headers || []).map((h, i) => (
+              <th key={i} className="whitespace-nowrap px-4 py-3 font-bold">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[#E9E4F2]">
+          {(rows || []).map((r, i) => (
+            <tr key={i} className={`hover:bg-[#F3EFFA]/60 ${rowClassName ? rowClassName(r) : ''}`}>
+              {(r || []).map((c, j) => {
+                const isStatus = statusHeaders.includes(headers?.[j]);
+                return (
+                  <td key={j} className={`px-4 py-3 text-[#1F1B2E] ${isStatus ? 'font-bold text-[#6D4AA8]' : ''}`}>
+                    {c}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+const EmptyState = ({ icon: Icon, children }) => (
+  <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-[#E9E4F2] bg-[#F7F5FA] px-6 py-12 text-center">
+    {Icon && (
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8]">
+        <Icon size={26} aria-hidden="true" />
+      </span>
+    )}
+    <p className="text-base font-medium text-[#6E6782]">{children}</p>
+  </div>
+);
+
+const ErrorNote = ({ children }) => (
+  <p className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+    <span aria-hidden="true">⚠</span>
+    <span>{children}</span>
+  </p>
+);
+
+const LoadingState = ({ children }) => (
+  <div className="flex items-center justify-center gap-3 py-12 text-base font-semibold text-[#6E6782]">
+    <RefreshCw className="h-5 w-5 animate-spin text-[#6D4AA8]" aria-hidden="true" />
+    {children || 'Loading...'}
+  </div>
+);
+
+const Field = ({ label, hint, children }) => (
+  <div className="min-w-0">
+    {label && <label className={labelCls}>{label}</label>}
+    {children}
+    {hint && <p className="mt-1.5 text-sm text-[#6E6782]">{hint}</p>}
+  </div>
+);
+
+const IconField = ({ icon: Icon, children }) => (
+  <div className="relative">
+    {Icon && <Icon size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#6E6782]" aria-hidden="true" />}
+    {children}
+  </div>
+);
+
+const HowItWorks = ({ title = 'Sidee loo isticmaalaa?', children }) => (
+  <div className="rounded-2xl border border-[#E9E4F2] bg-[#F3EFFA]/60 px-5 py-4">
+    <h4 className="mb-2 text-base font-bold text-[#6D4AA8]">{title}</h4>
+    <ul className="space-y-1.5 text-sm text-[#6E6782]">{children}</ul>
+  </div>
+);
+
+const Pill = ({ tone = 'slate', children }) => {
+  const tones = {
+    emerald: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+    rose: 'bg-rose-50 text-rose-700 ring-rose-200',
+    gold: 'bg-amber-50 text-amber-700 ring-amber-200',
+    sky: 'bg-sky-50 text-sky-700 ring-sky-200',
+    slate: 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]',
+  };
+  return (
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${tones[tone] || tones.slate}`}>
+      {children}
+    </span>
+  );
+};
+
+const ProgressBar = ({ value = 0, label }) => (
+  <div className="h-2 w-full overflow-hidden rounded-full bg-[#E9E4F2]" role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
+    <div className="h-full rounded-full bg-[#6D4AA8] transition-all" style={{ width: `${Math.min(100, Math.max(0, value))}%` }} />
+  </div>
+);
+
+const Stat = ({ tone = 'slate', label, value }) => {
+  const tones = {
+    hero: 'border-[#6D4AA8] bg-[#F3EFFA] text-[#6D4AA8]',
+    emerald: 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    rose: 'border-rose-200 bg-rose-50 text-rose-700',
+    gold: 'border-amber-200 bg-amber-50 text-amber-700',
+    sky: 'border-sky-200 bg-sky-50 text-sky-700',
+    slate: 'border-[#E9E4F2] bg-[#F7F5FA] text-[#6E6782]',
+  };
+  return (
+    <div className={`rounded-2xl border px-4 py-3 ${tones[tone] || tones.slate}`}>
+      <p className="text-xs font-bold uppercase tracking-wide opacity-80">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold text-[#1F1B2E]">{value}</p>
+    </div>
+  );
+};
+
+const StatGrid = ({ children, className = '' }) => (
+  <div className={`grid gap-3 sm:grid-cols-3 ${className}`}>{children}</div>
+);
+
+const WarnNote = ({ children }) => (
+  <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200">{children}</p>
+);
 
 const loadClassModules = async (classId, params) => {
   const [attendance, quran, subcis, higaad] = await Promise.allSettled([
@@ -80,12 +266,6 @@ const parentLabel = (student, fallback) => {
   if (!name && !phone) return fallback;
   return [name || fallback, phone].filter(Boolean).join(' · ');
 };
-const isRangeInvalid = (start, end) => Boolean(start && end && end < start);
-const RANGE_ERROR = 'Dhammaadka kama horrayn karo bilowga.';
-
-const WarnNote = ({ children }) => (
-  <p className="rounded-xl bg-amber-50 p-3 text-sm font-medium text-amber-900 ring-1 ring-amber-200">{children}</p>
-);
 
 /** Compact action menu: closes on outside click or after choosing an item. */
 function ActionDropdown({ items, label = 'Actions' }) {
@@ -234,7 +414,7 @@ function DebtReport() {
     loadFees();
   }, []);
 
-  const filteredRecords = useMemo(() => fees.filter((fee) => {
+  const filteredRecords = useMemo(() => (fees || []).filter((fee) => {
     const feeDate = fee.dueDate
       ? dayjs(fee.dueDate)
       : dayjs(`${fee.year}-${String(fee.month).padStart(2, '0')}-01`);
@@ -250,7 +430,7 @@ function DebtReport() {
   const totalDue = debtRows.reduce((sum, fee) => sum + (Number(fee.balance) || 0), 0);
   const totalPaid = filteredRecords.reduce((sum, fee) => sum + (Number(fee.paidAmount) || 0), 0);
   const studentsWithDebt = new Set(debtRows.map((fee) => asId(fee.student))).size;
-  const periods = [...new Set(fees.map((fee) => `${fee.month}/${fee.year}`))].sort();
+  const periods = [...new Set((fees || []).map((fee) => `${fee.month}/${fee.year}`))].sort();
 
   const exportTable = {
     headers: ['#', 'Arday', 'Fasalka', 'Waalidka', 'La bixiyay', 'Maqan', 'Taariikh'],

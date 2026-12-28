@@ -138,12 +138,13 @@ export function StudentsFor({ base }) {
 export function TeachersPage() {
   const t = useT()
   const { data, loading, error, reload } = useApiData(() => platformApi.get('/school/teachers'))
+  const branches = useApiData(() => platformApi.get('/school/branches'))
   const teachers = data?.teachers || []
-  const [form, setForm] = useState({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '' })
+  const [form, setForm] = useState({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '', branchId: '' })
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setFe({}); setMsg('')
-    try { await platformApi.post('/school/teachers', form); setForm({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '' }); reload() }
+    try { await platformApi.post('/school/teachers', { ...form, branchId: form.branchId ? Number(form.branchId) : null }); setForm({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '', branchId: '' }); reload() }
     catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
   }
   return (
@@ -157,15 +158,16 @@ export function TeachersPage() {
             <Field label={t('f_phone')} error={fe.phoneNumber}><input className={inputCls(fe.phoneNumber)} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} /></Field>
             <Field label={t('f_password')} error={fe.password}><input required type="password" autoComplete="new-password" className={inputCls(fe.password)} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
             <Field label={t('subject')} error={fe.subject}><input className={inputCls(fe.subject)} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>
+            <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{(branches.data?.branches || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
             <div className="sm:col-span-3"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_teacher')}</PrimaryButton>{msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}</div>
           </form>
         </Card>
         <Card title={t('teachers')}>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !teachers.length ? <EmptyState /> : (
             <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_email')}</th><th className="px-5 py-3">{t('f_phone')}</th><th className="px-5 py-3">{t('subject')}</th></tr></thead>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_email')}</th><th className="px-5 py-3">{t('f_phone')}</th><th className="px-5 py-3">{t('subject')}</th><th className="px-5 py-3">{t('f_branch')}</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{teachers.map((x) => (
-                <tr key={x.id}><td className="px-5 py-3 font-medium text-slate-900">{x.name}</td><td className="px-5 py-3 text-slate-600">{x.email || '—'}</td><td className="px-5 py-3 text-slate-600">{x.phone || '—'}</td><td className="px-5 py-3 text-slate-600">{x.subject || '—'}</td></tr>
+                <tr key={x.id}><td className="px-5 py-3 font-medium text-slate-900">{x.name}</td><td className="px-5 py-3 text-slate-600">{x.email || '—'}</td><td className="px-5 py-3 text-slate-600">{x.phone || '—'}</td><td className="px-5 py-3 text-slate-600">{x.subject || '—'}</td><td className="px-5 py-3 text-slate-600">{x.branch?.name || '—'}</td></tr>
               ))}</tbody></table></div>
           )}
         </Card>
@@ -179,13 +181,15 @@ export function ClassesFor({ base }) {
   const canEdit = base === '/school'
   const { data, loading, error, reload } = useApiData(() => platformApi.get(`${base}/classes`), [base])
   const [teachers, setTeachers] = useState([])
+  const [branches, setBranches] = useState([])
   useEffect(() => { if (canEdit) platformApi.get('/school/teachers').then((r) => setTeachers(r.data?.data?.teachers || [])).catch(() => {}) }, [canEdit])
-  const [form, setForm] = useState({ name: '', level: '', teacherId: '' })
+  useEffect(() => { if (canEdit) platformApi.get('/school/branches').then((r) => setBranches(r.data?.branches || [])).catch(() => {}) }, [canEdit])
+  const [form, setForm] = useState({ name: '', level: '', teacherId: '', branchId: '' })
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
   const classes = data?.classes || []
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setFe({}); setMsg('')
-    try { await platformApi.post('/school/classes', { name: form.name, level: form.level, teacherId: form.teacherId ? Number(form.teacherId) : null, isActive: true }); setForm({ name: '', level: '', teacherId: '' }); reload() }
+    try { await platformApi.post('/school/classes', { name: form.name, level: form.level, teacherId: form.teacherId ? Number(form.teacherId) : null, branchId: form.branchId ? Number(form.branchId) : null, isActive: true }); setForm({ name: '', level: '', teacherId: '', branchId: '' }); reload() }
     catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
   }
   const remove = async (c) => { if (!window.confirm(t('confirm_delete'))) return; await platformApi.delete(`/school/classes/${c.id}`); reload() }
@@ -198,6 +202,7 @@ export function ClassesFor({ base }) {
               <Field label={t('name')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label={t('level')} error={fe.level}><input className={inputCls(fe.level)} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} /></Field>
               <Field label={t('teacher')} error={fe.teacherId}><select className={inputCls(fe.teacherId)} value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })}><option value="">{t('none')}</option>{teachers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
+              <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
               <div className="flex items-end"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_class')}</PrimaryButton></div>
               {msg && <p className="text-sm text-rose-600 sm:col-span-4">{msg}</p>}
             </form>
@@ -206,9 +211,9 @@ export function ClassesFor({ base }) {
         <Card title={t('classes')}>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !classes.length ? <EmptyState /> : (
             <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('level')}</th><th className="px-5 py-3">{t('teacher')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('level')}</th><th className="px-5 py-3">{t('teacher')}</th><th className="px-5 py-3">{t('f_branch')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
               <tbody className="divide-y divide-slate-100">{classes.map((c) => (
-                <tr key={c.id}><td className="px-5 py-3 font-medium text-slate-900">{c.name}</td><td className="px-5 py-3 text-slate-600">{c.level || '—'}</td><td className="px-5 py-3 text-slate-600">{c.teacher?.name || '—'}</td>{canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
+                <tr key={c.id}><td className="px-5 py-3 font-medium text-slate-900">{c.name}</td><td className="px-5 py-3 text-slate-600">{c.level || '—'}</td><td className="px-5 py-3 text-slate-600">{c.teacher?.name || '—'}</td><td className="px-5 py-3 text-slate-600">{c.branch?.name || '—'}</td>{canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
               ))}</tbody></table></div>
           )}
         </Card>
@@ -350,9 +355,9 @@ export function BranchesFor() {
             <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
               <Field label={t('f_branchName')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label={t('f_branchCode')} error={fe.code}><input required className={inputCls(fe.code)} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
-              <Field label={t('f_address')}> <input className={inputCls()} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
-              <Field label={t('f_phone')}> <input className={inputCls()} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-              <Field label={t('f_description')}> <textarea className={inputCls()} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></textarea></Field>
+              <Field label={t('f_address')}><input className={inputCls()} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+              <Field label={t('f_phone')}><input className={inputCls()} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+              <Field label={t('f_description')}><textarea className={inputCls()} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
               <Field label={t('status')}>
                 <select className={inputCls()} value={form.isActive ? 'true' : 'false'} onChange={(e) => setForm({ ...form, isActive: e.target.value === 'true' })}>
                   <option value="true">{t('active')}</option>

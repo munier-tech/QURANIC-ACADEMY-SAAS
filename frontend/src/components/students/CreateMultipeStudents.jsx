@@ -313,7 +313,7 @@ const CreateMultipleStudents = () => {
     <div className="min-h-screen w-full bg-[#F7F5FA]">
 
       {/* Header: flat white band, full-bleed, no side margin */}
-      <header className="w-full border-b border-[#E9E4F2] bg-white px-5 py-6 sm:px-7">
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="flex items-center gap-4">
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
@@ -355,7 +355,7 @@ const CreateMultipleStudents = () => {
                 className="w-full"
               >
                 {/* Class selection — flat band */}
-                <div className="w-full border-b border-[#E9E4F2] bg-white px-5 py-6 sm:px-7">
+                <div className="w-full border-b border-[#E9E4F2] bg-white py-6">
                   <label className="mb-2 block text-base font-semibold text-[#1F1B2E]">
                     Dooro Fasalka {uploadMode === 'excel' ? '(ikhtiyaari)' : '(wajabi ah)'}
                   </label>
@@ -377,7 +377,7 @@ const CreateMultipleStudents = () => {
                 </div>
 
                 {/* Upload mode — flat band */}
-                <div className="w-full border-b border-[#E9E4F2] bg-white px-5 py-6 sm:px-7">
+                <div className="w-full border-b border-[#E9E4F2] bg-white py-6">
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <label
                       className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-5 transition ${
@@ -424,7 +424,7 @@ const CreateMultipleStudents = () => {
 
                 {/* Body — manual or excel */}
                 {uploadMode === 'manual' ? (
-                  <div className="w-full bg-white px-5 py-6 sm:px-7">
+                  <div className="w-full bg-white py-6">
                     <div className="mb-4 flex items-center justify-between">
                       <h3 className="text-xl font-bold text-[#1F1B2E]">Ardayda Gacanta Lagu Darayo</h3>
                       <button
@@ -520,7 +520,7 @@ const CreateMultipleStudents = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="w-full bg-white px-5 py-6 sm:px-7">
+                  <div className="w-full bg-white py-6">
                     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h3 className="text-xl font-bold text-[#1F1B2E]">Upload Faylka Excel</h3>
@@ -580,7 +580,7 @@ const CreateMultipleStudents = () => {
                 )}
 
                 {/* Footer actions — flat band */}
-                <div className="flex w-full flex-wrap justify-end gap-3 border-t border-[#E9E4F2] bg-white px-5 py-5 sm:px-7">
+                <div className="flex w-full flex-wrap justify-end gap-3 border-t border-[#E9E4F2] bg-white py-5">
                   <button type="button" onClick={() => navigate('/getAllStudents')} className={secondaryBtnCls}>
                     Bax
                   </button>
@@ -600,7 +600,7 @@ const CreateMultipleStudents = () => {
           {/* ============ PREVIEW ============ */}
           {step === 'preview' && (
             <motion.section variants={itemVariants} className="w-full bg-white">
-              <div className="flex w-full flex-col gap-3 border-b border-[#E9E4F2] px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+              <div className="flex w-full flex-col gap-3 border-b border-[#E9E4F2] py-5 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <h2 className="text-2xl font-bold text-[#1F1B2E]">Ilo Qiyaastay (Import Preview)</h2>
                   <p className="mt-1 text-base text-[#6E6782]">Ardayda saxda ah ayaa lagu darayaa. Fashilka ah way mar karta ahayn.</p>
@@ -614,7 +614,7 @@ const CreateMultipleStudents = () => {
                 </button>
               </div>
 
-              <div className="w-full px-5 py-6 sm:px-7">
+              <div className="w-full py-6">
                 <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-5">
                   <div className="flex items-center gap-3">
                     <FiCheckCircle className="h-6 w-6 shrink-0 text-emerald-600" aria-hidden="true" />
@@ -650,7 +650,7 @@ const CreateMultipleStudents = () => {
                 </div>
               </div>
 
-              <div className="flex w-full flex-wrap justify-end gap-3 border-t border-[#E9E4F2] px-5 py-5 sm:px-7">
+              <div className="flex w-full flex-wrap justify-end gap-3 border-t border-[#E9E4F2] py-5">
                 <button type="button" onClick={() => setStep('home')} className={secondaryBtnCls}>
                   Mar celin
                 </button>
@@ -669,7 +669,7 @@ const CreateMultipleStudents = () => {
 
           {/* ============ DONE ============ */}
           {step === 'done' && (
-            <motion.section variants={itemVariants} className="w-full bg-white px-5 py-16 text-center sm:px-7">
+            <motion.section variants={itemVariants} className="w-full bg-white py-16 text-center">
               <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
                 <FiCheckCircle className="h-8 w-8" aria-hidden="true" />
               </div>

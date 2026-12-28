@@ -202,6 +202,7 @@ type Class struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
 	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
 	BranchID  *uint     `gorm:"index" json:"branchId"`
+	Branch    *Branch   `gorm:"foreignKey:BranchID" json:"branch,omitempty"`
 	Name      string    `gorm:"size:120;not null" json:"name"`
 	Level     string    `gorm:"size:80" json:"level"`
 	TeacherID *uint     `gorm:"index" json:"teacherId"`

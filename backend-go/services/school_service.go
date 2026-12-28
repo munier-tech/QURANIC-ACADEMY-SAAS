@@ -494,7 +494,11 @@ func (s *SchoolService) GetBranch(a Actor, id uint) (*models.Branch, error) {
 	if !a.IsAdmin {
 		return nil, ErrForbidden
 	}
-	return s.Tenant.GetBranch(a.SchoolID, id)
+	b, err := s.Tenant.GetBranch(a.SchoolID, id)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+	return b, nil
 }
 func (s *SchoolService) CreateBranch(a Actor, in models.Branch) (*models.Branch, error) {
 	if !a.IsAdmin {
@@ -537,7 +541,13 @@ func (s *SchoolService) DeleteBranch(a Actor, id uint) error {
 	if cnt[id] > 0 {
 		return FieldErrors{"id": "branch has assigned classes; reassign or delete them first"}
 	}
-	return s.Tenant.DeleteBranch(a.SchoolID, id)
+	if err := s.Tenant.DeleteBranch(a.SchoolID, id); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		return err
+	}
+	return nil
 }
 func (s *SchoolService) ToggleBranch(a Actor, id uint) (*models.Branch, error) {
 	if !a.IsAdmin {
