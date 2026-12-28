@@ -441,11 +441,11 @@ func (s *SchoolService) MarkAttendance(a Actor, rec models.Attendance) error {
 	}
 	return s.Tenant.UpsertAttendance(&rec)
 }
-func (s *SchoolService) ListAttendance(a Actor, date string) ([]models.Attendance, error) {
+func (s *SchoolService) ListAttendance(a Actor, date string, branchID *uint) ([]models.Attendance, error) {
 	if a.IsTeacher {
-		return s.Tenant.ListAttendance(a.SchoolID, date, s.teacherStudentIDs(a), true)
+		return s.Tenant.ListAttendance(a.SchoolID, date, s.teacherStudentIDs(a), true, branchID)
 	}
-	return s.Tenant.ListAttendance(a.SchoolID, date, nil, false)
+	return s.Tenant.ListAttendance(a.SchoolID, date, nil, false, branchID)
 }
 func (s *SchoolService) CreateQuranRecord(a Actor, rec models.QuranRecord) error {
 	rec.SchoolID = a.SchoolID
@@ -481,9 +481,9 @@ func (s *SchoolService) CreateQuranRecord(a Actor, rec models.QuranRecord) error
 }
 func (s *SchoolService) ListQuranRecords(a Actor, branchID *uint) ([]models.QuranRecord, error) {
 	if a.IsTeacher {
-		return s.Tenant.ListQuranRecords(a.SchoolID, s.teacherStudentIDs(a), true)
+		return s.Tenant.ListQuranRecords(a.SchoolID, s.teacherStudentIDs(a), true, branchID)
 	}
-	return s.Tenant.ListQuranRecords(a.SchoolID, nil, false)
+	return s.Tenant.ListQuranRecords(a.SchoolID, nil, false, branchID)
 }
 
 // ---- branches (tenant isolated) ---------------------------------------------

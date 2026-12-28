@@ -13,7 +13,7 @@ import RegisterPage from './pages/auth/Register';
 import LoginPage from './pages/auth/LoginPage';
 import ApplicationStatusPage, { ApplicationSubmittedPage } from './pages/auth/ApplicationStatus';
 import { PlatformDashboardPage, PlatformApplicationsPage, PlatformSchoolsPage, PlatformUsersPage, PlatformAuditPage } from './pages/platform/PlatformPages';
-import { DashboardFor, StudentsFor, TeachersPage, ClassesFor, AttendanceFor, QuranFor, ReportsFor, SchoolSettingsPage } from './pages/school/SchoolPages';
+import { DashboardFor, StudentsFor, TeachersPage, ClassesFor, AttendanceFor, QuranFor, ReportsFor, BranchesFor, SchoolSettingsPage } from './pages/school/SchoolPages';
 
 // Pages
 import ResetPassword from './pages/ResetPassword';
@@ -386,6 +386,7 @@ function App() {
         <Route path="/school/students" element={<SchoolAdminGuard><StudentsFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/teachers" element={<SchoolAdminGuard><TeachersPage /></SchoolAdminGuard>} />
         <Route path="/school/classes" element={<SchoolAdminGuard><ClassesFor base="/school" /></SchoolAdminGuard>} />
+        <Route path="/school/branches" element={<SchoolAdminGuard><BranchesFor /></SchoolAdminGuard>} />
         <Route path="/school/attendance" element={<SchoolAdminGuard><AttendanceFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/quran" element={<SchoolAdminGuard><QuranFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/reports" element={<SchoolAdminGuard><ReportsFor base="/school" /></SchoolAdminGuard>} />

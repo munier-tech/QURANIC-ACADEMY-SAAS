@@ -449,6 +449,13 @@ func Setup(cfg config.Config, h *handlers.Handler, users *repositories.UserRepo,
 	school.POST("/quran", h.CreateQuranRecord)
 	school.GET("/reports", h.SchoolReports)
 
+	school.GET("/branches", h.ListBranches)
+	school.GET("/branches/:id", h.GetBranch)
+	school.POST("/branches", h.CreateBranch)
+	school.PUT("/branches/:id", h.UpdateBranch)
+	school.DELETE("/branches/:id", h.DeleteBranch)
+	school.POST("/branches/:id/toggle", h.ToggleBranch)
+
 	// Teacher alias group (same tenant-scoped handlers; services restrict by assignment)
 	teacher := v1.Group("/teacher")
 	teacher.Use(middleware.Authenticate(cfg, users, sessions), middleware.RequireActiveTenant())

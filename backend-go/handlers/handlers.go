@@ -522,7 +522,14 @@ func (h *Handler) MarkAttendance(c *gin.Context) {
 	utils.OK(c, http.StatusOK, gin.H{"saved": true})
 }
 func (h *Handler) ListAttendance(c *gin.Context) {
-	rows, err := h.School.ListAttendance(h.actor(c), c.Query("date"))
+	var branchID *uint
+	if b := c.Query("branch"); b != "" {
+		if n, err := strconv.Atoi(b); err == nil {
+			u := uint(n)
+			branchID = &u
+		}
+	}
+	rows, err := h.School.ListAttendance(h.actor(c), c.Query("date"), branchID)
 	if err != nil {
 		handleSvcErr(c, err)
 		return

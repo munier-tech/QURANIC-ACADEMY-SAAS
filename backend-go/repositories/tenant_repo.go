@@ -134,8 +134,11 @@ func (r *TenantRepo) UpsertAttendance(a *models.Attendance) error {
 	a.ID = existing.ID
 	return r.DB.Model(&existing).Updates(map[string]interface{}{"status": a.Status, "class_id": a.ClassID, "teacher_id": a.TeacherID}).Error
 }
-func (r *TenantRepo) ListAttendance(schoolID uint, date string, studentIDs []uint, restrict bool) ([]models.Attendance, error) {
+func (r *TenantRepo) ListAttendance(schoolID uint, date string, studentIDs []uint, restrict bool, branchID *uint) ([]models.Attendance, error) {
 	q := r.DB.Where("school_id = ?", schoolID).Order("date DESC, created_at DESC")
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
+	}
 	if date != "" {
 		q = q.Where("date = ?", date)
 	}
@@ -182,8 +185,11 @@ func (r *TenantRepo) AttendanceByDayForStudents(schoolID uint, days []string, st
 
 // ---- Quran records ----
 func (r *TenantRepo) CreateQuranRecord(rec *models.QuranRecord) error { return r.DB.Create(rec).Error }
-func (r *TenantRepo) ListQuranRecords(schoolID uint, studentIDs []uint, restrict bool) ([]models.QuranRecord, error) {
+func (r *TenantRepo) ListQuranRecords(schoolID uint, studentIDs []uint, restrict bool, branchID *uint) ([]models.QuranRecord, error) {
 	q := r.DB.Where("school_id = ?", schoolID).Order("date DESC, created_at DESC")
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
+	}
 	if restrict {
 		if len(studentIDs) == 0 {
 			return []models.QuranRecord{}, nil
