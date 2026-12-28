@@ -10,6 +10,7 @@ import {
   GraduationCap,
   Mail,
   MapPin,
+  Phone,
 } from 'lucide-react'
 import { AnimatePresence, motion, MotionConfig } from 'framer-motion'
 import useLangStore, { useT } from '../../store/langStore'
@@ -427,7 +428,19 @@ export default function PublicLayout({ children, bare = false }) {
                   <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white">
                     {t('footer_col_contact')}
                   </h4>
-                  <ul className="space-y-2.5 text-[13px]">
+                  <ul className="space-y-2.5 text-[13px] text-emerald-50/90">
+                    <li className="flex items-center gap-2">
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                      <a href="tel:+252636965531" className="transition hover:text-amber-300">
+                        +252 63 6965531
+                      </a>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Phone className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
+                      <a href="tel:+252633306376" className="transition hover:text-amber-300">
+                        +252 63 3306376
+                      </a>
+                    </li>
                     <li className="flex items-center gap-2">
                       <Mail className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                       <a href={`mailto:${t('footer_email')}`} className="transition hover:text-amber-300">
@@ -438,7 +451,7 @@ export default function PublicLayout({ children, bare = false }) {
                       <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
                       <span>{t('footer_location')}</span>
                     </li>
-                    <li>
+                    <li className="pt-0.5">
                       <Link to="/contact" className="text-amber-300 transition hover:text-amber-200">
                         {t('nav_contact')} →
                       </Link>

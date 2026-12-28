@@ -15,6 +15,7 @@ import {
   Check,
   Plus,
   Minus,
+  Phone,
 } from 'lucide-react'
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import PublicLayout from '../../components/landing/PublicLayout'
@@ -423,6 +424,19 @@ function PricingSection() {
                     <p className="mb-3 text-xs leading-relaxed text-amber-200/90">
                       {plan.note}
                     </p>
+                  )}
+
+                  {plan.id === 'enterprise' && (
+                    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs font-medium text-emerald-900">
+                      <a href="tel:+252636965531" className="inline-flex items-center gap-1.5 transition hover:text-emerald-700">
+                        <Phone className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                        +252 63 6965531
+                      </a>
+                      <a href="tel:+252633306376" className="inline-flex items-center gap-1.5 transition hover:text-emerald-700">
+                        <Phone className="h-3.5 w-3.5 text-emerald-700" aria-hidden="true" />
+                        +252 63 3306376
+                      </a>
+                    </div>
                   )}
 
                   <Link
