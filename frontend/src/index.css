@@ -189,3 +189,81 @@ html[dir="rtl"] button {
     @apply w-full max-w-lg overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-slate-900/10 dark:bg-slate-900;
   }
 }
+
+/* ===== Quranic Academy Landing Page enhancements ===== */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Subtle Islamic-inspired geometric star/dot pattern for dark emerald surfaces */
+.qa-geo-pattern {
+  background-image:
+    radial-gradient(circle at 1px 1px, rgb(250 204 21 / 0.14) 1px, transparent 0),
+    linear-gradient(135deg, rgb(16 185 129 / 0.06) 25%, transparent 25%),
+    linear-gradient(225deg, rgb(16 185 129 / 0.06) 25%, transparent 25%);
+  background-size: 32px 32px, 64px 64px, 64px 64px;
+}
+
+/* Gentle floating animation (opted-in only when reduced motion is not requested) */
+@keyframes qaFloat {
+  0%, 100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes qaPulseGlow {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.75;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .qa-float {
+    animation: qaFloat 6.5s ease-in-out infinite;
+  }
+  .qa-float-slow {
+    animation: qaFloat 8s ease-in-out 1.2s infinite;
+  }
+  .qa-aura-pulse {
+    animation: qaPulseGlow 7s ease-in-out infinite;
+  }
+}
+
+/* Native <details> FAQ accordion with progressive-enhancement slide animation */
+.qa-faq-item > summary {
+  list-style: none;
+}
+.qa-faq-item > summary::-webkit-details-marker {
+  display: none;
+}
+.qa-faq-item::details-content {
+  interpolate-size: allow-keywords;
+  overflow: clip;
+  contain: layout;
+}
+.qa-faq-item:not([open])::details-content {
+  block-size: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qa-faq-item::details-content {
+    transition: block-size, content-visibility, display;
+    transition-duration: 0.3s;
+    transition-timing-function: ease-in-out;
+    transition-behavior: allow-discrete;
+  }
+}

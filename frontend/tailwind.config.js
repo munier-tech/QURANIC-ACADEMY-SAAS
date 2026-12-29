@@ -7,7 +7,21 @@ export default {
   darkMode: 'class', // Enable dark mode with class strategy
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+      },
       colors: {
+        // Brand emerald & warm-yellow tokens for Quranic Academy
+        qa: {
+          deep: '#022c22',
+          forest: '#043e2e',
+          emerald: '#064e3b',
+          mint: '#f4fbf7',
+          sage: '#ecfdf5',
+          gold: '#eab308',
+          bright: '#facc15',
+          amber: '#f59e0b',
+        },
         // Custom colors for better theme support
         primary: {
           50: '#eff6ff',
