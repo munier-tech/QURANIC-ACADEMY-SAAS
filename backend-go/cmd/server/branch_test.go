@@ -35,7 +35,7 @@ func TestBranchCRUDAndIsolation(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list branches A: %d %v", code, res)
 	}
-	got := data(t, res)["branches"].([]interface{})
+	got := res["data"].([]interface{})
 	if len(got) != 2 {
 		t.Fatalf("expected 2 branches for A, got %d", len(got))
 	}
@@ -70,7 +70,7 @@ func TestBranchCRUDAndIsolation(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list branches B: %d %v", code, res)
 	}
-	if len(data(t, res)["branches"].([]interface{})) != 0 {
+	if len(res["data"].([]interface{})) != 0 {
 		t.Fatalf("B should see 0 branches")
 	}
 
@@ -105,7 +105,7 @@ func TestBranchOnClassAndTeacher(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list classes by branch: %d %v", code, res)
 	}
-	cls := data(t, res)["classes"].([]interface{})
+	cls := res["data"].([]interface{})
 	if len(cls) != 1 {
 		t.Fatalf("expected 1 class for branch, got %d", len(cls))
 	}
@@ -119,7 +119,7 @@ func TestBranchOnClassAndTeacher(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list teachers by branch: %d %v", code, res)
 	}
-	tchs := data(t, res)["teachers"].([]interface{})
+	tchs := res["data"].([]interface{})
 	if len(tchs) != 1 {
 		t.Fatalf("expected 1 teacher for branch, got %d", len(tchs))
 	}
@@ -188,7 +188,7 @@ func TestHistoricalBranchSnapshot(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list attendance branch N: %d %v", code, res)
 	}
-	attN := data(t, res)["attendance"].([]interface{})
+	attN := res["data"].([]interface{})
 	if len(attN) != 1 {
 		t.Fatalf("expected 1 attendance for branch N, got %d", len(attN))
 	}
@@ -200,7 +200,7 @@ func TestHistoricalBranchSnapshot(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list attendance branch S: %d %v", code, res)
 	}
-	attS := data(t, res)["attendance"].([]interface{})
+	attS := res["data"].([]interface{})
 	if len(attS) != 1 {
 		t.Fatalf("expected 1 attendance for branch S, got %d", len(attS))
 	}
@@ -213,7 +213,7 @@ func TestHistoricalBranchSnapshot(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list quran branch N: %d %v", code, res)
 	}
-	qN := data(t, res)["quranRecords"].([]interface{})
+	qN := res["data"].([]interface{})
 	if len(qN) != 1 {
 		t.Fatalf("expected 1 quran record for branch N, got %d", len(qN))
 	}
@@ -226,7 +226,7 @@ func TestHistoricalBranchSnapshot(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list attendance branch N after reassign: %d %v", code, res)
 	}
-	attN2 := data(t, res)["attendance"].([]interface{})
+	attN2 := res["data"].([]interface{})
 	if len(attN2) != 1 {
 		t.Fatalf("historical record should remain under branch N, got %d", len(attN2))
 	}

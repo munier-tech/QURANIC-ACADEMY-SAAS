@@ -265,7 +265,7 @@ export function Faq() {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-3xl divide-y divide-slate-200 overflow-hidden rounded-2xl border border-emerald-950/15 bg-white">
+    <div className="w-full divide-y divide-slate-200 overflow-hidden rounded-2xl border border-emerald-950/15 bg-white">
       {items.map(([q, a], i) => (
         <details key={q} className="qa-faq-item group" open={i === 0}>
           <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 px-5 py-4 text-start text-[15px] font-semibold text-[#022c22] transition-colors hover:bg-slate-50 sm:px-6">
@@ -331,9 +331,9 @@ function PricingSection() {
   return (
     <section
       id="pricing"
-      className="w-full scroll-mt-24 border-t border-slate-200/80 bg-white px-4 py-16 sm:px-6 sm:py-24 lg:px-8"
+      className="w-full scroll-mt-24 border-t border-slate-200/80 bg-white py-16 sm:py-24"
     >
-      <div className="mx-auto max-w-6xl">
+      <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-10">
         <Reveal>
           <div className="mx-auto mb-10 max-w-xl text-center sm:mb-12">
             <h2 className="text-[clamp(1.65rem,3.4vw,2.25rem)] font-bold tracking-[-0.02em] text-[#022c22]">
@@ -345,7 +345,7 @@ function PricingSection() {
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-3 xl:gap-8">
           {plans.map((plan, i) => (
             <Reveal key={plan.id} delay={i * 50} className="h-full">
               <article
@@ -485,7 +485,7 @@ export default function Home() {
     <PublicLayout>
       {/* 1. HERO — Direct value, 2 actions, 1 clean product screenshot */}
       <section className="w-full bg-[#022c22]">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-16 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:px-10 lg:py-24">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 items-center gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-12 lg:gap-10 lg:px-8 lg:py-24 xl:px-10">
           <div className="lg:col-span-7">
             <motion.h1
               className="text-[clamp(2rem,4.4vw,3.35rem)] font-bold leading-[1.1] tracking-[-0.025em] text-white"
@@ -528,8 +528,8 @@ export default function Home() {
             </motion.p>
           </div>
 
-          <div className="flex justify-center lg:col-span-5 lg:justify-end">
-            <div className="w-full max-w-[270px]">
+          <div className="flex justify-center lg:col-span-5 lg:justify-center">
+            <div className="w-full max-w-[300px] lg:max-w-[320px]">
               <PhoneFrame alt={t('preview_caption_admin')}>
                 <AdminDashboardScreen />
               </PhoneFrame>
@@ -539,8 +539,8 @@ export default function Home() {
       </section>
 
       {/* 2. TABBED PRODUCT PROOF */}
-      <section id="showcase" className="w-full scroll-mt-24 bg-white px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        <div className="mx-auto max-w-6xl">
+      <section id="showcase" className="w-full scroll-mt-24 bg-white py-16 sm:py-24">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-10">
           <Reveal>
             <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
               <h2 className="text-[clamp(1.7rem,3.6vw,2.35rem)] font-bold tracking-[-0.02em] text-[#022c22]">
@@ -556,8 +556,8 @@ export default function Home() {
       </section>
 
       {/* 3. CORE FEATURES (3x3 GRID) */}
-      <section id="features" className="w-full scroll-mt-24 border-t border-slate-200/80 bg-slate-50/70 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        <div className="mx-auto max-w-6xl">
+      <section id="features" className="w-full scroll-mt-24 border-t border-slate-200/80 bg-slate-50/70 py-16 sm:py-24">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-10">
           <Reveal>
             <div className="mb-10 max-w-xl sm:mb-12">
               <h2 className="text-[clamp(1.65rem,3.4vw,2.25rem)] font-bold tracking-[-0.02em] text-[#022c22]">
@@ -573,8 +573,8 @@ export default function Home() {
       </section>
 
       {/* 4. HOW IT WORKS (4 STEPS) */}
-      <section id="how-it-works" className="w-full scroll-mt-24 border-t border-slate-200/80 bg-white px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        <div className="mx-auto max-w-6xl">
+      <section id="how-it-works" className="w-full scroll-mt-24 border-t border-slate-200/80 bg-white py-16 sm:py-24">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-10">
           <Reveal>
             <div className="mx-auto mb-10 max-w-xl text-center sm:mb-12">
               <h2 className="text-[clamp(1.65rem,3.4vw,2.25rem)] font-bold tracking-[-0.02em] text-[#022c22]">
@@ -593,8 +593,8 @@ export default function Home() {
       <PricingSection />
 
       {/* 6. FAQ */}
-      <section id="faq" className="w-full scroll-mt-24 border-t border-slate-200/80 bg-slate-50/70 px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
-        <div className="mx-auto max-w-6xl">
+      <section id="faq" className="w-full scroll-mt-24 border-t border-slate-200/80 bg-slate-50/70 py-16 sm:py-24">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-10">
           <Reveal>
             <div className="mx-auto mb-10 max-w-xl text-center sm:mb-12">
               <h2 className="text-[clamp(1.65rem,3.4vw,2.25rem)] font-bold tracking-[-0.02em] text-[#022c22]">
@@ -608,8 +608,8 @@ export default function Home() {
       </section>
 
       {/* 7. DIRECT CTA */}
-      <section className="w-full bg-slate-50/70 px-4 pb-16 pt-2 sm:px-6 sm:pb-24 lg:px-8">
-        <div className="mx-auto max-w-6xl">
+      <section className="w-full bg-slate-50/70 pb-16 pt-2 sm:pb-24">
+        <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-10">
           <Reveal>
             <div className="rounded-3xl bg-[#022c22] px-6 py-12 text-center sm:px-12 sm:py-16">
               <div className="mx-auto max-w-2xl">

@@ -180,7 +180,7 @@ func (h *Handler) LegacyAcademicYearsDispatch(c *gin.Context) {
 			for _, y := range list {
 				views = append(views, svc.AcademicYearView(y))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"academicYears": views, "count": len(views)})
+			legacyPaginate(c, views, "academicYears", gin.H{"count": len(views)})
 		case len(segs) == 1 && segs[0] == "active":
 			y, err := svc.NodeActiveAcademicYear(actor)
 			if err != nil {
@@ -269,7 +269,7 @@ func (h *Handler) LegacyPaymentAccountsDispatch(c *gin.Context) {
 				nodeErr(c, err, "", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "accounts": list})
+			legacyPaginate(c, list, "accounts", gin.H{"success": true})
 			return
 		}
 		if len(segs) == 1 {
@@ -410,7 +410,7 @@ func (h *Handler) LegacyExpensesDispatch(c *gin.Context) {
 			nodeErr(c, err, "", "")
 			return
 		}
-		nodeJSON(c, http.StatusOK, gin.H{"success": true, "expenses": list, "count": len(list)})
+		legacyPaginate(c, list, "expenses", gin.H{"success": true, "count": len(list)})
 	case http.MethodPost:
 		fields, _ := parseFields(c)
 		e, err := svc.NodeCreateExpense(actor, fields)
@@ -473,7 +473,7 @@ func (h *Handler) LegacyDebtReport(c *gin.Context) {
 		nodeErr(c, err, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"records": records})
+	legacyPaginate(c, records, "records")
 }
 
 // ---- Auth profile / password / devices (LUQMAAN /api/auth/*) --------------------------------

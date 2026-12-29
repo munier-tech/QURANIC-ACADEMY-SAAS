@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm/clause"
 
 	"quranic-academy/models"
+	"quranic-academy/pkg/pagination"
 )
 
 // Concrete repositories. Every tenant-owned query is scoped by school_id.
@@ -52,6 +53,17 @@ func (r *UserRepo) ListBySchool(schoolID uint) ([]models.User, error) {
 	err := r.WithRole().Where("school_id = ?", schoolID).Order("created_at DESC").Find(&us).Error
 	return us, err
 }
+func (r *UserRepo) ListBySchoolPaginated(schoolID uint, p pagination.Params) ([]models.User, pagination.Meta, error) {
+	q := r.DB.Model(&models.User{}).Preload("Role").Preload("School").Where("school_id = ?", schoolID)
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("username LIKE ? OR email LIKE ? OR full_name LIKE ?", like, like, like)
+	}
+	allowed := map[string]string{"username": "username", "email": "email", "created_at": "created_at"}
+	var out []models.User
+	meta, err := pagination.PaginateGORM(q, p, allowed, "created_at DESC", &out)
+	return out, meta, err
+}
 func (r *UserRepo) CountBySchool(schoolID uint) int64 {
 	var n int64
 	r.DB.Model(&models.User{}).Where("school_id = ?", schoolID).Count(&n)
@@ -94,6 +106,31 @@ func (r *SchoolRepo) List(search, status string) ([]models.School, error) {
 	}
 	return out, err
 }
+func (r *SchoolRepo) ListPaginated(p pagination.Params, status string) ([]models.School, pagination.Meta, error) {
+	buildQ := func(useILIKE bool) *gorm.DB {
+		q := r.DB.Model(&models.School{})
+		if p.Search != "" {
+			like := "%" + p.Search + "%"
+			if useILIKE {
+				q = q.Where("school_name ILIKE ? OR city ILIKE ? OR school_slug ILIKE ?", like, like, like)
+			} else {
+				q = q.Where("school_name LIKE ? OR city LIKE ? OR school_slug LIKE ?", like, like, like)
+			}
+		}
+		if status != "" {
+			q = q.Where("status = ?", status)
+		}
+		return q
+	}
+	allowed := map[string]string{"school_name": "school_name", "status": "status", "created_at": "created_at"}
+	var out []models.School
+	meta, err := pagination.PaginateGORM(buildQ(true), p, allowed, "created_at DESC", &out)
+	if err != nil {
+		out = nil
+		meta, err = pagination.PaginateGORM(buildQ(false), p, allowed, "created_at DESC", &out)
+	}
+	return out, meta, err
+}
 func (r *SchoolRepo) Count(status string) int64 {
 	var n int64
 	q := r.DB.Model(&models.School{})
@@ -133,6 +170,20 @@ func (r *ApplicationRepo) List(status, search string) ([]models.SchoolApplicatio
 	err := q.Find(&out).Error
 	return out, err
 }
+func (r *ApplicationRepo) ListPaginated(status string, p pagination.Params) ([]models.SchoolApplication, pagination.Meta, error) {
+	q := r.DB.Model(&models.SchoolApplication{}).Preload("Applicant")
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("school_name LIKE ? OR city LIKE ? OR reference LIKE ?", like, like, like)
+	}
+	allowed := map[string]string{"school_name": "school_name", "status": "status", "created_at": "created_at"}
+	var out []models.SchoolApplication
+	meta, err := pagination.PaginateGORM(q, p, allowed, "created_at DESC", &out)
+	return out, meta, err
+}
 func (r *ApplicationRepo) Count(status string) int64 {
 	var n int64
 	q := r.DB.Model(&models.SchoolApplication{})
@@ -153,6 +204,17 @@ func (r *AuditRepo) List(limit int) ([]models.AuditLog, error) {
 	var out []models.AuditLog
 	err := r.DB.Order("created_at DESC").Limit(limit).Find(&out).Error
 	return out, err
+}
+func (r *AuditRepo) ListPaginated(p pagination.Params) ([]models.AuditLog, pagination.Meta, error) {
+	q := r.DB.Model(&models.AuditLog{})
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("action LIKE ? OR entity_type LIKE ? OR details LIKE ?", like, like, like)
+	}
+	allowed := map[string]string{"action": "action", "entity_type": "entity_type", "created_at": "created_at"}
+	var out []models.AuditLog
+	meta, err := pagination.PaginateGORM(q, p, allowed, "created_at DESC", &out)
+	return out, meta, err
 }
 
 // TeacherRepo provides teacher lookups scoped by school.

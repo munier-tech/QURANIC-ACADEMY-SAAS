@@ -11,6 +11,7 @@ import (
 	"quranic-academy/locations"
 	"quranic-academy/middleware"
 	"quranic-academy/models"
+	"quranic-academy/pkg/pagination"
 	"quranic-academy/repositories"
 	"quranic-academy/services"
 	"quranic-academy/utils"
@@ -231,12 +232,13 @@ func (h *Handler) PlatformDashboard(c *gin.Context) {
 	utils.OK(c, http.StatusOK, d)
 }
 func (h *Handler) ListApplications(c *gin.Context) {
-	apps, err := h.Apps.List(c.Query("status"), c.Query("search"))
+	p := pagination.Parse(c)
+	apps, meta, err := h.Apps.ListPaginated(c.Query("status"), p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"applications": apps})
+	c.JSON(http.StatusOK, pagination.NewResponse(apps, meta))
 }
 func (h *Handler) GetApplication(c *gin.Context) {
 	app, err := h.Apps.ByID(paramID(c, "id"))
@@ -277,12 +279,13 @@ func (h *Handler) UnderReviewApplication(c *gin.Context) {
 	utils.OK(c, http.StatusOK, gin.H{"application": app})
 }
 func (h *Handler) ListSchools(c *gin.Context) {
-	schools, err := h.Schools.List(c.Query("search"), c.Query("status"))
+	p := pagination.Parse(c)
+	schools, meta, err := h.Schools.ListPaginated(p, c.Query("status"))
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"schools": schools})
+	c.JSON(http.StatusOK, pagination.NewResponse(schools, meta))
 }
 func (h *Handler) GetSchool(c *gin.Context) {
 	s, err := h.Schools.ByID(paramID(c, "id"))
@@ -309,8 +312,16 @@ func (h *Handler) ActivateSchool(c *gin.Context) {
 	utils.OK(c, http.StatusOK, gin.H{"school": s})
 }
 func (h *Handler) PlatformUsers(c *gin.Context) {
+	p := pagination.Parse(c)
+	q := h.Users.DB.Model(&models.User{}).Preload("Role").Preload("School")
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("username LIKE ? OR email LIKE ? OR full_name LIKE ?", like, like, like)
+	}
+	allowed := map[string]string{"username": "username", "email": "email", "created_at": "created_at"}
 	var users []models.User
-	if err := h.Users.WithRole().Order("created_at DESC").Limit(200).Find(&users).Error; err != nil {
+	meta, err := pagination.PaginateGORM(q, p, allowed, "created_at DESC", &users)
+	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
@@ -318,15 +329,16 @@ func (h *Handler) PlatformUsers(c *gin.Context) {
 	for i := range users {
 		out = append(out, users[i].PublicUser())
 	}
-	utils.OK(c, http.StatusOK, gin.H{"users": out})
+	c.JSON(http.StatusOK, pagination.NewResponse(out, meta))
 }
 func (h *Handler) AuditLogs(c *gin.Context) {
-	logs, err := h.Audit.List(200)
+	p := pagination.Parse(c)
+	logs, meta, err := h.Audit.ListPaginated(p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"auditLogs": logs})
+	c.JSON(http.StatusOK, pagination.NewResponse(logs, meta))
 }
 
 // ---- School / teacher (tenant-scoped) ---------------------------------------
@@ -362,7 +374,8 @@ func (h *Handler) UpdateSchoolProfile(c *gin.Context) {
 	h.SchoolProfile(c)
 }
 func (h *Handler) SchoolUsers(c *gin.Context) {
-	users, err := h.Users.ListBySchool(middleware.CurrentSchoolID(c))
+	p := pagination.Parse(c)
+	users, meta, err := h.Users.ListBySchoolPaginated(middleware.CurrentSchoolID(c), p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
@@ -371,11 +384,12 @@ func (h *Handler) SchoolUsers(c *gin.Context) {
 	for i := range users {
 		out = append(out, users[i].PublicUser())
 	}
-	utils.OK(c, http.StatusOK, gin.H{"users": out})
+	c.JSON(http.StatusOK, pagination.NewResponse(out, meta))
 }
 func (h *Handler) SchoolSettings(c *gin.Context) { h.SchoolProfile(c) }
 
 func (h *Handler) ListTeachers(c *gin.Context) {
+	p := pagination.Parse(c)
 	var branchID *uint
 	if b := c.Query("branch"); b != "" {
 		if n, err := strconv.Atoi(b); err == nil {
@@ -383,12 +397,12 @@ func (h *Handler) ListTeachers(c *gin.Context) {
 			branchID = &u
 		}
 	}
-	teachers, err := h.School.ListTeachers(h.actor(c), branchID)
+	teachers, meta, err := h.School.ListTeachersPaginated(h.actor(c), branchID, p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"teachers": teachers})
+	c.JSON(http.StatusOK, pagination.NewResponse(teachers, meta))
 }
 
 func (h *Handler) CreateTeacher(c *gin.Context) {
@@ -406,13 +420,14 @@ func (h *Handler) CreateTeacher(c *gin.Context) {
 }
 
 func (h *Handler) ListStudents(c *gin.Context) {
+	p := pagination.Parse(c)
 	status := c.Query("status")
-	students, err := h.School.ListStudents(h.actor(c), status)
+	students, meta, err := h.School.ListStudentsPaginated(h.actor(c), status, p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"students": students})
+	c.JSON(http.StatusOK, pagination.NewResponse(students, meta))
 }
 func (h *Handler) GetStudent(c *gin.Context) {
 	st, err := h.School.GetStudent(h.actor(c), paramID(c, "id"))
@@ -459,6 +474,7 @@ func (h *Handler) DeleteStudent(c *gin.Context) {
 }
 
 func (h *Handler) ListClasses(c *gin.Context) {
+	p := pagination.Parse(c)
 	var branchID *uint
 	if b := c.Query("branch"); b != "" {
 		if n, err := strconv.Atoi(b); err == nil {
@@ -466,12 +482,12 @@ func (h *Handler) ListClasses(c *gin.Context) {
 			branchID = &u
 		}
 	}
-	classes, err := h.School.ListClasses(h.actor(c), branchID)
+	classes, meta, err := h.School.ListClassesPaginated(h.actor(c), branchID, p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"classes": classes})
+	c.JSON(http.StatusOK, pagination.NewResponse(classes, meta))
 }
 func (h *Handler) CreateClass(c *gin.Context) {
 	var in models.Class
@@ -522,6 +538,7 @@ func (h *Handler) MarkAttendance(c *gin.Context) {
 	utils.OK(c, http.StatusOK, gin.H{"saved": true})
 }
 func (h *Handler) ListAttendance(c *gin.Context) {
+	p := pagination.Parse(c)
 	var branchID *uint
 	if b := c.Query("branch"); b != "" {
 		if n, err := strconv.Atoi(b); err == nil {
@@ -529,12 +546,12 @@ func (h *Handler) ListAttendance(c *gin.Context) {
 			branchID = &u
 		}
 	}
-	rows, err := h.School.ListAttendance(h.actor(c), c.Query("date"), branchID)
+	rows, meta, err := h.School.ListAttendancePaginated(h.actor(c), c.Query("date"), branchID, p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"attendance": rows})
+	c.JSON(http.StatusOK, pagination.NewResponse(rows, meta))
 }
 
 func (h *Handler) CreateQuranRecord(c *gin.Context) {
@@ -552,6 +569,7 @@ func (h *Handler) CreateQuranRecord(c *gin.Context) {
 	utils.OK(c, http.StatusCreated, gin.H{"saved": true})
 }
 func (h *Handler) ListQuranRecords(c *gin.Context) {
+	p := pagination.Parse(c)
 	var branchID *uint
 	if b := c.Query("branch"); b != "" {
 		if n, err := strconv.Atoi(b); err == nil {
@@ -559,22 +577,23 @@ func (h *Handler) ListQuranRecords(c *gin.Context) {
 			branchID = &u
 		}
 	}
-	rows, err := h.School.ListQuranRecords(h.actor(c), branchID)
+	rows, meta, err := h.School.ListQuranRecordsPaginated(h.actor(c), branchID, p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"quranRecords": rows})
+	c.JSON(http.StatusOK, pagination.NewResponse(rows, meta))
 }
 
 // ---- branches ---------------------------------------------------------------
 func (h *Handler) ListBranches(c *gin.Context) {
-	branches, err := h.School.ListBranches(h.actor(c))
+	p := pagination.Parse(c)
+	branches, meta, err := h.School.ListBranchesPaginated(h.actor(c), p)
 	if err != nil {
 		handleSvcErr(c, err)
 		return
 	}
-	utils.OK(c, http.StatusOK, gin.H{"branches": branches})
+	c.JSON(http.StatusOK, pagination.NewResponse(branches, meta))
 }
 func (h *Handler) GetBranch(c *gin.Context) {
 	b, err := h.School.GetBranch(h.actor(c), paramID(c, "id"))

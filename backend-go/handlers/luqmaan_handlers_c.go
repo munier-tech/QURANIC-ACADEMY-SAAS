@@ -288,7 +288,7 @@ func (h *Handler) LegacyClassAttendance(c *gin.Context) {
 		lqErr(c, err, "Fasalka lama helin", "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"attendance": rows})
+	legacyPaginate(c, rows, "attendance")
 }
 
 func (h *Handler) LegacyStudentAttendance(c *gin.Context) {
@@ -298,7 +298,7 @@ func (h *Handler) LegacyStudentAttendance(c *gin.Context) {
 		lqErr(c, err, "Ardayga lama helin", "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"attendance": rows})
+	legacyPaginate(c, rows, "attendance")
 }
 
 func (h *Handler) LegacyAttendanceClassReport(c *gin.Context) {
@@ -377,7 +377,7 @@ func (h *Handler) LegacyLessonReportsDispatch(c *gin.Context) {
 		lqErr(c, err, msg, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"records": rows})
+	legacyPaginate(c, rows, "records")
 }
 
 var _ = services.ErrNotFound

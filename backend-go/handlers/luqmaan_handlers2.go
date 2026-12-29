@@ -51,7 +51,7 @@ func (h *Handler) LegacyTermsDispatch(c *gin.Context) {
 			for _, t := range list {
 				views = append(views, svc.TermView(t))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"terms": views, "count": len(views)})
+			legacyPaginate(c, views, "terms", gin.H{"count": len(views)})
 			return
 		}
 		if len(segs) == 1 {
@@ -133,7 +133,7 @@ func (h *Handler) LegacyExamFormatsDispatch(c *gin.Context) {
 			for _, f := range list {
 				views = append(views, svc.ExamFormatView(f))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"formats": views, "count": len(views)})
+			legacyPaginate(c, views, "formats", gin.H{"count": len(views)})
 			return
 		}
 		if len(segs) == 1 {
@@ -256,7 +256,7 @@ func (h *Handler) LegacyModuleExamsDispatch(c *gin.Context) {
 			for _, e := range list {
 				views = append(views, svc.ModuleExamView(e))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"exams": views, "count": len(views)})
+			legacyPaginate(c, views, "exams", gin.H{"count": len(views)})
 		case len(segs) == 2 && segs[0] == "report" && segs[1] == "class":
 			out, err := svc.NodeClassExamReport(actor, lqQMap(c))
 			if err != nil {
@@ -266,7 +266,7 @@ func (h *Handler) LegacyModuleExamsDispatch(c *gin.Context) {
 			if out == nil {
 				out = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"exams": out, "count": len(out)})
+			legacyPaginate(c, out, "exams", gin.H{"count": len(out)})
 		case len(segs) == 2 && segs[0] == "report" && segs[1] == "student":
 			student, out, err := svc.NodeModuleStudentExamReport(actor, lqQMap(c))
 			if err != nil {
@@ -379,7 +379,7 @@ func (h *Handler) LegacyMonthlyExamsDispatch(c *gin.Context) {
 			for _, e := range list {
 				views = append(views, svc.MonthlyExamView(actor, e))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"exams": views, "count": len(views)})
+			legacyPaginate(c, views, "exams", gin.H{"count": len(views)})
 		case len(segs) == 1 && segs[0] == "grading":
 			grading, err := svc.NodeGetMonthlyGrading(actor)
 			if err != nil {
@@ -530,7 +530,7 @@ func (h *Handler) LegacyHolidaysDispatch(c *gin.Context) {
 			for _, hol := range list {
 				views = append(views, svc.HolidayView(hol))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"holidays": views, "count": len(views)})
+			legacyPaginate(c, views, "holidays", gin.H{"count": len(views)})
 		case len(segs) == 1 && segs[0] == "check":
 			out, err := svc.NodeHolidayCheck(actor, c.Query("date"), segID(c.Query("classId")))
 			if err != nil {
@@ -641,14 +641,14 @@ func (h *Handler) LegacyHigaadDispatch(c *gin.Context) {
 			for _, p := range list {
 				views = append(views, svc.HigaadPointView(p))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"points": views, "count": len(views)})
+			legacyPaginate(c, views, "points", gin.H{"count": len(views)})
 		case len(segs) == 3 && segs[0] == "classes" && segs[2] == "students":
 			list, err := svc.NodeHigaadClassStudents(actor, segID(segs[1]))
 			if err != nil {
 				nodeErr(c, err, "Class not found", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"students": h.studentViews(list)})
+			legacyPaginate(c, h.studentViews(list), "students")
 		case len(segs) == 3 && segs[0] == "classes" && segs[2] == "reports":
 			rows, err := svc.NodeHigaadClassReport(actor, segID(segs[1]), c.Query("startDate"), c.Query("endDate"))
 			if err != nil {
@@ -658,7 +658,7 @@ func (h *Handler) LegacyHigaadDispatch(c *gin.Context) {
 			if rows == nil {
 				rows = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"records": rows})
+			legacyPaginate(c, rows, "records")
 		case len(segs) == 3 && segs[0] == "students" && segs[2] == "reports":
 			rows, st, err := svc.NodeHigaadStudentReport(actor, segID(segs[1]), c.Query("startDate"), c.Query("endDate"))
 			if err != nil {
@@ -735,7 +735,7 @@ func (h *Handler) legacyHigaadTahdiid(c *gin.Context, actor services.LegacyActor
 			for _, r := range list {
 				views = append(views, svc.HigaadTahdiidView(actor, r))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"records": views, "count": len(views)})
+			legacyPaginate(c, views, "records", gin.H{"count": len(views)})
 		case len(segs) == 1 && segs[0] == "classes":
 			list, err := svc.NodeHigaadTahdiidClasses(actor)
 			if err != nil {
@@ -764,7 +764,7 @@ func (h *Handler) legacyHigaadTahdiid(c *gin.Context, actor services.LegacyActor
 			for _, r := range list {
 				views = append(views, svc.HigaadTahdiidView(actor, r))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"records": views, "count": len(views)})
+			legacyPaginate(c, views, "records", gin.H{"count": len(views)})
 		default:
 			nodeJSON(c, http.StatusNotFound, gin.H{"message": "Route not found"})
 		}
@@ -831,7 +831,7 @@ func (h *Handler) LegacyQuranCompletionDispatch(c *gin.Context) {
 			if views == nil {
 				views = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "count": len(views), "data": views})
+			legacyPaginate(c, views, "", gin.H{"success": true, "count": len(views)})
 			return
 		}
 		if len(segs) == 2 && segs[0] == "student" {
@@ -937,7 +937,7 @@ func (h *Handler) LegacyQuranStoppedDispatch(c *gin.Context) {
 			if views == nil {
 				views = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "count": len(views), "data": views})
+			legacyPaginate(c, views, "", gin.H{"success": true, "count": len(views)})
 			return
 		}
 	case http.MethodPost:
@@ -1019,7 +1019,7 @@ func (h *Handler) LegacyTasksDispatch(c *gin.Context) {
 			if views == nil {
 				views = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "tasks": views, "count": len(views)})
+			legacyPaginate(c, views, "tasks", gin.H{"success": true, "count": len(views)})
 		case len(segs) == 1 && segs[0] == "stats":
 			stats, err := svc.NodeTaskStats(actor)
 			if err != nil {
@@ -1095,7 +1095,7 @@ func (h *Handler) legacyTaskPlans(c *gin.Context, actor services.LegacyActor, se
 			if views == nil {
 				views = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "plans": views, "count": len(views)})
+			legacyPaginate(c, views, "plans", gin.H{"success": true, "count": len(views)})
 		case len(segs) == 1:
 			p, err := svc.NodeGetTaskPlan(actor, segID(segs[0]))
 			if err != nil {
@@ -1207,7 +1207,7 @@ func (h *Handler) LegacyActivitiesDispatch(c *gin.Context) {
 			if views == nil {
 				views = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "activities": views, "count": len(views)})
+			legacyPaginate(c, views, "activities", gin.H{"success": true, "count": len(views)})
 		case len(segs) == 1 && segs[0] == "creators":
 			creators, err := svc.NodeActivityCreators(actor)
 			if err != nil {
@@ -1311,7 +1311,7 @@ func (h *Handler) legacyActivityCategories(c *gin.Context, actor services.Legacy
 			for _, cat := range list {
 				views = append(views, svc.ActivityCategoryView(cat))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "categories": views, "count": len(views)})
+			legacyPaginate(c, views, "categories", gin.H{"success": true, "count": len(views)})
 			return
 		}
 		if len(segs) == 1 {
