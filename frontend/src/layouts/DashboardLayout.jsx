@@ -7,7 +7,7 @@ import {
   Gavel, CalendarCheck, Wallet, List, Sparkles, Camera, Loader2, Settings, PartyPopper,
   ListTodo, PanelLeftClose, PanelLeftOpen,
   BookOpenText, FileText, SpellCheck, Target, ShieldAlert, CalendarDays, UserRound, Lock, Globe, KeyRound, Ban,
-  School, Calendar, Monitor,
+  Building2, Calendar, Monitor,
 } from 'lucide-react';
 import { Transition } from '@headlessui/react';
 import useAuthStore from '../store/authStore';
@@ -82,6 +82,9 @@ const buildMenuItems = (t) => [
       { text: t('allClasses'), path: '/getAll', icon: Layers },
       { text: t('addClass'), path: '/addClass', icon: PlusCircle },
     ],
+  },
+  {
+    text: t('branches'), icon: Building2, path: '/dashboard/branches', adminOnly: true,
   },
   { text: t('higaad'), icon: SpellCheck, path: '/admin/modules/higaad/create',
     subItems: [

@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { GraduationCap, Upload, X, User, FileText, Save, Loader2, CheckCircle2 } from 'lucide-react';
+import { GraduationCap, Upload, X, User, FileText, Save, Loader2, CheckCircle2, Building } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import useTeachersStore from '../../store/teachersStore';
 import useClassesStore from '../../store/classesStore';
+import axios from '../../config/axios';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
 import { extractApiError, translateError } from '../../utils/saveToast';
 
@@ -22,17 +23,24 @@ const CreateTeachers = ({ onClose }) => {
   const { t, language } = useTeacherLanguage();
   const { createTeacher } = useTeachersStore();
   const { classes, fetchClasses } = useClassesStore();
-  const [formData, setFormData] = useState({ name: '', number: '', email: '', subject: '' });
+  const [formData, setFormData] = useState({ name: '', number: '', email: '', subject: '', branch_id: '' });
   const [assignedClasses, setAssignedClasses] = useState([]);
   const [profilePicture, setProfilePicture] = useState(null);
   const [certificate, setCertificate] = useState(null);
   const [previewImage, setPreviewImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [branches, setBranches] = useState([]);
 
   const profileInputRef = useRef(null);
   const certInputRef = useRef(null);
 
   useEffect(() => { fetchClasses(); }, [fetchClasses]);
+
+  useEffect(() => {
+    axios.get('/v1/school/branches')
+      .then(res => setBranches(res.data.branches || []))
+      .catch(() => setBranches([]));
+  }, []);
 
   const handleClassToggle = (classId) => {
     setAssignedClasses((prev) =>
@@ -74,6 +82,7 @@ const CreateTeachers = ({ onClose }) => {
         assignedClasses,
         profilePicture,
         certificate,
+        branch_id: formData.branch_id || null,
       };
       await createTeacher(teacherPayload);
       toast.dismiss(CREATE_TOAST_ID);
@@ -150,6 +159,22 @@ const CreateTeachers = ({ onClose }) => {
                   <label className={labelCls}>{t('subjectLabel')} <span className="text-rose-600">*</span></label>
                   <input type="text" name="subject" value={formData.subject} onChange={handleChange} className={inputCls} required />
                 </div>
+              </div>
+
+              <div className="mb-2">
+                <label className={labelCls}>{t('classBranch')}</label>
+                <select
+                  name="branch_id"
+                  value={formData.branch_id}
+                  onChange={handleChange}
+                  className={inputCls}
+                >
+                  <option value="">{t('classBranchUnassigned')}</option>
+                  {branches.map(b => (
+                    <option key={b.id} value={b.id}>{b.name}</option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs font-medium text-emerald-700">{t('classBranchHelp')}</p>
               </div>
             </div>
 

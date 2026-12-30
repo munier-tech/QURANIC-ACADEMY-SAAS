@@ -356,7 +356,7 @@ export const translations = {
     total_students: 'Wadarta Ardayda', total_teachers: 'Wadarta Macallimiinta', total_classes: 'Wadarta Fasallada', attendance_today: 'Xaadiriska Maanta', quran_today: 'Diiwaanka Qur’aanka Maanta',
     add_student: 'Ku Dar Arday', add_teacher: 'Ku Dar Macallin', add_class: 'Ku Dar Fasal', save: 'Kaydi', cancel: 'Jooji', delete: 'Tirtir', edit: 'Wax ka Beddel',
     search: 'Raadi…', status: 'Xaaladda', actions: 'Ficillo', approve: 'Oggolaa', reject: 'Diid', suspend: 'Hakii', activate: 'Shaqaynayaee',
-    branches: 'Shacabaha', branch_name: 'Magaca Shacabka', branch_code: 'Koodhka Shacabka', f_branch: 'Shacabka', total_branches: 'Wadarta Shacabaha', active_branches: 'Shacabaha Shaqaynaya', inactive_branches: 'Shacabaha Lama Shaqin',
+    branches: 'Qaybaha', branch_name: 'Magaca Qaybka', branch_code: 'Koodhka Qaybka', f_branch: 'Qaybka', total_branches: 'Wadarta Qaybaha', active_branches: 'Qaybaha Shaqaynaya', inactive_branches: 'Qaybaha Lama Shaqin',
     reject_reason: 'Sababta diidmada', logout: 'Ka bax', welcome: 'Ku soo dhawoow', loading: 'Waa la soo gelinayaa…', no_data: 'Wax xog ah lama helin.',
     contact_title: 'Nala soo xiriir', contact_sub: 'Su’aalo diiwaangelinta madarasadaada ku saabsan? Farriin noo soo dir.',
     send: 'Dir Farriinta', sent: 'Farriintaada waa la qabanaya.dhowr maalmood jawaabta wad heleysaa.',

@@ -386,7 +386,8 @@ function App() {
         <Route path="/school/students" element={<SchoolAdminGuard><StudentsFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/teachers" element={<SchoolAdminGuard><TeachersPage /></SchoolAdminGuard>} />
         <Route path="/school/classes" element={<SchoolAdminGuard><ClassesFor base="/school" /></SchoolAdminGuard>} />
-        <Route path="/school/branches" element={<SchoolAdminGuard><BranchesFor /></SchoolAdminGuard>} />
+        <Route path="/dashboard/branches" element={<SchoolAdminGuard><DashboardLayout><BranchesFor /></DashboardLayout></SchoolAdminGuard>} />
+<Route path="/school/branches" element={<Navigate to="/dashboard/branches" replace />} />
         <Route path="/school/attendance" element={<SchoolAdminGuard><AttendanceFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/quran" element={<SchoolAdminGuard><QuranFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/reports" element={<SchoolAdminGuard><ReportsFor base="/school" /></SchoolAdminGuard>} />

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiArrowLeft, FiSave } from 'react-icons/fi';
+import axios from '../../config/axios';
 import useClassesStore from '../../store/classesStore';
 import { toast } from 'react-hot-toast';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
@@ -21,11 +22,19 @@ const CreateClass = () => {
   const [formData, setFormData] = useState({
     name: '',
     level: '',
-    shift: ''
+    shift: '',
+    branch_id: ''
   });
   
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [branches, setBranches] = useState([]);
+
+  useEffect(() => {
+    axios.get('/v1/school/branches')
+      .then(res => setBranches(res.data.branches || []))
+      .catch(() => setBranches([]));
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -61,7 +70,7 @@ const CreateClass = () => {
     
     try {
       toast.loading(t('classRegistering'), { id: CREATE_TOAST_ID });
-      const result = await createClass({ ...formData, shift: formData.shift || null });
+      const result = await createClass({ ...formData, shift: formData.shift || null, branch_id: formData.branch_id || null });
       toast.dismiss(CREATE_TOAST_ID);
       if (result.success) {
         navigate('/getAll');
@@ -142,6 +151,25 @@ const CreateClass = () => {
               <option value="habeen">{t('classShiftEvening')}</option>
             </select>
             <p className="mt-1 text-xs text-gray-500">{t('classShiftHelp')}</p>
+          </div>
+
+          <div className="mb-6">
+            <label htmlFor="branch_id" className="block text-sm font-medium text-gray-700 mb-2">
+              {t('classBranch')}
+            </label>
+            <select
+              id="branch_id"
+              name="branch_id"
+              value={formData.branch_id}
+              onChange={handleChange}
+              className="w-full px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="">{t('classBranchUnassigned')}</option>
+              {branches.map(b => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-gray-500">{t('classBranchHelp')}</p>
           </div>
 
           <div className="flex justify-end space-x-4 pt-4 border-t border-gray-200">

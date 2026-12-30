@@ -168,6 +168,16 @@ func (s *LegacyNodeService) TeacherView(t models.Teacher) map[string]interface{}
 	return map[string]interface{}{
 		"_id": idStr(t.ID), "name": t.Name, "number": t.Phone, "email": t.Email,
 		"subject": t.Subject, "profilePicture": t.ProfilePicture, "certificate": t.Certificate,
+		"branch": func() interface{} {
+			if t.BranchID == nil {
+				return nil
+			}
+			var b models.Branch
+			if err := s.DB.First(&b, *t.BranchID).Error; err == nil {
+				return map[string]interface{}{"_id": idStr(b.ID), "name": b.Name, "code": b.Code}
+			}
+			return idStr(*t.BranchID)
+		}(),
 		"assignedClasses": classes, "createdAt": t.CreatedAt, "updatedAt": t.UpdatedAt,
 	}
 }
@@ -276,6 +286,16 @@ func (s *LegacyNodeService) ClassView(c models.Class) map[string]interface{} {
 				return nil
 			}
 			return c.Shift
+		}(),
+		"branch": func() interface{} {
+			if c.BranchID == nil {
+				return nil
+			}
+			var b models.Branch
+			if err := s.DB.First(&b, *c.BranchID).Error; err == nil {
+				return map[string]interface{}{"_id": idStr(b.ID), "name": b.Name, "code": b.Code}
+			}
+			return idStr(*c.BranchID)
 		}(),
 		"teacher": teacher, "students": studentIDs, "attendance": attendance,
 		"createdAt": c.CreatedAt, "updatedAt": c.UpdatedAt,

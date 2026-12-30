@@ -5,6 +5,7 @@ import {
   FiPlus, FiEye, FiEdit2, FiTrash2, FiUsers, FiSearch, 
   FiBook, FiFilter, FiX, FiChevronDown, FiClock
 } from 'react-icons/fi';
+import axios from '../../config/axios';
 import useClassesStore from '../../store/classesStore';
 import { toast } from 'react-hot-toast';
 import RecordExportActions from '../common/RecordExportActions';
@@ -57,14 +58,20 @@ const GetAllClass = () => {
   const [showFilters, setShowFilters] = useState(false);
   const [selectedLevel, setSelectedLevel] = useState('all');
   const [selectedShift, setSelectedShift] = useState('all');
+  const [selectedBranch, setSelectedBranch] = useState('all');
   const [sortBy, setSortBy] = useState('name');
+  const [branches, setBranches] = useState([]);
   const [editFormData, setEditFormData] = useState({
     name: '',
-    level: ''
+    level: '',
+    branch_id: ''
   });
 
   useEffect(() => {
     fetchClasses();
+    axios.get('/v1/school/branches')
+      .then(res => setBranches(res.data.branches || []))
+      .catch(() => setBranches([]));
   }, []);
 
   const handleDelete = async (classId) => {
@@ -85,12 +92,16 @@ const GetAllClass = () => {
     habeen: t('classShiftEvening'),
   };
 
+  const BRANCH_LABELS = {};
+  branches.forEach(b => { BRANCH_LABELS[b.id] = b.name; });
+
   const startEditing = (cls) => {
     setEditingClassId(cls._id);
     setEditFormData({
       name: cls.name,
       level: cls.level,
-      shift: cls.shift || ''
+      shift: cls.shift || '',
+      branch_id: cls.branch?._id || ''
     });
   };
 
@@ -109,7 +120,7 @@ const GetAllClass = () => {
   const submitEdit = async (classId) => {
     toast.loading(t('classRegistering'), { id: EDIT_TOAST_ID });
     try {
-      await updateClass(classId, { ...editFormData, shift: editFormData.shift || null });
+      await updateClass(classId, { ...editFormData, shift: editFormData.shift || null, branch_id: editFormData.branch_id || null });
       setEditingClassId(null);
     } finally {
       toast.dismiss(EDIT_TOAST_ID);
@@ -127,7 +138,8 @@ const GetAllClass = () => {
                           cls.level?.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesLevel = selectedLevel === 'all' || cls.level === selectedLevel;
       const matchesShift = selectedShift === 'all' || (cls.shift || '') === selectedShift;
-      return matchesSearch && matchesLevel && matchesShift;
+      const matchesBranch = selectedBranch === 'all' || (cls.branch?._id || '') === selectedBranch;
+      return matchesSearch && matchesLevel && matchesShift && matchesBranch;
     })
     .sort((a, b) => {
       switch (sortBy) {
@@ -273,6 +285,23 @@ const GetAllClass = () => {
                       </select>
                     </div>
 
+                    {/* Branch Filter */}
+                    <div className="flex-1">
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">
+                        {t('classFilterBranch')}
+                      </label>
+                      <select
+                        value={selectedBranch}
+                        onChange={(e) => setSelectedBranch(e.target.value)}
+                        className="w-full px-4 py-3 bg-gray-50 border-0 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all duration-300"
+                      >
+                        <option value="all">{t('classAllBranches')}</option>
+                        {Object.entries(BRANCH_LABELS).map(([value, label]) => (
+                          <option key={value} value={value}>{label}</option>
+                        ))}
+                      </select>
+                    </div>
+
                     {/* Sort By */}
                     <div className="flex-1">
                       <label className="block text-sm font-semibold text-gray-700 mb-3">
@@ -390,6 +419,20 @@ const GetAllClass = () => {
                             <option value="habeen">{t('classShiftEvening')}</option>
                           </select>
                         </div>
+                        <div>
+                          <label className="block text-sm font-semibold text-gray-700 mb-2">{t('classBranch')}</label>
+                          <select
+                            name="branch_id"
+                            value={editFormData.branch_id || ''}
+                            onChange={handleEditChange}
+                            className="w-full px-4 py-3 bg-gray-50 border-0 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all duration-300"
+                          >
+                            <option value="">{t('classBranchUnassigned')}</option>
+                            {branches.map(b => (
+                              <option key={b.id} value={b.id}>{b.name}</option>
+                            ))}
+                          </select>
+                        </div>
                       </motion.div>
                     ) : (
                       <>
@@ -400,11 +443,17 @@ const GetAllClass = () => {
                             </h3>
                             <p className="text-base text-gray-500 mt-2">{t('classCardLevel')}: {cls.level}</p>
                             <p className="text-sm text-gray-500 mt-1">
-                              {t('classCardShift')}:{' '}
-                              <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
-                                {SHIFT_LABELS[cls.shift] || t('classNoShift')}
-                              </span>
-                            </p>
+                               {t('classCardShift')}:{' '}
+                               <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+                                 {SHIFT_LABELS[cls.shift] || t('classNoShift')}
+                               </span>
+                             </p>
+                             <p className="text-sm text-gray-500 mt-1">
+                               {t('classCardBranch')}:{' '}
+                               <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 font-semibold text-blue-700">
+                                 {cls.branch?.name || t('classNoBranch')}
+                               </span>
+                             </p>
                           </div>
                           <motion.span 
                             whileHover={{ scale: 1.1 }}

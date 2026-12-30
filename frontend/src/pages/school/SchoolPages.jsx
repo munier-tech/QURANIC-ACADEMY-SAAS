@@ -339,61 +339,59 @@ export function BranchesFor() {
   }
   const startEdit = (b) => { setForm({ name: b.name, code: b.code, address: b.address || '', phone: b.phone || '', description: b.description || '', isActive: b.isActive }); setEditId(b.id) }
   return (
-    <Shell base="/school" titleKey="branches">
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="grid gap-2 sm:grid-cols-3 text-sm">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('total_branches')}</div><div className="font-semibold text-slate-800">{branches.length}</div></div>
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100"><div className="text-xs text-emerald-400 uppercase mb-1">{t('active_branches')}</div><div className="font-semibold text-emerald-800">{activeCount}</div></div>
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('inactive_branches')}</div><div className="font-semibold text-slate-800">{branches.length - activeCount}</div></div>
-          </div>
-          {canEdit && <PrimaryButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('add_branch')}</PrimaryButton>}
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="grid gap-2 sm:grid-cols-3 text-sm">
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('total_branches')}</div><div className="font-semibold text-slate-800">{branches.length}</div></div>
+          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100"><div className="text-xs text-emerald-400 uppercase mb-1">{t('active_branches')}</div><div className="font-semibold text-emerald-800">{activeCount}</div></div>
+          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('inactive_branches')}</div><div className="font-semibold text-slate-800">{branches.length - activeCount}</div></div>
         </div>
-
-        {canEdit && (
-          <Card title={editId ? t('edit_branch') : t('add_branch')}>
-            <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
-              <Field label={t('f_branchName')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-              <Field label={t('f_branchCode')} error={fe.code}><input required className={inputCls(fe.code)} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
-              <Field label={t('f_address')}><input className={inputCls()} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
-              <Field label={t('f_phone')}><input className={inputCls()} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
-              <Field label={t('f_description')}><textarea className={inputCls()} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field>
-              <Field label={t('status')}>
-                <select className={inputCls()} value={form.isActive ? 'true' : 'false'} onChange={(e) => setForm({ ...form, isActive: e.target.value === 'true' })}>
-                  <option value="true">{t('active')}</option>
-                  <option value="false">{t('inactive')}</option>
-                </select>
-              </Field>
-              <div className="sm:col-span-3 flex items-end gap-3">
-                <PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {editId ? t('save') : t('add_branch')}</PrimaryButton>
-                <GhostButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('cancel')}</GhostButton>
-                {msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}
-              </div>
-            </form>
-          </Card>
-        )}
-
-        <Card title={t('branches')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input className={`${inputCls()} ps-9 h-9 w-64 text-sm`} placeholder={t('search')} /></span>}>
-          {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !branches.length ? <EmptyState /> : (
-            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_branchCode')}</th><th className="px-5 py-3">{t('address')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{branches.map((b) => (
-                <tr key={b.id} className={!b.isActive ? 'opacity-60' : ''}>
-                  <td className="px-5 py-3 font-medium text-slate-900">{b.name}</td>
-                  <td className="px-5 py-3 text-slate-600">{b.code}</td>
-                  <td className="px-5 py-3 text-slate-600">{b.address || '—'}</td>
-                  <td className="px-5 py-3"><StatusBadge status={b.isActive ? 'active' : 'inactive'} /></td>
-                  <td className="px-5 py-3 flex gap-2">
-                    <GhostButton onClick={() => startEdit(b)}><Edit3 className="h-4 w-4" /></GhostButton>
-                    <GhostButton onClick={() => toggle(b)}>{b.isActive ? <ToggleLeft className="h-4 w-4 text-slate-600" /> : <ToggleRight className="h-4 w-4 text-emerald-500" />}</GhostButton>
-                    <GhostButton onClick={() => remove(b)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton>
-                  </td>
-                </tr>
-              ))}</tbody></table></div>
-          )}
-        </Card>
+        {canEdit && <PrimaryButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('add_branch')}</PrimaryButton>}
       </div>
-    </Shell>
+
+      {canEdit && (
+        <Card title={editId ? t('edit_branch') : t('add_branch')}>
+          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
+            <Field label={t('f_branchName')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+            <Field label={t('f_branchCode')} error={fe.code}><input required className={inputCls(fe.code)} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
+            <Field label={t('f_address')}><input className={inputCls()} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
+            <Field label={t('f_phone')}><input className={inputCls()} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
+            <Field label={t('f_description')}><textarea className={inputCls()} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}></textarea></Field>
+            <Field label={t('status')}>
+              <select className={inputCls()} value={form.isActive ? 'true' : 'false'} onChange={(e) => setForm({ ...form, isActive: e.target.value === 'true' })}>
+                <option value="true">{t('active')}</option>
+                <option value="false">{t('inactive')}</option>
+              </select>
+            </Field>
+            <div className="sm:col-span-3 flex items-end gap-3">
+              <PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {editId ? t('save') : t('add_branch')}</PrimaryButton>
+              <GhostButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('cancel')}</GhostButton>
+              {msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}
+            </div>
+          </form>
+        </Card>
+      )}
+
+      <Card title={t('branches')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input className={`${inputCls()} ps-9 h-9 w-64 text-sm`} placeholder={t('search')} /></span>}>
+        {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !branches.length ? <EmptyState /> : (
+          <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_branchCode')}</th><th className="px-5 py-3">{t('address')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
+            <tbody className="divide-y divide-slate-100">{branches.map((b) => (
+              <tr key={b.id} className={!b.isActive ? 'opacity-60' : ''}>
+                <td className="px-5 py-3 font-medium text-slate-900">{b.name}</td>
+                <td className="px-5 py-3 text-slate-600">{b.code}</td>
+                <td className="px-5 py-3 text-slate-600">{b.address || '—'}</td>
+                <td className="px-5 py-3"><StatusBadge status={b.isActive ? 'active' : 'inactive'} /></td>
+                <td className="px-5 py-3 flex gap-2">
+                  <GhostButton onClick={() => startEdit(b)}><Edit3 className="h-4 w-4" /></GhostButton>
+                  <GhostButton onClick={() => toggle(b)}>{b.isActive ? <ToggleLeft className="h-4 w-4 text-slate-600" /> : <ToggleRight className="h-4 w-4 text-emerald-500" />}</GhostButton>
+                  <GhostButton onClick={() => remove(b)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton>
+                </td>
+              </tr>
+            ))}</tbody></table></div>
+        )}
+      </Card>
+    </div>
   )
 }
 

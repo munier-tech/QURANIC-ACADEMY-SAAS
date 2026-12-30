@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import axios from '../../config/axios';
 import useTeachersStore from '../../store/teachersStore';
 import useClassesStore from '../../store/classesStore';
 import {
@@ -27,6 +28,7 @@ const GetAllTeachers = () => {
   const [editForm, setEditForm] = useState({
     name: '', number: '', email: '', subject: '',
     assignedClasses: [],
+    branch_id: '',
     profilePicture: null, certificate: null,
     previewImage: null, certificatePreview: null,
   });
@@ -34,8 +36,15 @@ const GetAllTeachers = () => {
   const teachersPerPage = 8;
   const [selectedCertificate, setSelectedCertificate] = useState(null);
   const [showCertificateViewer, setShowCertificateViewer] = useState(false);
+  const [branches, setBranches] = useState([]);
 
   useEffect(() => { fetchTeachers(); fetchClasses(); }, [fetchTeachers, fetchClasses]);
+
+  useEffect(() => {
+    axios.get('/v1/school/branches')
+      .then(res => setBranches(res.data.branches || []))
+      .catch(() => setBranches([]));
+  }, []);
 
   const handleSearch = (e) => { setSearchQuery(e.target.value); setCurrentPage(1); };
 
@@ -67,6 +76,7 @@ const GetAllTeachers = () => {
       number: teacher.number,
       email: teacher.email,
       subject: teacher.subject,
+      branch_id: teacher.branch?._id || '',
       assignedClasses: teacher.assignedClasses?.map((cls) => cls._id) || [],
       profilePicture: null,
       certificate: null,
@@ -120,6 +130,7 @@ const GetAllTeachers = () => {
       number: editForm.number,
       email: editForm.email,
       subject: editForm.subject,
+      branch_id: editForm.branch_id || null,
       assignedClasses: editForm.assignedClasses,
       profilePicture: editForm.profilePicture,
       certificate: editForm.certificate,
@@ -239,6 +250,21 @@ const GetAllTeachers = () => {
                         <div>
                           <label className={labelCls}>{t('subjectLabel')}</label>
                           <input type="text" name="subject" value={editForm.subject} onChange={handleEditChange} className={inputCls} />
+                        </div>
+
+                        <div>
+                          <label className={labelCls}>{t('classBranch')}</label>
+                          <select
+                            name="branch_id"
+                            value={editForm.branch_id || ''}
+                            onChange={handleEditChange}
+                            className={inputCls}
+                          >
+                            <option value="">{t('classBranchUnassigned')}</option>
+                            {branches.map(b => (
+                              <option key={b.id} value={b.id}>{b.name}</option>
+                            ))}
+                          </select>
                         </div>
 
                         {/* Classes */}
@@ -364,6 +390,13 @@ const GetAllTeachers = () => {
                         <div className="min-w-0">
                           <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('subjectLabel')}</p>
                           <p className="text-sm font-semibold text-emerald-950">{teacher.subject}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-start gap-3">
+                        <Building className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('classBranch')}</p>
+                          <p className="text-sm font-semibold text-emerald-950">{teacher.branch?.name || t('notAssigned')}</p>
                         </div>
                       </div>
                       <div className="flex items-start gap-3">

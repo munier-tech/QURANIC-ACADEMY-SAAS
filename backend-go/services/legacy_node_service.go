@@ -346,6 +346,13 @@ func (s *LegacyNodeService) NodeCreateTeacher(actor LegacyActor, fields map[stri
 		SchoolID: actor.SchoolID, Name: name, Phone: number, Email: email,
 		Subject: subject, ProfilePicture: profileURL, Certificate: certURL,
 	}
+	if bid := lnID(fields, "branchId", "branch_id"); bid != 0 {
+		var b models.Branch
+		if err := s.DB.Where("school_id = ? AND id = ?", actor.SchoolID, bid).First(&b).Error; err != nil {
+			return nil, fmt.Errorf("branch not found in this school")
+		}
+		t.BranchID = &bid
+	}
 	if err := s.DB.Create(&t).Error; err != nil {
 		return nil, err
 	}
@@ -380,6 +387,18 @@ func (s *LegacyNodeService) NodeUpdateTeacher(actor LegacyActor, id uint, fields
 	}
 	if v := strings.TrimSpace(lnStrField(fields, "subject")); v != "" {
 		t.Subject = v
+	}
+	if lnHas(fields, "branchId") || lnHas(fields, "branch_id") {
+		bid := lnID(fields, "branchId", "branch_id")
+		if bid == 0 {
+			t.BranchID = nil
+		} else {
+			var b models.Branch
+			if err := s.DB.Where("school_id = ? AND id = ?", actor.SchoolID, bid).First(&b).Error; err != nil {
+				return nil, fmt.Errorf("branch not found in this school")
+			}
+			t.BranchID = &bid
+		}
 	}
 	newPP, err := s.lqFileValue(fields, files, "profilePicture", "teachers/profiles")
 	if err != nil {

@@ -730,6 +730,30 @@ func (s *LegacyNodeService) applyClassTeacher(cls *models.Class, fields map[stri
 	}
 }
 
+func (s *LegacyNodeService) applyClassBranch(cls *models.Class, fields map[string]interface{}) error {
+	bid := lnID(fields, "branchId", "branch_id")
+	clear := false
+	if _, ok := fields["branch_id"]; ok && bid == 0 {
+		clear = true
+	}
+	if _, ok := fields["branchId"]; ok && bid == 0 {
+		clear = true
+	}
+	if clear {
+		cls.BranchID = nil
+		return nil
+	}
+	if bid == 0 {
+		return nil
+	}
+	var b models.Branch
+	if err := s.DB.Where("school_id = ? AND id = ?", cls.SchoolID, bid).First(&b).Error; err != nil {
+		return fmt.Errorf("branch not found in this school")
+	}
+	cls.BranchID = &bid
+	return nil
+}
+
 func (s *LegacyNodeService) NodeCreateClass(actor LegacyActor, fields map[string]interface{}) (*models.Class, error) {
 	if !isAdminActor(actor) {
 		return nil, ErrForbidden
@@ -747,6 +771,9 @@ func (s *LegacyNodeService) NodeCreateClass(actor LegacyActor, fields map[string
 	}
 	cls := models.Class{SchoolID: actor.SchoolID, Name: name, Level: level, IsActive: true}
 	s.applyClassTeacher(&cls, fields)
+	if err := s.applyClassBranch(&cls, fields); err != nil {
+		return nil, err
+	}
 	if v := strings.TrimSpace(lnStrField(fields, "shift")); v != "" {
 		cls.Shift = v
 	}
@@ -783,6 +810,9 @@ func (s *LegacyNodeService) NodeUpdateClass(actor LegacyActor, id uint, fields m
 		cls.Shift = strings.TrimSpace(lnStrField(map[string]interface{}{"shift": v}, "shift"))
 	}
 	s.applyClassTeacher(&cls, fields)
+	if err := s.applyClassBranch(&cls, fields); err != nil {
+		return nil, err
+	}
 	if err := s.DB.Save(&cls).Error; err != nil {
 		return nil, err
 	}
