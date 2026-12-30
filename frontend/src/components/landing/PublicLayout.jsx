@@ -218,7 +218,7 @@ export default function PublicLayout({ children, bare = false }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`min-h-screen w-full font-sans text-slate-800 antialiased ${bare ? 'bg-transparent' : 'bg-white'}`}>
+      <div className={`min-h-screen w-full overflow-x-hidden font-sans text-slate-800 antialiased ${bare ? 'bg-transparent' : 'bg-white'}`}>
         {!bare && (
           <header
             className={`fixed inset-x-0 top-0 z-50 w-full backdrop-blur-md transition-all duration-200 ${
@@ -227,7 +227,7 @@ export default function PublicLayout({ children, bare = false }) {
                 : 'border-b border-emerald-900/40 bg-[#022c22]/80'
             }`}
           >
-            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 xl:px-10">
               <BrandMark light />
 
               {/* Center: Balanced Single-Line Anchor Links */}
@@ -386,44 +386,44 @@ export default function PublicLayout({ children, bare = false }) {
 
         <main className={`w-full ${bare ? '' : 'pt-16'}`}>{children}</main>
 
-        {/* Compact 3-Column Footer */}
+        {/* Responsive 5-Column Footer */}
         {!bare && (
           <footer className="w-full border-t border-white/10 bg-[#022c22] text-emerald-100/75">
-            <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
-              <div className="grid gap-10 md:grid-cols-3">
-                {/* Column 1: Brand */}
-                <div>
+            <div className="mx-auto w-full max-w-[1440px] px-4 py-12 sm:px-6 lg:px-8 lg:py-14 xl:px-10">
+              <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-5">
+                {/* Column 1-2: Brand */}
+                <div className="lg:col-span-2">
                   <BrandMark light />
-                  <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-emerald-100/65">
+                  <p className="mt-3 max-w-sm text-[13px] leading-relaxed text-emerald-100/65">
                     {t('footer_tag')}
                   </p>
                 </div>
 
-                {/* Column 2: Platform Links */}
-                <div className="grid grid-cols-2 gap-6">
-                  <div>
-                    <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white">
-                      {t('footer_col_services')}
-                    </h4>
-                    <ul className="space-y-2 text-[13px]">
-                      <li><Link className="transition hover:text-amber-300" to="/features">{t('nav_features')}</Link></li>
-                      <li><Link className="transition hover:text-amber-300" to="/how-it-works">{t('nav_how')}</Link></li>
-                      <li><Link className="transition hover:text-amber-300" to="/about">{t('nav_about')}</Link></li>
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white">
-                      {t('footer_col_resources')}
-                    </h4>
-                    <ul className="space-y-2 text-[13px]">
-                      <li><Link className="transition hover:text-amber-300" to="/login">{t('nav_login')}</Link></li>
-                      <li><Link className="transition hover:text-amber-300" to="/register">{t('nav_register_short')}</Link></li>
-                      <li><Link className="transition hover:text-amber-300" to="/application-status">{t('status_pending_t')}</Link></li>
-                    </ul>
-                  </div>
+                {/* Column 3: Services Links */}
+                <div>
+                  <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white">
+                    {t('footer_col_services')}
+                  </h4>
+                  <ul className="space-y-2 text-[13px]">
+                    <li><Link className="transition hover:text-amber-300" to="/features">{t('nav_features')}</Link></li>
+                    <li><Link className="transition hover:text-amber-300" to="/how-it-works">{t('nav_how')}</Link></li>
+                    <li><Link className="transition hover:text-amber-300" to="/about">{t('nav_about')}</Link></li>
+                  </ul>
                 </div>
 
-                {/* Column 3: Contact */}
+                {/* Column 4: Resources Links */}
+                <div>
+                  <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white">
+                    {t('footer_col_resources')}
+                  </h4>
+                  <ul className="space-y-2 text-[13px]">
+                    <li><Link className="transition hover:text-amber-300" to="/login">{t('nav_login')}</Link></li>
+                    <li><Link className="transition hover:text-amber-300" to="/register">{t('nav_register_short')}</Link></li>
+                    <li><Link className="transition hover:text-amber-300" to="/application-status">{t('status_pending_t')}</Link></li>
+                  </ul>
+                </div>
+
+                {/* Column 5: Contact */}
                 <div>
                   <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-white">
                     {t('footer_col_contact')}

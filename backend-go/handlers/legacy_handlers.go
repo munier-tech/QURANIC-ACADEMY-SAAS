@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"quranic-academy/models"
+	"quranic-academy/pkg/pagination"
 	"quranic-academy/services"
 	"quranic-academy/utils"
 )
@@ -36,6 +37,27 @@ func LegacyActorFromContext(c *gin.Context) services.LegacyActor {
 
 func nodeJSON(c *gin.Context, status int, body gin.H) {
 	c.JSON(status, body)
+}
+
+// legacyPaginate slices items according to page/page_size/limit query params and
+// returns the standardized {data, pagination} envelope, optionally preserving legacyKey
+// and extra metadata fields for backward compatibility.
+func legacyPaginate[T any](c *gin.Context, items []T, legacyKey string, extra ...gin.H) {
+	p := pagination.Parse(c)
+	pageItems, meta := pagination.PaginateSlice(items, p)
+	body := gin.H{
+		"data":       pageItems,
+		"pagination": meta,
+	}
+	if legacyKey != "" {
+		body[legacyKey] = pageItems
+	}
+	for _, ex := range extra {
+		for k, v := range ex {
+			body[k] = v
+		}
+	}
+	nodeJSON(c, http.StatusOK, body)
 }
 
 func isAdminActor(actor services.LegacyActor) bool {
@@ -580,7 +602,7 @@ func (h *Handler) LegacyListUsers(c *gin.Context) {
 	for i := range users {
 		out = append(out, h.LegacyNode.UserView(&users[i]))
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"message": "Users retrieved successfully", "users": out})
+	legacyPaginate(c, out, "users", gin.H{"message": "Users retrieved successfully"})
 }
 
 func (h *Handler) LegacyUpdateUser(c *gin.Context) {
@@ -668,10 +690,7 @@ func (h *Handler) LegacyListTeachers(c *gin.Context) {
 		nodeErr(c, err, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message":  "Macallimiinta si guul leh ayaa loo helay",
-		"teachers": h.teacherViews(list),
-	})
+	legacyPaginate(c, h.teacherViews(list), "teachers", gin.H{"message": "Macallimiinta si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyGetTeacher(c *gin.Context) {
@@ -776,7 +795,7 @@ func (h *Handler) LegacyStudentsDispatch(c *gin.Context) {
 				nodeErr(c, err, "", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"students": h.studentViews(list)})
+			legacyPaginate(c, h.studentViews(list), "students")
 		case len(segs) == 2 && segs[0] == "getId":
 			st, err := h.LegacyNode.NodeGetStudent(actor, segID(segs[1]))
 			if err != nil {
@@ -791,7 +810,7 @@ func (h *Handler) LegacyStudentsDispatch(c *gin.Context) {
 				nodeErr(c, err, "Fasalka lama helin", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "students": h.studentViews(list)})
+			legacyPaginate(c, h.studentViews(list), "students", gin.H{"success": true})
 		case len(segs) == 2 && segs[0] == "fee-status":
 			m, err := h.LegacyNode.NodeStudentFeeStatus(actor, segID(segs[1]))
 			if err != nil {
@@ -1256,7 +1275,7 @@ func (h *Handler) LegacyClassesDispatch(c *gin.Context) {
 				nodeErr(c, err, "", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"classes": h.classViews(list)})
+			legacyPaginate(c, h.classViews(list), "classes")
 		case len(segs) == 2 && segs[0] == "getId":
 			cls, err := h.LegacyNode.NodeGetClass(actor, segID(segs[1]))
 			if err != nil {
@@ -1285,7 +1304,7 @@ func (h *Handler) LegacyClassesDispatch(c *gin.Context) {
 				nodeErr(c, err, "Fasalka lama helin", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"students": h.studentViews(list)})
+			legacyPaginate(c, h.studentViews(list), "students")
 		default:
 			nodeJSON(c, http.StatusNotFound, gin.H{"message": "Route not found"})
 		}
@@ -1386,7 +1405,7 @@ func (h *Handler) LegacySubjectsDispatch(c *gin.Context) {
 				nodeErr(c, err, "", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"count": len(list), "subjects": h.subjectViews(list)})
+			legacyPaginate(c, h.subjectViews(list), "subjects", gin.H{"count": len(list)})
 			return
 		}
 		if len(segs) == 1 && segs[0] == "registrations" {
@@ -1398,7 +1417,7 @@ func (h *Handler) LegacySubjectsDispatch(c *gin.Context) {
 			if rows == nil {
 				rows = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"success": true, "rows": rows})
+			legacyPaginate(c, rows, "rows", gin.H{"success": true})
 			return
 		}
 
@@ -1550,7 +1569,7 @@ func (h *Handler) LegacyListAttendanceFlat(c *gin.Context) {
 	if list == nil {
 		list = []map[string]interface{}{}
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"attendance": list})
+	legacyPaginate(c, list, "attendance")
 }
 
 func (h *Handler) LegacyGetAttendanceRow(c *gin.Context) {
@@ -1695,11 +1714,9 @@ func (h *Handler) LegacyStudentExams(c *gin.Context) {
 	if len(views) == 0 {
 		msg = fmt.Sprintf("No exam records found for academic year %s.", ay)
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
+	legacyPaginate(c, views, "exams", gin.H{
 		"success": true,
 		"message": msg,
-		"data":    views,
-		"exams":   views,
 	})
 }
 
@@ -1723,7 +1740,7 @@ func (h *Handler) LegacyClassExams(c *gin.Context) {
 		nodeJSON(c, http.StatusNotFound, gin.H{"message": "No exams found for this combination."})
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"exams": h.examViews(list)})
+	legacyPaginate(c, h.examViews(list), "exams")
 }
 
 func (h *Handler) LegacyStudentExamReport(c *gin.Context) {
@@ -1816,10 +1833,7 @@ func (h *Handler) LegacyListFees(c *gin.Context) {
 		nodeErr(c, err, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message":    "Diiwaanka lacagta si guul leh ayaa loo helay",
-		"feeRecords": h.feeViews(list),
-	})
+	legacyPaginate(c, h.feeViews(list), "feeRecords", gin.H{"message": "Diiwaanka lacagta si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyFeeStudentsByClass(c *gin.Context) {
@@ -1859,10 +1873,7 @@ func (h *Handler) LegacyFeeStudentsByClass(c *gin.Context) {
 		}
 		out = append(out, v)
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message":  "Ardayda si guul leh ayaa loo helay",
-		"students": out,
-	})
+	legacyPaginate(c, out, "students", gin.H{"message": "Ardayda si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyStudentFees(c *gin.Context) {
@@ -1872,10 +1883,7 @@ func (h *Handler) LegacyStudentFees(c *gin.Context) {
 		nodeErr(c, err, "Ardayga lama helin", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message":    "Diiwaanka lacagta ardayga si guul leh ayaa loo helay",
-		"feeRecords": h.feeViews(list),
-	})
+	legacyPaginate(c, h.feeViews(list), "feeRecords", gin.H{"message": "Diiwaanka lacagta ardayga si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyUpdateFee(c *gin.Context) {
@@ -1954,10 +1962,9 @@ func (h *Handler) LegacyFamilyFeesDispatch(c *gin.Context) {
 				nodeErr(c, err, "", "")
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{
-				"message":    "Family fees retrieved successfully",
-				"familyFees": h.familyFeeViews(list),
-				"total":      len(list),
+			legacyPaginate(c, h.familyFeeViews(list), "familyFees", gin.H{
+				"message": "Family fees retrieved successfully",
+				"total":   len(list),
 			})
 		case len(segs) == 1 && segs[0] == "statistics":
 			m, err := h.LegacyNode.NodeFamilyFeeStatistics(actor, queryIntQ(c, "month"), queryIntQ(c, "year"))
@@ -2083,10 +2090,7 @@ func (h *Handler) LegacyListSalaries(c *gin.Context) {
 		nodeErr(c, err, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message":       "Diiwaanka mushaharka si guul leh ayaa loo helay",
-		"salaryRecords": h.salaryViews(list),
-	})
+	legacyPaginate(c, h.salaryViews(list), "salaryRecords", gin.H{"message": "Diiwaanka mushaharka si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyTeacherSalaries(c *gin.Context) {
@@ -2096,10 +2100,7 @@ func (h *Handler) LegacyTeacherSalaries(c *gin.Context) {
 		nodeErr(c, err, "Macallinka lama helin", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message":       "Diiwaanka mushaharka macalinka si guul leh ayaa loo helay",
-		"salaryRecords": h.salaryViews(list),
-	})
+	legacyPaginate(c, h.salaryViews(list), "salaryRecords", gin.H{"message": "Diiwaanka mushaharka macalinka si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyTeachersWithSalary(c *gin.Context) {
@@ -2112,10 +2113,7 @@ func (h *Handler) LegacyTeachersWithSalary(c *gin.Context) {
 	if list == nil {
 		list = []map[string]interface{}{}
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message":  "Macaliminta si guul leh ayaa loo helay",
-		"teachers": list,
-	})
+	legacyPaginate(c, list, "teachers", gin.H{"message": "Macaliminta si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyUpdateSalary(c *gin.Context) {
@@ -2213,10 +2211,7 @@ func (h *Handler) LegacyListFinance(c *gin.Context) {
 		nodeErr(c, err, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
-		"message": "Maalgelinta si guul leh ayaa loo helay",
-		"finance": h.financeViews(list),
-	})
+	legacyPaginate(c, h.financeViews(list), "finance", gin.H{"message": "Maalgelinta si guul leh ayaa loo helay"})
 }
 
 func (h *Handler) LegacyGetFinance(c *gin.Context) {
@@ -2302,7 +2297,7 @@ func (h *Handler) LegacyHalaqasDispatch(c *gin.Context) {
 				nodeErr(c, err, "", "")
 				return
 			}
-			c.JSON(http.StatusOK, h.halaqaViews(list)) // Node returned the bare array
+			legacyPaginate(c, h.halaqaViews(list), "halaqas")
 		case len(segs) == 1 && segs[0] == "search":
 			hq, err := h.LegacyNode.NodeSearchHalaqa(actor, c.Query("name"))
 			if err != nil {
@@ -2453,9 +2448,8 @@ func (h *Handler) LegacyDailyQuranDispatch(c *gin.Context) {
 				nodeJSON(c, http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{
+			legacyPaginate(c, h.dailyViews(rows), "", gin.H{
 				"success": true,
-				"data":    h.dailyViews(rows),
 				"date":    dateStr,
 				"count":   len(rows),
 			})
@@ -2476,10 +2470,9 @@ func (h *Handler) LegacyDailyQuranDispatch(c *gin.Context) {
 				nodeJSON(c, http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
 				return
 			}
-			nodeJSON(c, http.StatusOK, gin.H{
+			legacyPaginate(c, h.dailyViews(rows), "", gin.H{
 				"success": true,
 				"count":   len(rows),
-				"data":    h.dailyViews(rows),
 				"filters": gin.H{
 					"date":      c.Query("date"),
 					"startDate": c.Query("startDate"),
@@ -2500,10 +2493,9 @@ func (h *Handler) LegacyDailyQuranDispatch(c *gin.Context) {
 			if data == nil {
 				data = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{
+			legacyPaginate(c, data, "", gin.H{
 				"success":    true,
 				"count":      len(data),
-				"data":       data,
 				"statistics": m["statistics"],
 				"filters":    m["filters"],
 			})
@@ -2578,7 +2570,7 @@ func (h *Handler) LegacyListQuranLessons(c *gin.Context) {
 		nodeErr(c, err, "Fasalka lama helin", "")
 		return
 	}
-	c.JSON(http.StatusOK, h.lessonViews(list))
+	legacyPaginate(c, h.lessonViews(list), "lessons")
 }
 
 func (h *Handler) LegacyCreateSubciLesson(c *gin.Context) {
@@ -2599,7 +2591,7 @@ func (h *Handler) LegacyListHalaqaLessons(c *gin.Context) {
 		nodeErr(c, err, "Halaqa not found", "")
 		return
 	}
-	c.JSON(http.StatusOK, h.lessonViews(list))
+	legacyPaginate(c, h.lessonViews(list), "lessons")
 }
 
 func (h *Handler) LegacyUpdateLesson(c *gin.Context) {
@@ -2666,7 +2658,7 @@ func (h *Handler) LegacyDisciplineDispatch(c *gin.Context) {
 				nodeErr(c, err, "Ardayga lama helin", "")
 				return
 			}
-			c.JSON(http.StatusOK, h.disciplineViews(list))
+			legacyPaginate(c, h.disciplineViews(list), "records")
 		case len(segs) == 1 && segs[0] == "types":
 			list, err := h.LegacyNode.NodeListDisciplineTypes(actor)
 			if err != nil {
@@ -2677,7 +2669,7 @@ func (h *Handler) LegacyDisciplineDispatch(c *gin.Context) {
 			for _, t := range list {
 				views = append(views, h.LegacyNode.DisciplineTypeView(t))
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"types": views})
+			legacyPaginate(c, views, "types")
 		case len(segs) == 1 && segs[0] == "report":
 			rows, err := h.LegacyNode.NodeDisciplineReport(actor, lqQMap(c))
 			if err != nil {
@@ -2687,7 +2679,7 @@ func (h *Handler) LegacyDisciplineDispatch(c *gin.Context) {
 			if rows == nil {
 				rows = []map[string]interface{}{}
 			}
-			nodeJSON(c, http.StatusOK, gin.H{"records": rows, "rows": rows})
+			legacyPaginate(c, rows, "records", gin.H{"rows": rows})
 		case len(segs) == 3 && segs[0] == "report" && segs[1] == "student":
 			mm, err := h.LegacyNode.NodeDisciplineStudentReport(actor, segID(segs[2]))
 			if err != nil {
@@ -2795,7 +2787,7 @@ func (h *Handler) LegacyListHealth(c *gin.Context) {
 		nodeErr(c, err, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"healthRecords": h.healthViews(list)})
+	legacyPaginate(c, h.healthViews(list), "healthRecords")
 }
 
 func (h *Handler) LegacyStudentHealth(c *gin.Context) {
@@ -2805,7 +2797,7 @@ func (h *Handler) LegacyStudentHealth(c *gin.Context) {
 		nodeErr(c, err, "Arday lama helin", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{"studentHealthRecords": h.healthViews(list)})
+	legacyPaginate(c, h.healthViews(list), "studentHealthRecords")
 }
 
 func (h *Handler) LegacyUpdateHealth(c *gin.Context) {
@@ -2864,11 +2856,10 @@ func (h *Handler) LegacyListTeacherAttendance(c *gin.Context) {
 			nodeJSON(c, http.StatusBadRequest, gin.H{"success": false, "message": err.Error()})
 			return
 		}
-		nodeJSON(c, http.StatusOK, gin.H{
+		legacyPaginate(c, h.teacherAttViews(list), "", gin.H{
 			"success": true,
 			"date":    date,
 			"count":   len(list),
-			"data":    h.teacherAttViews(list),
 		})
 		return
 	}
@@ -2877,10 +2868,9 @@ func (h *Handler) LegacyListTeacherAttendance(c *gin.Context) {
 		nodeErr(c, err, "", "")
 		return
 	}
-	nodeJSON(c, http.StatusOK, gin.H{
+	legacyPaginate(c, h.teacherAttViews(list), "", gin.H{
 		"success": true,
 		"count":   len(list),
-		"data":    h.teacherAttViews(list),
 	})
 }
 

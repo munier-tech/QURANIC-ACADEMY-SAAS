@@ -3,6 +3,7 @@ import axios from "../config/axios";
 import toast from "react-hot-toast";
 import { withSaveToast } from "../utils/saveToast";
 import { extractApiError, translateError } from "../utils/saveToast";
+import { EMPTY_PAGINATION, buildPaginationParams, extractPaginatedResponse } from "../utils/pagination";
 
 const apiErr = (error, fallback) => {
   const { code, message } = extractApiError(error);
@@ -20,6 +21,7 @@ const useTeachersStore = create((set, get) => ({
   // STATE
   // ===========================
   teachers: [],
+  pagination: { ...EMPTY_PAGINATION },
   selectedTeacher: null,
   loading: false,
   creating: false,
@@ -29,21 +31,33 @@ const useTeachersStore = create((set, get) => ({
   // ===========================
   // FETCH ALL TEACHERS
   // ===========================
-  fetchTeachers: async () => {
+  fetchTeachers: async (options = {}) => {
     set({ loading: true });
     try {
+      const params = buildPaginationParams({
+        page: options.page ?? 1,
+        pageSize: options.pageSize ?? options.page_size ?? 100,
+        search: options.search,
+        sortBy: options.sortBy ?? options.sort_by,
+        sortDir: options.sortDir ?? options.sort_dir,
+      });
       const response = await axios.get("/teachers/get", {
+        params,
         withCredentials: true,
       });
+      const { items, pagination } = extractPaginatedResponse(response, "teachers");
 
       set({
-        teachers: response.data.teachers || [],
+        teachers: items,
+        pagination,
         loading: false,
       });
+      return { success: true, teachers: items, pagination };
     } catch (error) {
       console.error("Error fetching teachers:", error);
       toast.error(apiErr(error, "fadlan khadka iska hubi"));
       set({ loading: false });
+      return { success: false, message: apiErr(error, "fadlan khadka iska hubi") };
     }
   },
 

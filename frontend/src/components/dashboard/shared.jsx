@@ -3,6 +3,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Loader2, AlertCircle } from 'lucide-react'
 import platformApi, { apiErrorMessage } from '../../services/platformApi'
 import { useT } from '../../store/langStore'
+import {
+  DEFAULT_PAGE,
+  DEFAULT_PAGE_SIZE,
+  EMPTY_PAGINATION,
+  buildPaginationParams,
+  extractPaginatedResponse,
+} from '../../utils/pagination'
 
 export const inputCls = (err) =>
   `w-full rounded-xl border ${err ? 'border-rose-400 bg-rose-50/50' : 'border-slate-200 bg-slate-50'} px-3.5 py-2.5 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:bg-slate-900`
@@ -33,6 +40,64 @@ export function useApiData(loader, deps = []) {
   }, deps)
   useEffect(() => { load() }, [load])
   return { data, loading, error, reload: load, setData }
+}
+
+/**
+ * Fetches a paginated list endpoint returning `{ data: [...], pagination: {...} }`.
+ * Resets back to page 1 whenever `resetKey` (e.g. serialized filters/search) changes.
+ */
+export function usePaginatedApiData(loader, { initialPage = DEFAULT_PAGE, initialPageSize = DEFAULT_PAGE_SIZE, resetKey = '', deps = [] } = {}) {
+  const [page, setPageState] = useState(initialPage)
+  const [pageSize, setPageSizeState] = useState(initialPageSize)
+  const [items, setItems] = useState([])
+  const [pagination, setPagination] = useState({ ...EMPTY_PAGINATION, page: initialPage, page_size: initialPageSize })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    setPageState(1)
+  }, [resetKey])
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const params = buildPaginationParams({ page, pageSize })
+      const res = await loader(params)
+      const parsed = extractPaginatedResponse(res)
+      setItems(parsed.items)
+      setPagination(parsed.pagination)
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Request failed'))
+    } finally {
+      setLoading(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, pageSize, resetKey, ...deps])
+
+  useEffect(() => { load() }, [load])
+
+  const setPage = useCallback((nextPage) => {
+    setPageState(Math.max(1, Number(nextPage) || 1))
+  }, [])
+
+  const setPageSize = useCallback((nextSize) => {
+    setPageSizeState(Math.max(1, Math.min(100, Number(nextSize) || DEFAULT_PAGE_SIZE)))
+    setPageState(1)
+  }, [])
+
+  return {
+    items,
+    data: items,
+    pagination,
+    page,
+    pageSize,
+    setPage,
+    setPageSize,
+    loading,
+    error,
+    reload: load,
+  }
 }
 
 export function LoadingState() {

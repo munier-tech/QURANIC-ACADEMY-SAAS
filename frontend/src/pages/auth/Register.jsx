@@ -10,6 +10,9 @@ import {
   ArrowRight,
   ArrowLeft,
   Check,
+  ShieldCheck,
+  Lock,
+  Globe,
 } from 'lucide-react'
 
 import platformApi, {
@@ -95,12 +98,30 @@ const WIZARD_COPY = {
   },
 }
 
+const TRUST_LINES = {
+  so: [
+    'Xogta ardaydaada waxay ahaanaysaa mid gaar u ah madarasadaada',
+    'Maamul ku salaysan doorka (Maamule, Macallin, Xisaabiye)',
+    'Loogu talagalay madaariista Soomaaliya iyo Somaliland',
+  ],
+  en: [
+    'Private, isolated workspace for your madrasa',
+    'Role-based access for owners, admins & teachers',
+    'Built for Somalia & Somaliland Quranic schools',
+  ],
+  ar: [
+    'مساحة عمل خاصة ومعزولة لمدرستك القرآنية',
+    'صلاحيات محددة حسب الدور للمالك والإدارة والمعلمين',
+    'مصمم للمدارس القرآنية في الصومال وصوماليلاند',
+  ],
+}
+
 const inputCls = (err) =>
-  `w-full rounded-2xl border ${
+  `w-full rounded-xl border ${
     err
-      ? 'border-rose-400 bg-rose-50/50'
-      : 'border-slate-200 bg-slate-50'
-  } min-h-[48px] px-5 py-3.5 text-base text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100`
+      ? 'border-rose-400 bg-rose-50/40'
+      : 'border-neutral-300 bg-white'
+  } min-h-[46px] px-4 py-2.5 text-[15px] text-slate-900 outline-none transition focus:border-[#064e3b] focus:ring-2 focus:ring-[#064e3b]/15`
 
 function Field({ id, label, required = false, error, errorId, children }) {
   return (
@@ -136,35 +157,35 @@ function RegistrationStepper({ step, steps, copy, onSelectStep }) {
   const progressValue = step === 1 ? 50 : 100
 
   return (
-    <div className="mb-7">
+    <div className="mb-6">
       <style>{`
         .qa-wizard-progress {
           appearance: none;
           border: 0 solid;
           display: block;
           width: 100%;
-          height: 0.375rem;
+          height: 0.25rem;
           border-radius: 9999px;
-          background: #e2e8f0;
+          background: #e5e5e5;
           overflow: clip;
         }
         .qa-wizard-progress::-webkit-progress-bar {
           background: transparent;
         }
         .qa-wizard-progress::-webkit-progress-value {
-          background: linear-gradient(90deg, #059669 0%, #d97706 100%);
+          background: #064e3b;
           border-radius: 9999px;
-          transition: inline-size 0.3s ease;
+          transition: inline-size 0.25s ease;
         }
         .qa-wizard-progress::-moz-progress-bar {
-          background: linear-gradient(90deg, #059669 0%, #d97706 100%);
+          background: #064e3b;
           border-radius: 9999px;
-          transition: inline-size 0.3s ease;
+          transition: inline-size 0.25s ease;
         }
       `}</style>
 
       <nav aria-label={copy.progressAria}>
-        <ol className="grid grid-cols-2 gap-3 sm:gap-4">
+        <ol className="grid grid-cols-2 gap-3">
           {steps.map((item) => {
             const isCompleted = step > item.number
             const isActive = step === item.number
@@ -175,21 +196,21 @@ function RegistrationStepper({ step, steps, copy, onSelectStep }) {
                 <button
                   type="button"
                   onClick={() => onSelectStep(item.number)}
-                  className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-start transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 ${
+                  className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#064e3b] ${
                     isActive
-                      ? 'border-emerald-300 bg-emerald-50/70 shadow-sm ring-2 ring-emerald-500/15'
+                      ? 'border-[#064e3b] bg-emerald-50/60'
                       : isCompleted
                         ? 'border-emerald-200 bg-white hover:bg-emerald-50/40'
-                        : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100/70'
+                        : 'border-neutral-200 bg-neutral-50/70 hover:bg-neutral-100/70'
                   }`}
                 >
                   <span
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-bold transition ${
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition ${
                       isCompleted
-                        ? 'bg-emerald-600 text-white shadow-sm shadow-emerald-500/25'
+                        ? 'bg-[#064e3b] text-white'
                         : isActive
-                          ? 'bg-gradient-to-br from-emerald-600 to-amber-600 text-white shadow-md shadow-emerald-500/25'
-                          : 'bg-slate-200 text-slate-500'
+                          ? 'bg-[#064e3b] text-white'
+                          : 'bg-neutral-200 text-neutral-600'
                     }`}
                     aria-hidden="true"
                   >
@@ -201,7 +222,7 @@ function RegistrationStepper({ step, steps, copy, onSelectStep }) {
                   </span>
 
                   <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-500">
                       <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
                       <span>
                         {copy.stepLabel} {item.number}
@@ -211,12 +232,12 @@ function RegistrationStepper({ step, steps, copy, onSelectStep }) {
                       )}
                     </span>
                     <span
-                      className={`mt-0.5 block truncate text-xs font-bold sm:text-sm ${
+                      className={`mt-0.5 block truncate text-xs font-semibold sm:text-sm ${
                         isActive
-                          ? 'text-emerald-900'
+                          ? 'text-[#022c22]'
                           : isCompleted
                             ? 'text-slate-800'
-                            : 'text-slate-500'
+                            : 'text-neutral-500'
                       }`}
                     >
                       {item.title}
@@ -229,14 +250,14 @@ function RegistrationStepper({ step, steps, copy, onSelectStep }) {
         </ol>
       </nav>
 
-      <div className="mt-3.5 flex items-center gap-3">
+      <div className="mt-3 flex items-center gap-3">
         <progress
           className="qa-wizard-progress flex-1"
           value={progressValue}
           max={100}
           aria-label={copy.progressAria}
         />
-        <span className="shrink-0 text-xs font-semibold tabular-nums text-slate-500">
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-neutral-500">
           {step} / {steps.length}
         </span>
       </div>
@@ -570,37 +591,54 @@ export default function RegisterPage() {
     { number: 2, title: copy.step2Title, icon: School },
   ]
 
+  const trustLines = TRUST_LINES[lang] || TRUST_LINES.so
+  const trustIcons = [Lock, ShieldCheck, Globe]
+
   return (
     <PublicLayout bare>
-      <div className="min-h-screen w-full overflow-x-hidden bg-gradient-to-br from-slate-100 via-emerald-50/60 to-teal-100">
+      <div className="flex min-h-screen w-full items-center justify-center overflow-x-hidden bg-neutral-50 px-0 py-4 sm:px-6 lg:px-8 lg:py-8">
 
-        {/* Wrapper: top/bottom margin + rounded card */}
-        <div className="mx-auto w-full max-w-[1500px] px-0 py-4 sm:px-4 lg:px-8 lg:py-6">
+        {/* Wrapper: rounded split card */}
+        <div className="mx-auto w-full max-w-[1440px]">
           {/* Grid: vertical on mobile, horizontal on desktop */}
-          <div className="grid w-full grid-cols-1 gap-0 overflow-hidden rounded-[28px] shadow-2xl shadow-emerald-950/10 sm:rounded-[36px] lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="grid w-full grid-cols-1 gap-0 overflow-hidden border border-neutral-200 bg-white shadow-xl shadow-emerald-950/5 sm:rounded-3xl lg:grid-cols-[0.82fr_1.18fr]">
 
             {/* LEFT — Brand panel */}
-            <div className="relative flex min-w-0 items-center justify-center overflow-hidden bg-gradient-to-br from-indigo-950 via-green-900 to-fuchsia-800 px-6 py-10 text-white sm:px-8 sm:py-12 lg:p-8 xl:p-10">
-              <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-fuchsia-400/25 blur-3xl" />
-              <div className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-sky-400/20 blur-3xl" />
+            <div className="relative flex min-w-0 flex-col items-center justify-center overflow-hidden bg-[#022c22] bg-gradient-to-br from-[#022c22] via-[#064e3b] to-[#022c22] px-6 py-10 text-white sm:px-10 sm:py-12 lg:p-10 xl:p-12">
+              <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-400/10 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-20 -left-16 h-52 w-52 rounded-full bg-amber-400/10 blur-3xl" />
 
-              <div className="relative flex flex-col items-center text-center">
-                <img
-                  src="/quranic-academy-logo.png"
-                  alt="Quranic Academy logo"
-                  className="h-20 w-20 rounded-3xl object-contain shadow-2xl ring-1 ring-white/25 sm:h-24 sm:w-24 lg:h-28 lg:w-28"
-                />
-                <p className="mt-5 text-2xl font-extrabold tracking-wide text-white sm:text-3xl lg:text-2xl">
+              <div className="relative flex max-w-sm flex-col items-center text-center">
+                <div className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-2xl bg-emerald-900/70 p-2 ring-1 ring-white/15 sm:h-24 sm:w-24">
+                  <img
+                    src="/quranic-academy-logo.png"
+                    alt="Quranic Academy logo"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <p className="mt-5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                   {t('brand')}
                 </p>
-                <p className="mt-2 max-w-xs text-sm leading-relaxed text-violet-200 sm:text-base lg:text-sm">
+                <p className="mt-2.5 text-sm leading-relaxed text-emerald-100/80">
                   {t('footer_tag')}
                 </p>
+
+                <ul className="mt-8 w-full space-y-3 border-t border-white/10 pt-6 text-start">
+                  {trustLines.map((line, idx) => {
+                    const TrustIcon = trustIcons[idx]
+                    return (
+                      <li key={line} className="flex items-start gap-2.5 text-[13px] leading-snug text-emerald-50/90">
+                        <TrustIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+                        <span>{line}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
               </div>
             </div>
 
             {/* RIGHT — Registration wizard panel */}
-            <div className="min-h-0 min-w-0 bg-white/85 backdrop-blur-xl">
+            <div className="min-h-0 min-w-0 bg-white">
               <div className="flex h-full w-full flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-10 xl:px-12">
 
                 {/* Header */}
@@ -659,9 +697,9 @@ export default function RegisterPage() {
                         <legend
                           ref={stepHeadingRef}
                           tabIndex={-1}
-                          className="mb-4 flex items-center gap-3 text-base font-bold text-slate-900 outline-none"
+                          className="mb-3 flex items-center gap-2.5 text-base font-bold text-[#022c22] outline-none"
                         >
-                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-amber-600 text-white shadow-md shadow-emerald-500/20">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#064e3b] ring-1 ring-emerald-900/10">
                             <UserRound className="h-4 w-4" aria-hidden="true" />
                           </span>
                           <span>{copy.step1Title}</span>
@@ -816,9 +854,9 @@ export default function RegisterPage() {
                         <legend
                           ref={stepHeadingRef}
                           tabIndex={-1}
-                          className="mb-4 flex items-center gap-3 text-base font-bold text-slate-900 outline-none"
+                          className="mb-3 flex items-center gap-2.5 text-base font-bold text-[#022c22] outline-none"
                         >
-                          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-500/20">
+                          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-[#064e3b] ring-1 ring-emerald-900/10">
                             <School className="h-4 w-4" aria-hidden="true" />
                           </span>
                           <span>{copy.step2Title}</span>
@@ -1084,10 +1122,10 @@ export default function RegisterPage() {
                       <button
                         type="submit"
                         enterKeyHint="next"
-                        className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-amber-600 px-6 py-4 font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:-translate-y-0.5 hover:shadow-xl"
+                        className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#064e3b] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#022c22]"
                       >
                         <span>{copy.next}</span>
-                        <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                       </button>
                     ) : (
                       <div className="flex flex-col-reverse gap-3 sm:flex-row">
@@ -1096,9 +1134,9 @@ export default function RegisterPage() {
                           onClick={handleBack}
                           disabled={submitting}
                           enterKeyHint="previous"
-                          className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-6 py-4 font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[140px]"
+                          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-6 py-3 font-semibold text-slate-700 transition-colors hover:bg-neutral-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-[140px]"
                         >
-                          <ArrowLeft className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+                          <ArrowLeft className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                           <span>{copy.back}</span>
                         </button>
 
@@ -1106,17 +1144,17 @@ export default function RegisterPage() {
                           type="submit"
                           disabled={submitting}
                           enterKeyHint="done"
-                          className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-amber-600 px-6 py-4 font-semibold text-white shadow-lg shadow-emerald-500/30 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-60"
+                          className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-[#064e3b] px-6 py-3 font-semibold text-white transition-colors hover:bg-[#022c22] disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {submitting ? (
                             <>
-                              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                               <span>{t('submitting')}</span>
                             </>
                           ) : (
                             <>
                               <span>{copy.submit}</span>
-                              <ArrowRight className="h-5 w-5 rtl:-scale-x-100" aria-hidden="true" />
+                              <ArrowRight className="h-4 w-4 rtl:-scale-x-100" aria-hidden="true" />
                             </>
                           )}
                         </button>
@@ -1124,9 +1162,9 @@ export default function RegisterPage() {
                     )}
 
                     {/* Login link */}
-                    <p className="text-center text-sm text-slate-500">
+                    <p className="text-center text-sm text-neutral-600">
                       {t('already_account') || 'Already have an account?'}{' '}
-                      <Link to="/login" className="font-semibold text-emerald-700 hover:underline">
+                      <Link to="/login" className="font-semibold text-[#064e3b] hover:underline">
                         {t('nav_login')}
                       </Link>
                     </p>

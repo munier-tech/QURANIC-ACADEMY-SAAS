@@ -7,6 +7,7 @@ import { toast } from 'react-hot-toast';
 import useClassesStore from '../../store/classesStore';
 import useStudentsStore from '../../store/studentsStore';
 import RecordExportActions from '../common/RecordExportActions';
+import RecordPagination from '../ui/RecordPagination';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
 
 const TOAST_IDS = {
@@ -244,9 +245,11 @@ const GetAllStudents = () => {
   const copy = translations[language] || translations.so;
   const {
     students,
+    pagination,
     loading,
     toggling,
     fetchStudents,
+    fetchStudentsByClass,
     deleteStudent,
     setStudentActive,
     permanentlyDeleteStudent,
@@ -257,12 +260,50 @@ const GetAllStudents = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClass, setSelectedClass] = useState('');
   const [statusFilter, setStatusFilter] = useState('active');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [confirm, setConfirm] = useState(null);
 
+  const loadStudents = (nextPage = page, nextPageSize = pageSize) => {
+    const options = {
+      page: nextPage,
+      pageSize: nextPageSize,
+      search: searchQuery.trim() || undefined,
+    };
+    if (selectedClass) {
+      return fetchStudentsByClass(selectedClass, 'ALL', options);
+    }
+    return fetchStudents(statusFilter, options);
+  };
+
   useEffect(() => {
-    fetchStudents(statusFilter);
     fetchClasses();
-  }, [fetchStudents, fetchClasses, statusFilter]);
+  }, [fetchClasses]);
+
+  useEffect(() => {
+    loadStudents(page, pageSize);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fetchStudents, fetchStudentsByClass, statusFilter, selectedClass, searchQuery, page, pageSize]);
+
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+
+  const handleClassChange = (value) => {
+    setSelectedClass(value);
+    setPage(1);
+  };
+
+  const handleStatusChange = (value) => {
+    setStatusFilter(value);
+    setPage(1);
+  };
+
+  const handlePageSizeChange = (nextSize) => {
+    setPageSize(nextSize);
+    setPage(1);
+  };
 
   const baseStudents = searchQuery ? searchStudents(searchQuery) : students;
   const byClass = selectedClass
@@ -273,6 +314,9 @@ const GetAllStudents = () => {
     if (statusFilter === 'inactive') return student.isActive === false;
     return true;
   });
+
+  const totalItems = pagination?.total_items ?? filteredStudents.length;
+  const displayTotal = searchQuery.trim() ? filteredStudents.length : totalItems;
 
   const closeConfirm = () => setConfirm(null);
 
@@ -287,7 +331,7 @@ const GetAllStudents = () => {
       if (success) {
         toast.success(copy.deleteSuccess);
         closeConfirm();
-        fetchStudents(statusFilter);
+        loadStudents();
       }
     } catch (error) {
       toast.dismiss(TOAST_IDS.remove);
@@ -306,7 +350,7 @@ const GetAllStudents = () => {
       if (success) {
         toast.success(copy.restoreSuccess);
         closeConfirm();
-        fetchStudents(statusFilter);
+        loadStudents();
       }
     } catch (error) {
       toast.dismiss(TOAST_IDS.restore);
@@ -325,7 +369,7 @@ const GetAllStudents = () => {
       if (success) {
         toast.success(copy.permanentDeleteSuccess);
         closeConfirm();
-        fetchStudents(statusFilter);
+        loadStudents();
       }
     } catch (error) {
       toast.dismiss(TOAST_IDS.permanentDelete);
@@ -408,7 +452,7 @@ const GetAllStudents = () => {
                 {copy.header.title}
               </h1>
               <p className="mt-1 text-base text-[#6E6782] sm:text-lg">
-                {copy.header.subtitle(filteredStudents.length)}
+                {copy.header.subtitle(displayTotal)}
               </p>
             </div>
           </div>
@@ -425,7 +469,7 @@ const GetAllStudents = () => {
 
       {/* Stats — full-bleed, no side margin */}
       <section className="grid w-full grid-cols-1 gap-3 px-5 py-5 sm:grid-cols-3 sm:px-7">
-        <StatCard tone="hero" label={copy.stats.totalStudents} value={students.length} />
+        <StatCard tone="hero" label={copy.stats.totalStudents} value={totalItems} />
         <StatCard tone="sky" label={copy.stats.maleStudents} value={students.filter((s) => s.gender === 'male').length} />
         <StatCard tone="amber" label={copy.stats.femaleStudents} value={students.filter((s) => s.gender === 'female').length} />
       </section>
@@ -442,13 +486,13 @@ const GetAllStudents = () => {
                 placeholder={copy.searchPlaceholder}
                 className={`${inputCls} pl-12`}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => handleSearchChange(e.target.value)}
               />
             </div>
           </div>
           <div>
             <label className={labelCls}>{copy.classLabel}</label>
-            <select className={inputCls} value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
+            <select className={inputCls} value={selectedClass} onChange={(e) => handleClassChange(e.target.value)}>
               <option value="">{copy.allStudents}</option>
               {classes.map((cls) => (
                 <option key={cls._id} value={cls._id}>{cls.name}</option>
@@ -461,7 +505,7 @@ const GetAllStudents = () => {
               aria-label={copy.statusLabel}
               className={inputCls}
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => handleStatusChange(e.target.value)}
             >
               <option value="active">{copy.activeStudents}</option>
               <option value="inactive">{copy.inactiveStudents}</option>
@@ -475,7 +519,7 @@ const GetAllStudents = () => {
       <section className="w-full bg-white">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E4F2] px-5 py-4 sm:px-7">
           <h2 className="text-xl font-bold text-[#1F1B2E]">{copy.listTitle}</h2>
-          <Chip>{copy.studentCount.replace('{count}', String(filteredStudents.length))}</Chip>
+          <Chip>{copy.studentCount.replace('{count}', String(displayTotal))}</Chip>
         </div>
 
         <div className="w-full overflow-x-auto">
@@ -506,7 +550,7 @@ const GetAllStudents = () => {
               ) : (
                 filteredStudents.map((student, index) => (
                   <tr key={student._id} className="transition hover:bg-[#F3EFFA]/60">
-                    <td className="px-5 py-4 text-base text-[#6E6782]">{index + 1}</td>
+                    <td className="px-5 py-4 text-base text-[#6E6782]">{(page - 1) * pageSize + index + 1}</td>
                     <td className="whitespace-nowrap px-5 py-4 font-mono text-sm text-[#6E6782]">{student.studentId || '—'}</td>
                     <td className="px-5 py-4">
                       <div className="max-w-[15rem]">
@@ -566,6 +610,18 @@ const GetAllStudents = () => {
             </tbody>
           </table>
         </div>
+
+        <RecordPagination
+          pagination={pagination}
+          currentPage={page}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={handlePageSizeChange}
+          pageSizeOptions={[10, 20, 50, 100]}
+          loading={loading}
+          showWhenSinglePage
+          className="border-[#E9E4F2] px-5 py-4 sm:px-7"
+        />
       </section>
 
       {confirm && dialogConfig && (

@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import axios from '../config/axios'
 import toast from 'react-hot-toast'
 import { withSaveToast } from '../utils/saveToast'
+import { EMPTY_PAGINATION, buildPaginationParams, extractPaginatedResponse } from '../utils/pagination'
 
 const TOAST_IDS = {
   create: 'store-class-create',
@@ -13,6 +14,7 @@ const TOAST_IDS = {
 const useClassesStore = create((set, get) => ({
   // State
   classes: [],
+  pagination: { ...EMPTY_PAGINATION },
   selectedClass: null,
   loading: false,
   creating: false,
@@ -20,19 +22,30 @@ const useClassesStore = create((set, get) => ({
   deleting: false,
 
   // Actions
-  fetchClasses: async (shift) => {
+  fetchClasses: async (shift, options = {}) => {
     set({ loading: true })
     try {
-      const params = shift && shift !== 'all' ? { shift } : undefined
+      const params = buildPaginationParams({
+        page: options.page ?? 1,
+        pageSize: options.pageSize ?? options.page_size ?? 100,
+        search: options.search,
+        sortBy: options.sortBy ?? options.sort_by,
+        sortDir: options.sortDir ?? options.sort_dir,
+        shift: shift && shift !== 'all' ? shift : undefined,
+      })
       const response = await axios.get('/classes/getAll', { params })
+      const { items, pagination } = extractPaginatedResponse(response, 'classes')
       set({ 
-        classes: response.data.classes || [],
+        classes: items,
+        pagination,
         loading: false 
       })
+      return { success: true, classes: items, pagination }
     } catch (error) {
       console.error('Error fetching classes:', error)
       toast.error('Failed to fetch classes')
       set({ loading: false })
+      return { success: false, message: error.response?.data?.message }
     }
   },
 

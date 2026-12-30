@@ -4,6 +4,7 @@ import (
 	"gorm.io/gorm"
 
 	"quranic-academy/models"
+	"quranic-academy/pkg/pagination"
 )
 
 // TenantRepo holds ALL school-owned queries. Every method takes schoolID and
@@ -31,6 +32,30 @@ func (r *TenantRepo) ListStudents(schoolID uint, classIDs []uint, restrictToClas
 	var out []models.Student
 	err := q.Find(&out).Error
 	return out, err
+}
+func (r *TenantRepo) ListStudentsPaginated(schoolID uint, classIDs []uint, restrictToClasses bool, status string, p pagination.Params) ([]models.Student, pagination.Meta, error) {
+	q := r.DB.Model(&models.Student{}).Preload("Class").Where("school_id = ?", schoolID)
+	switch status {
+	case "inactive":
+		q = q.Where("is_active = ?", false)
+	case "all":
+	default:
+		q = q.Where("is_active = ?", true)
+	}
+	if restrictToClasses {
+		if len(classIDs) == 0 {
+			return []models.Student{}, pagination.BuildMeta(p.Page, p.PageSize, 0), nil
+		}
+		q = q.Where("class_id IN ?", classIDs)
+	}
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("full_name LIKE ?", like)
+	}
+	allowed := map[string]string{"full_name": "full_name", "age": "age", "created_at": "created_at"}
+	var out []models.Student
+	meta, err := pagination.PaginateGORM(q, p, allowed, "created_at DESC", &out)
+	return out, meta, err
 }
 func (r *TenantRepo) GetStudent(schoolID, id uint) (*models.Student, error) {
 	var s models.Student
@@ -69,6 +94,23 @@ func (r *TenantRepo) ListClasses(schoolID uint, teacherID *uint, branchID *uint)
 	var out []models.Class
 	err := q.Find(&out).Error
 	return out, err
+}
+func (r *TenantRepo) ListClassesPaginated(schoolID uint, teacherID *uint, branchID *uint, p pagination.Params) ([]models.Class, pagination.Meta, error) {
+	q := r.DB.Model(&models.Class{}).Preload("Teacher").Preload("Branch").Where("school_id = ?", schoolID)
+	if teacherID != nil {
+		q = q.Where("teacher_id = ?", *teacherID)
+	}
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
+	}
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("name LIKE ? OR level LIKE ?", like, like)
+	}
+	allowed := map[string]string{"name": "name", "level": "level", "created_at": "created_at"}
+	var out []models.Class
+	meta, err := pagination.PaginateGORM(q, p, allowed, "created_at DESC", &out)
+	return out, meta, err
 }
 func (r *TenantRepo) GetClass(schoolID, id uint) (*models.Class, error) {
 	var c models.Class
@@ -152,6 +194,25 @@ func (r *TenantRepo) ListAttendance(schoolID uint, date string, studentIDs []uin
 	err := q.Limit(500).Find(&out).Error
 	return out, err
 }
+func (r *TenantRepo) ListAttendancePaginated(schoolID uint, date string, studentIDs []uint, restrict bool, branchID *uint, p pagination.Params) ([]models.Attendance, pagination.Meta, error) {
+	q := r.DB.Model(&models.Attendance{}).Where("school_id = ?", schoolID)
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
+	}
+	if date != "" {
+		q = q.Where("date = ?", date)
+	}
+	if restrict {
+		if len(studentIDs) == 0 {
+			return []models.Attendance{}, pagination.BuildMeta(p.Page, p.PageSize, 0), nil
+		}
+		q = q.Where("student_id IN ?", studentIDs)
+	}
+	allowed := map[string]string{"date": "date", "status": "status", "created_at": "created_at"}
+	var out []models.Attendance
+	meta, err := pagination.PaginateGORM(q, p, allowed, "date DESC, created_at DESC", &out)
+	return out, meta, err
+}
 func (r *TenantRepo) CountAttendanceOn(schoolID uint, date string) int64 {
 	var n int64
 	r.DB.Model(&models.Attendance{}).Where("school_id = ? AND date = ?", schoolID, date).Count(&n)
@@ -200,6 +261,26 @@ func (r *TenantRepo) ListQuranRecords(schoolID uint, studentIDs []uint, restrict
 	err := q.Limit(500).Find(&out).Error
 	return out, err
 }
+func (r *TenantRepo) ListQuranRecordsPaginated(schoolID uint, studentIDs []uint, restrict bool, branchID *uint, p pagination.Params) ([]models.QuranRecord, pagination.Meta, error) {
+	q := r.DB.Model(&models.QuranRecord{}).Where("school_id = ?", schoolID)
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
+	}
+	if restrict {
+		if len(studentIDs) == 0 {
+			return []models.QuranRecord{}, pagination.BuildMeta(p.Page, p.PageSize, 0), nil
+		}
+		q = q.Where("student_id IN ?", studentIDs)
+	}
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("surah LIKE ? OR type LIKE ?", like, like)
+	}
+	allowed := map[string]string{"date": "date", "surah": "surah", "created_at": "created_at"}
+	var out []models.QuranRecord
+	meta, err := pagination.PaginateGORM(q, p, allowed, "date DESC, created_at DESC", &out)
+	return out, meta, err
+}
 func (r *TenantRepo) CountQuranOn(schoolID uint, date string) int64 {
 	var n int64
 	r.DB.Model(&models.QuranRecord{}).Where("school_id = ?", schoolID).Count(&n)
@@ -245,6 +326,17 @@ func (r *TenantRepo) ListBranches(schoolID uint) ([]models.Branch, error) {
 	var out []models.Branch
 	err := r.DB.Where("school_id = ?", schoolID).Order("name ASC").Find(&out).Error
 	return out, err
+}
+func (r *TenantRepo) ListBranchesPaginated(schoolID uint, p pagination.Params) ([]models.Branch, pagination.Meta, error) {
+	q := r.DB.Model(&models.Branch{}).Where("school_id = ?", schoolID)
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("name LIKE ? OR code LIKE ?", like, like)
+	}
+	allowed := map[string]string{"name": "name", "code": "code", "created_at": "created_at"}
+	var out []models.Branch
+	meta, err := pagination.PaginateGORM(q, p, allowed, "name ASC", &out)
+	return out, meta, err
 }
 func (r *TenantRepo) GetBranch(schoolID, id uint) (*models.Branch, error) {
 	var b models.Branch

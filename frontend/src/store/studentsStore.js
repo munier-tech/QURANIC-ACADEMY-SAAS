@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import axios from '../config/axios'
 import toast from 'react-hot-toast'
 import { withSaveToast } from '../utils/saveToast'
+import { EMPTY_PAGINATION, buildPaginationParams, extractPaginatedResponse } from '../utils/pagination'
 
 const TOAST_IDS = {
   create: 'store-student-create',
@@ -27,6 +28,7 @@ const dedupeStudents = (students = []) => {
 
 const useStudentsStore = create((set, get) => ({
   students: [],
+  pagination: { ...EMPTY_PAGINATION },
   selectedStudent: null,
   loading: false,
   creating: false,
@@ -35,16 +37,27 @@ const useStudentsStore = create((set, get) => ({
   toggling: false,
   creatingMultiple: false,
 
-  fetchStudents: async (status = 'active') => {
+  fetchStudents: async (status = 'active', options = {}) => {
     set({ loading: true });
     try {
-      const response = await axios.get('/students/getAll', { params: { status } });
-      const normalizedStudents = dedupeStudents(response.data.students || []);
-      set({ students: normalizedStudents, loading: false });
+      const params = buildPaginationParams({
+        page: options.page ?? 1,
+        pageSize: options.pageSize ?? options.page_size ?? 100,
+        search: options.search,
+        sortBy: options.sortBy ?? options.sort_by,
+        sortDir: options.sortDir ?? options.sort_dir,
+        status,
+      });
+      const response = await axios.get('/students/getAll', { params });
+      const { items, pagination } = extractPaginatedResponse(response, 'students');
+      const normalizedStudents = dedupeStudents(items);
+      set({ students: normalizedStudents, pagination, loading: false });
+      return { success: true, students: normalizedStudents, pagination };
     } catch (error) {
       console.error('Error fetching students:', error);
       toast.error('Failed to fetch students');
       set({ loading: false });
+      return { success: false, message: error.response?.data?.message };
     }
   },
 
@@ -75,19 +88,27 @@ const useStudentsStore = create((set, get) => ({
     }
   },
   
-  fetchStudentsByClass: async (classId, educationCategory = 'ALL') => {
+  fetchStudentsByClass: async (classId, educationCategory = 'ALL', options = {}) => {
     set({ loading: true });
     try {
-      const response = await axios.get(`/students/class/${classId}`, { params: { educationCategory } });
-      const fetchedStudents = dedupeStudents(response.data.students || []);
-      
-      console.log('Fetched students for class:', classId, fetchedStudents); // Debug log
-      
-      set({ 
-        students: fetchedStudents, 
-        loading: false 
+      const params = buildPaginationParams({
+        page: options.page ?? 1,
+        pageSize: options.pageSize ?? options.page_size ?? 100,
+        search: options.search,
+        sortBy: options.sortBy ?? options.sort_by,
+        sortDir: options.sortDir ?? options.sort_dir,
+        educationCategory,
       });
-      return { success: true, students: fetchedStudents };
+      const response = await axios.get(`/students/class/${classId}`, { params });
+      const { items, pagination } = extractPaginatedResponse(response, 'students');
+      const fetchedStudents = dedupeStudents(items);
+
+      set({
+        students: fetchedStudents,
+        pagination,
+        loading: false,
+      });
+      return { success: true, students: fetchedStudents, pagination };
     } catch (error) {
       console.error('Error fetching students by class:', error);
       toast.error('Failed to fetch students for this class');

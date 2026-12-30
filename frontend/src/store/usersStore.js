@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import axios from '../config/axios'
 import toast from 'react-hot-toast'
 import { withSaveToast } from '../utils/saveToast'
+import { EMPTY_PAGINATION, buildPaginationParams, extractPaginatedResponse } from '../utils/pagination'
 
 const TOAST_IDS = {
   create: 'store-user-create',
@@ -12,6 +13,7 @@ const TOAST_IDS = {
 const useUsersStore = create((set, get) => ({
   // State
   users: [],
+  pagination: { ...EMPTY_PAGINATION },
   selectedUser: null,
   loading: false,
   error: null,
@@ -20,19 +22,30 @@ const useUsersStore = create((set, get) => ({
   deleting: false,
 
   // Actions
-  fetchUsers: async () => {
+  fetchUsers: async (options = {}) => {
     set({ loading: true })
     try {
-      const response = await axios.get('/auth')
+      const params = buildPaginationParams({
+        page: options.page ?? 1,
+        pageSize: options.pageSize ?? options.page_size ?? 100,
+        search: options.search,
+        sortBy: options.sortBy ?? options.sort_by,
+        sortDir: options.sortDir ?? options.sort_dir,
+      })
+      const response = await axios.get('/auth', { params })
+      const { items, pagination } = extractPaginatedResponse(response, 'users')
       set({ 
-        users: response.data.users || [],
+        users: items,
+        pagination,
         loading: false,
         error: null,
       })
+      return { success: true, users: items, pagination }
     } catch (error) {
       console.error('Error fetching users:', error)
       toast.error('Failed to fetch users')
       set({ loading: false, error: error.response?.data?.message || 'Failed to fetch users' })
+      return { success: false, message: error.response?.data?.message }
     }
   },
 

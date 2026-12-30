@@ -138,7 +138,7 @@ func TestSuspendedSchoolRefreshBlocked(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("list schools: %d %v", code, res)
 	}
-	schools := data(t, res)["schools"].([]interface{})
+	schools := res["data"].([]interface{})
 	if len(schools) == 0 {
 		t.Fatal("expected a provisioned school")
 	}

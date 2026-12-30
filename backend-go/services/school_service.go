@@ -11,6 +11,7 @@ import (
 
 	"quranic-academy/database"
 	"quranic-academy/models"
+	"quranic-academy/pkg/pagination"
 	"quranic-academy/repositories"
 	"quranic-academy/utils"
 )
@@ -232,6 +233,12 @@ func (s *SchoolService) ListStudents(a Actor, status string) ([]models.Student, 
 	}
 	return s.Tenant.ListStudents(a.SchoolID, nil, false, status)
 }
+func (s *SchoolService) ListStudentsPaginated(a Actor, status string, p pagination.Params) ([]models.Student, pagination.Meta, error) {
+	if a.IsTeacher {
+		return s.Tenant.ListStudentsPaginated(a.SchoolID, s.teacherClassIDs(a), true, status, p)
+	}
+	return s.Tenant.ListStudentsPaginated(a.SchoolID, nil, false, status, p)
+}
 func (s *SchoolService) GetStudent(a Actor, id uint) (*models.Student, error) {
 	st, err := s.Tenant.GetStudent(a.SchoolID, id)
 	if err != nil {
@@ -350,6 +357,15 @@ func (s *SchoolService) ListClasses(a Actor, branchID *uint) ([]models.Class, er
 	}
 	return s.Tenant.ListClasses(a.SchoolID, nil, branchID)
 }
+func (s *SchoolService) ListClassesPaginated(a Actor, branchID *uint, p pagination.Params) ([]models.Class, pagination.Meta, error) {
+	if a.IsTeacher {
+		if a.TeacherID == nil {
+			return []models.Class{}, pagination.BuildMeta(p.Page, p.PageSize, 0), nil
+		}
+		return s.Tenant.ListClassesPaginated(a.SchoolID, a.TeacherID, branchID, p)
+	}
+	return s.Tenant.ListClassesPaginated(a.SchoolID, nil, branchID, p)
+}
 func (s *SchoolService) ListTeachers(a Actor, branchID *uint) ([]models.Teacher, error) {
 	var out []models.Teacher
 	q := s.DB.Where("school_id = ?", a.SchoolID).Order("created_at DESC")
@@ -358,6 +374,20 @@ func (s *SchoolService) ListTeachers(a Actor, branchID *uint) ([]models.Teacher,
 	}
 	err := q.Find(&out).Error
 	return out, err
+}
+func (s *SchoolService) ListTeachersPaginated(a Actor, branchID *uint, p pagination.Params) ([]models.Teacher, pagination.Meta, error) {
+	q := s.DB.Model(&models.Teacher{}).Where("school_id = ?", a.SchoolID)
+	if branchID != nil {
+		q = q.Where("branch_id = ?", *branchID)
+	}
+	if p.Search != "" {
+		like := "%" + p.Search + "%"
+		q = q.Where("name LIKE ? OR email LIKE ? OR phone LIKE ?", like, like, like)
+	}
+	allowed := map[string]string{"name": "name", "email": "email", "created_at": "created_at"}
+	var out []models.Teacher
+	meta, err := pagination.PaginateGORM(q, p, allowed, "created_at DESC", &out)
+	return out, meta, err
 }
 func (s *SchoolService) CreateClass(a Actor, in models.Class) (*models.Class, error) {
 	if !a.IsAdmin {
@@ -447,6 +477,12 @@ func (s *SchoolService) ListAttendance(a Actor, date string, branchID *uint) ([]
 	}
 	return s.Tenant.ListAttendance(a.SchoolID, date, nil, false, branchID)
 }
+func (s *SchoolService) ListAttendancePaginated(a Actor, date string, branchID *uint, p pagination.Params) ([]models.Attendance, pagination.Meta, error) {
+	if a.IsTeacher {
+		return s.Tenant.ListAttendancePaginated(a.SchoolID, date, s.teacherStudentIDs(a), true, branchID, p)
+	}
+	return s.Tenant.ListAttendancePaginated(a.SchoolID, date, nil, false, branchID, p)
+}
 func (s *SchoolService) CreateQuranRecord(a Actor, rec models.QuranRecord) error {
 	rec.SchoolID = a.SchoolID
 	if rec.TeacherID == nil {
@@ -485,10 +521,19 @@ func (s *SchoolService) ListQuranRecords(a Actor, branchID *uint) ([]models.Qura
 	}
 	return s.Tenant.ListQuranRecords(a.SchoolID, nil, false, branchID)
 }
+func (s *SchoolService) ListQuranRecordsPaginated(a Actor, branchID *uint, p pagination.Params) ([]models.QuranRecord, pagination.Meta, error) {
+	if a.IsTeacher {
+		return s.Tenant.ListQuranRecordsPaginated(a.SchoolID, s.teacherStudentIDs(a), true, branchID, p)
+	}
+	return s.Tenant.ListQuranRecordsPaginated(a.SchoolID, nil, false, branchID, p)
+}
 
 // ---- branches (tenant isolated) ---------------------------------------------
 func (s *SchoolService) ListBranches(a Actor) ([]models.Branch, error) {
 	return s.Tenant.ListBranches(a.SchoolID)
+}
+func (s *SchoolService) ListBranchesPaginated(a Actor, p pagination.Params) ([]models.Branch, pagination.Meta, error) {
+	return s.Tenant.ListBranchesPaginated(a.SchoolID, p)
 }
 func (s *SchoolService) GetBranch(a Actor, id uint) (*models.Branch, error) {
 	if !a.IsAdmin {

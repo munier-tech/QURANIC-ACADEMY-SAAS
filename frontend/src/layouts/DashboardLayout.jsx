@@ -49,13 +49,15 @@ const T = {
 const ARABIC_FONT = "'Amiri','Scheherazade New','Noto Naskh Arabic',serif";
 
 /* ------------------------------------------------------------------ */
-/* Menu builder (unchanged)                                            */
+/* Menu builder (grouped & ordered)                                    */
 /* ------------------------------------------------------------------ */
 const buildMenuItems = (t) => [
+  // Standalone top item
   { text: t('dashboard'), icon: Home, path: '/dashboard', adminOnly: true },
-  { text: t('reports'), icon: ClipboardList, path: '/admin/dashboard-reports', adminOnly: true },
-  { text: t('tasks'), icon: ListTodo, path: '/tasks/plans', adminOnly: true },
+
+  // People & Classes
   {
+    group: 'People & Classes',
     text: t('students'), icon: Users, path: '/students',
     subItems: [
       { text: t('allStudents'), path: '/getAllStudents', icon: Users, adminOnly: true },
@@ -67,6 +69,7 @@ const buildMenuItems = (t) => [
     ],
   },
   {
+    group: 'People & Classes',
     text: t('teachers'), icon: GraduationCap, path: '/getAllTeachers', adminOnly: true,
     subItems: [
       { text: t('allTeachers'), path: '/getAllTeachers', icon: Users },
@@ -77,6 +80,7 @@ const buildMenuItems = (t) => [
     ],
   },
   {
+    group: 'People & Classes',
     text: t('classes'), icon: BookOpen, path: '/classes', adminOnly: true,
     subItems: [
       { text: t('allClasses'), path: '/getAll', icon: Layers },
@@ -93,7 +97,9 @@ const buildMenuItems = (t) => [
       { text: t('studentReport'), path: '/admin/modules/higaad/student-report', icon: FileText },
     ],
   },
+
   {
+    group: 'Quran & Hifdh',
     text: t('quranDaily'), icon: BookOpenText, path: '/quran/daily-recording',
     subItems: [
       { text: t('quranDailyRecording'), path: '/quran/daily-recording', icon: PlusCircle },
@@ -104,40 +110,16 @@ const buildMenuItems = (t) => [
     ],
   },
   {
-    text: t('examsModule'), icon: FileText, path: '/exams', adminOnly: true,
+    group: 'Quran & Hifdh',
+    text: t('higaad'), icon: SpellCheck, path: '/admin/modules/higaad/create',
     subItems: [
-      { text: t('examsList'), path: '/exams', icon: FileText, adminOnly: true },
-      { text: t('classExamReport'), path: '/exams/class-report', icon: ClipboardList, adminOnly: true },
-      { text: t('studentExamReport'), path: '/exams/student-report', icon: FileText, adminOnly: true },
-      { text: t('examFormats'), path: '/exams/formats', icon: Settings, adminOnly: true },
+      { text: t('add'), path: '/admin/modules/higaad/create', icon: PlusCircle },
+      { text: t('classReport'), path: '/admin/modules/higaad/class-report', icon: ClipboardList },
+      { text: t('studentReport'), path: '/admin/modules/higaad/student-report', icon: FileText },
     ],
   },
   {
-    text: t('monthlyExams'), icon: ClipboardCheck, path: '/monthly-exams', adminOnly: true,
-    subItems: [
-      { text: t('monthlyExams'), path: '/monthly-exams', icon: ClipboardList, adminOnly: true },
-      { text: t('monthlyExamClassReport'), path: '/monthly-exams/reports/class', icon: ClipboardList, adminOnly: true },
-      { text: t('monthlyExamStudentReport'), path: '/monthly-exams/reports/student', icon: FileText, adminOnly: true },
-      { text: t('monthlyExamGrading'), path: '/monthly-exams/grading', icon: Settings, adminOnly: true },
-    ],
-  },
-  {
-    text: t('subjects'), icon: BookKey, path: '/AllSubjects', adminOnly: true,
-    subItems: [
-      { text: t('allSubjects'), path: '/AllSubjects', icon: BookOpen },
-      { text: t('addSubject'), path: '/AddSubjects', icon: PlusCircle },
-      { text: t('subjectRegistration'), path: '/subject-registration', icon: Users },
-    ],
-  },
-  {
-    text: t('tahdiid'), icon: Target, path: '/admin/modules/tahdiid/create',
-    subItems: [
-      { text: t('add'), path: '/admin/modules/tahdiid/create', icon: PlusCircle },
-      { text: t('classReport'), path: '/admin/modules/tahdiid/class-report', icon: ClipboardList },
-      { text: t('studentReport'), path: '/admin/modules/tahdiid/student-report', icon: FileText },
-    ],
-  },
-  {
+    group: 'Quran & Hifdh',
     text: t('subcis'), icon: Layers, path: '/admin/modules/subcis/create',
     subItems: [
       { text: t('add'), path: '/admin/modules/subcis/create', icon: PlusCircle },
@@ -147,19 +129,75 @@ const buildMenuItems = (t) => [
     ],
   },
   {
+    group: 'Quran & Hifdh',
+    text: t('tahdiid'), icon: Target, path: '/admin/modules/tahdiid/create',
+    subItems: [
+      { text: t('add'), path: '/admin/modules/tahdiid/create', icon: PlusCircle },
+      { text: t('classReport'), path: '/admin/modules/tahdiid/class-report', icon: ClipboardList },
+      { text: t('studentReport'), path: '/admin/modules/tahdiid/student-report', icon: FileText },
+    ],
+  },
+  {
+    group: 'Quran & Hifdh',
     text: t('tahdiidHingaad'), icon: Target, path: '/admin/modules/higaad-tahdiid/create',
     subItems: [
       { text: t('add'), path: '/admin/modules/higaad-tahdiid/create', icon: PlusCircle },
     ],
   },
+
+  // Assessments
   {
+    group: 'Assessments',
+    text: t('examsModule'), icon: FileText, path: '/exams', adminOnly: true,
+    subItems: [
+      { text: t('examsList'), path: '/exams', icon: FileText, adminOnly: true },
+      { text: t('classExamReport'), path: '/exams/class-report', icon: ClipboardList, adminOnly: true },
+      { text: t('studentExamReport'), path: '/exams/student-report', icon: FileText, adminOnly: true },
+      { text: t('examFormats'), path: '/exams/formats', icon: Settings, adminOnly: true },
+    ],
+  },
+  {
+    group: 'Assessments',
+    text: t('monthlyExams'), icon: ClipboardCheck, path: '/monthly-exams', adminOnly: true,
+    subItems: [
+      { text: t('monthlyExams'), path: '/monthly-exams', icon: ClipboardList, adminOnly: true },
+      { text: t('monthlyExamClassReport'), path: '/monthly-exams/reports/class', icon: ClipboardList, adminOnly: true },
+      { text: t('monthlyExamStudentReport'), path: '/monthly-exams/reports/student', icon: FileText, adminOnly: true },
+      { text: t('monthlyExamGrading'), path: '/monthly-exams/grading', icon: Settings, adminOnly: true },
+    ],
+  },
+  {
+    group: 'Assessments',
+    text: t('subjects'), icon: BookKey, path: '/AllSubjects', adminOnly: true,
+    subItems: [
+      { text: t('allSubjects'), path: '/AllSubjects', icon: BookOpen },
+      { text: t('addSubject'), path: '/AddSubjects', icon: PlusCircle },
+      { text: t('subjectRegistration'), path: '/subject-registration', icon: Users },
+    ],
+  },
+
+  // Care
+  {
+    group: 'Care',
     text: t('studentHealth'), icon: User2, path: '/studentHealth',
     subItems: [
       { text: t('healthInfo'), path: '/studentHealth', icon: HeartPulse },
       { text: t('examInfo'), path: '/studentExams', icon: BookCheck },
     ],
   },
+
+  // Operations
   {
+    group: 'Operations',
+    text: t('attendance'), icon: ClipboardCheck, path: '/admin/modules/attendance/create',
+    subItems: [
+      { text: t('add'), path: '/admin/modules/attendance/create', icon: PlusCircle },
+      { text: t('classReport'), path: '/admin/modules/attendance/class-report', icon: ClipboardList },
+      { text: t('studentReport'), path: '/admin/modules/attendance/student-report', icon: FileText },
+    ],
+  },
+  {
+    group: 'Operations',
     text: t('discipline'), icon: ShieldAlert, path: '/admin/modules/discipline/create', adminOnly: true,
     subItems: [
       { text: t('add'), path: '/admin/modules/discipline/create', icon: PlusCircle },
@@ -167,7 +205,11 @@ const buildMenuItems = (t) => [
       { text: t('studentReport'), path: '/admin/modules/discipline/student-report', icon: FileText },
     ],
   },
+  { group: 'Operations', text: t('activities'), icon: CalendarDays, path: '/admin/modules/activities', adminOnly: true },
+
+  // Finance
   {
+    group: 'Finance',
     text: t('feeManagement'), icon: DollarSign, path: '/student-fees', adminOnly: true,
     subItems: [
       { text: t('sfLacagQabashoTitle'), path: '/student-fees/collection', icon: DollarSign },
@@ -177,30 +219,30 @@ const buildMenuItems = (t) => [
     ],
   },
   {
-    text: t('attendance'), icon: ClipboardCheck, path: '/admin/modules/attendance/create',
-    subItems: [
-      { text: t('add'), path: '/admin/modules/attendance/create', icon: PlusCircle },
-      { text: t('classReport'), path: '/admin/modules/attendance/class-report', icon: ClipboardList },
-      { text: t('studentReport'), path: '/admin/modules/attendance/student-report', icon: FileText },
-    ],
-  },
-  { text: t('activities'), icon: CalendarDays, path: '/admin/modules/activities', adminOnly: true },
-  { text: t('finance'), icon: DollarSign, path: '/finance', adminOnly: true,
+    group: 'Finance',
+    text: t('finance'), icon: DollarSign, path: '/finance', adminOnly: true,
     subItems: [
       { text: t('financeOverview'), path: '/finance', icon: DollarSign, adminOnly: true },
       { text: t('currency'), path: '/finance/currency', icon: DollarSign, adminOnly: true },
       { text: t('expenses'), path: '/finance/expenses', icon: Wallet, adminOnly: true },
     ],
   },
+
+  // Administration
   {
+    group: 'Administration',
     text: t('userManagement'), icon: UserCog, path: '/users', adminOnly: true,
     subItems: [
       { text: t('allUsers'), path: '/getAllUsers', icon: Users },
       { text: t('addUser'), path: '/signup', icon: PlusCircle },
     ],
   },
-  { text: t('fasaxyo'), icon: CalendarDays, path: '/holidays', adminOnly: true },
-  { text: t('settings'), icon: Settings, path: '/settings', adminOnly: true },
+  { group: 'Administration', text: t('fasaxyo'), icon: CalendarDays, path: '/holidays', adminOnly: true },
+  { group: 'Administration', text: t('settings'), icon: Settings, path: '/settings', adminOnly: true },
+
+  // Reports & Tasks (bottom above profile footer)
+  { group: 'Reports & Tasks', text: t('reports'), icon: ClipboardList, path: '/admin/dashboard-reports', adminOnly: true },
+  { group: 'Reports & Tasks', text: t('tasks'), icon: ListTodo, path: '/tasks/plans', adminOnly: true },
 ];
 
 /* Full-bleed page paths — no side padding around children */
@@ -399,14 +441,24 @@ function SidebarContent({
 
       {/* Navigation */}
       <nav className={`flex-1 space-y-0.5 overflow-y-auto py-3 ${collapsed ? 'px-2' : 'px-2.5'}`}>
-        {items.map((item) => {
+        {items.map((item, index) => {
           const Icon = item.icon;
           const hasSub = item.subItems?.length > 0;
           const isActive = pathname.startsWith(item.path) || item.subItems?.some((sub) => pathname === sub.path);
           const isOpen = activeParent === item.text;
+          const showGroupHeader = item.group && item.group !== items[index - 1]?.group;
 
           return (
             <div key={item.text}>
+              {showGroupHeader && (
+                collapsed ? (
+                  index > 0 && <div className="my-2 border-t border-[#E9E4F2]" aria-hidden="true" />
+                ) : (
+                  <p className={`px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#6E6782]/80 ${index > 0 ? 'mt-4' : 'mt-0.5'}`}>
+                    {item.group}
+                  </p>
+                )
+              )}
               <button
                 title={collapsed ? item.text : undefined}
                 aria-label={collapsed ? item.text : undefined}
@@ -432,10 +484,10 @@ function SidebarContent({
                 }`}
               >
                 <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#6D4AA8]' : 'text-[#6E6782] group-hover:text-[#6D4AA8]'}`} aria-hidden="true" />
-                {!collapsed && <span className="flex-1 truncate">{item.text}</span>}
+                {!collapsed && <span className="flex-1 truncate whitespace-nowrap">{item.text}</span>}
                 {!collapsed && hasSub && (
                   <ChevronDown
-                    className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#6D4AA8]' : 'text-[#B8B1C7]'}`}
+                    className={`ml-auto h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? 'rotate-180 text-[#6D4AA8]' : 'text-[#B8B1C7]'}`}
                     aria-hidden="true"
                   />
                 )}
@@ -465,7 +517,7 @@ function SidebarContent({
                         }`}
                       >
                         <SubIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{sub.text}</span>
+                        <span className="truncate whitespace-nowrap">{sub.text}</span>
                       </button>
                     );
                   })}

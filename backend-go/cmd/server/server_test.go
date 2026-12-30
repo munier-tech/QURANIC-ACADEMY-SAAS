@@ -238,7 +238,7 @@ func TestApprovalIdempotentAndTenantIsolation(t *testing.T) {
 	// double approval must not create a second tenant
 	adminToken, _ := a.login(t, "superadmin", "AdminPass123")
 	code, res := a.do(t, "GET", "/api/v1/platform/schools", adminToken, nil)
-	if code != 200 || len(data(t, res)["schools"].([]interface{})) != 2 {
+	if code != 200 || len(res["data"].([]interface{})) != 2 {
 		t.Fatalf("expected 2 schools before re-approve: %d %v", code, res)
 	}
 	code, res = a.do(t, "POST", fmt.Sprintf("/api/v1/platform/applications/%.0f/approve", appA), adminToken, map[string]interface{}{})
@@ -246,7 +246,7 @@ func TestApprovalIdempotentAndTenantIsolation(t *testing.T) {
 		t.Fatalf("re-approve: %d %v", code, res)
 	}
 	code, res = a.do(t, "GET", "/api/v1/platform/schools", adminToken, nil)
-	if code != 200 || len(data(t, res)["schools"].([]interface{})) != 2 {
+	if code != 200 || len(res["data"].([]interface{})) != 2 {
 		t.Fatalf("double approval created duplicate tenant: %v", res)
 	}
 
@@ -264,7 +264,7 @@ func TestApprovalIdempotentAndTenantIsolation(t *testing.T) {
 
 	// School B: list is empty, cross-tenant get/update/delete all 404
 	code, res = a.do(t, "GET", "/api/v1/school/students", tokenB, nil)
-	if code != 200 || len(data(t, res)["students"].([]interface{})) != 0 {
+	if code != 200 || len(res["data"].([]interface{})) != 0 {
 		t.Fatalf("B must see 0 students: %d %v", code, res)
 	}
 	code, _ = a.do(t, "GET", fmt.Sprintf("/api/v1/school/students/%.0f", studentA), tokenB, nil)
@@ -325,7 +325,7 @@ func TestTeacherScopingAndSuspension(t *testing.T) {
 
 	teacherToken, _ := a.login(t, "teacher1", "TeachPass123")
 	code, res = a.do(t, "GET", "/api/v1/teacher/students", teacherToken, nil)
-	if code != 200 || len(data(t, res)["students"].([]interface{})) != 1 {
+	if code != 200 || len(res["data"].([]interface{})) != 1 {
 		t.Fatalf("teacher should see own student: %d %v", code, res)
 	}
 	// teacher marks attendance + quran for own student
@@ -345,7 +345,7 @@ func TestTeacherScopingAndSuspension(t *testing.T) {
 	// suspend school -> owner loses access
 	adminToken, _ := a.login(t, "superadmin", "AdminPass123")
 	code, res = a.do(t, "GET", "/api/v1/platform/schools", adminToken, nil)
-	schoolC := data(t, res)["schools"].([]interface{})[0].(map[string]interface{})["id"].(float64)
+	schoolC := res["data"].([]interface{})[0].(map[string]interface{})["id"].(float64)
 	code, res = a.do(t, "POST", fmt.Sprintf("/api/v1/platform/schools/%.0f/suspend", schoolC), adminToken, map[string]interface{}{})
 	if code != 200 {
 		t.Fatalf("suspend: %d %v", code, res)

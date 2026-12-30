@@ -4,7 +4,23 @@ import { LayoutDashboard, ClipboardList, School, Users, ScrollText, Search, Chec
 import DashboardShell from '../../layouts/DashboardShell'
 import platformApi from '../../services/platformApi'
 import { useT } from '../../store/langStore'
-import { useApiData, LoadingState, ErrorState, EmptyState, StatCard, StatusBadge, fmtDate, Card, PrimaryButton, GhostButton, Field, inputCls, errMessage } from '../../components/dashboard/shared'
+import RecordPagination from '../../components/ui/RecordPagination'
+import {
+  useApiData,
+  usePaginatedApiData,
+  LoadingState,
+  ErrorState,
+  EmptyState,
+  StatCard,
+  StatusBadge,
+  fmtDate,
+  Card,
+  PrimaryButton,
+  GhostButton,
+  Field,
+  inputCls,
+  errMessage,
+} from '../../components/dashboard/shared'
 
 const NAV = [
   { to: '/platform/dashboard', key: 'dashboard', icon: LayoutDashboard, end: false },
@@ -22,8 +38,12 @@ export function PlatformDashboardPage() {
   const t = useT()
   const navigate = useNavigate()
   const stats = useApiData(() => platformApi.get('/platform/dashboard'))
-  const apps = useApiData(() => platformApi.get('/platform/applications', { params: { status: 'pending', limit: 5 } }))
+  const apps = usePaginatedApiData(
+    (pg) => platformApi.get('/platform/applications', { params: { ...pg, status: 'pending' } }),
+    { initialPageSize: 5 },
+  )
   const d = stats.data || {}
+  const recentApps = apps.items || []
   return (
     <Layout titleKey="dashboard">
       <div className="space-y-6">
@@ -40,9 +60,9 @@ export function PlatformDashboardPage() {
         )}
         <Card title={t('recent_applications')} actions={<GhostButton onClick={() => navigate('/platform/applications')}>{t('view_details')}</GhostButton>}>
           {apps.loading ? <LoadingState /> : apps.error ? <ErrorState message={apps.error} onRetry={apps.reload} /> :
-            !apps.data?.applications?.length ? <EmptyState /> : (
+            !recentApps.length ? <EmptyState /> : (
               <ul className="divide-y divide-slate-100">
-                {apps.data.applications.slice(0, 5).map((a) => (
+                {recentApps.slice(0, 5).map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-slate-900">{a.schoolName}</p>
@@ -67,11 +87,12 @@ export function PlatformApplicationsPage() {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const { data, loading, error, reload } = useApiData(
-    () => platformApi.get('/platform/applications', { params: { status: status || undefined, search: search || undefined } }),
-    [status, search],
+  const { items: applications, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get('/platform/applications', {
+      params: { ...pg, status: status || undefined, search: search || undefined },
+    }),
+    { resetKey: `${status}|${search}` },
   )
-  const applications = data?.applications || []
 
   const act = async (kind) => {
     if (!selected) return
@@ -99,22 +120,25 @@ export function PlatformApplicationsPage() {
           </div>
         }>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !applications.length ? <EmptyState /> : (
-            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr>
-                <th className="px-5 py-3">{t('f_schoolName')}</th><th className="px-5 py-3">{t('f_city')}</th><th className="px-5 py-3">{t('owner')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('submitted_at')}</th><th className="px-5 py-3">{t('actions')}</th>
-              </tr></thead>
-              <tbody className="divide-y divide-slate-100">
-                {applications.map((a) => (
-                  <tr key={a.id} className="hover:bg-emerald-50/50">
-                    <td className="px-5 py-3 font-medium text-slate-900">{a.schoolName}<span className="block text-xs font-normal text-slate-400" dir="ltr">{a.reference}</span></td>
-                    <td className="px-5 py-3 text-slate-600">{a.city} · {a.administrativeArea || a.country}</td>
-                    <td className="px-5 py-3 text-slate-600">{a.applicant?.fullName || a.applicant?.username || '—'}</td>
-                    <td className="px-5 py-3"><StatusBadge status={a.status} /></td>
-                    <td className="px-5 py-3 text-slate-500">{fmtDate(a.createdAt)}</td>
-                    <td className="px-5 py-3"><GhostButton onClick={() => openDetail(a)}><Eye className="h-4 w-4" /> {t('view_details')}</GhostButton></td>
-                  </tr>
-                ))}
-              </tbody></table></div>
+            <>
+              <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr>
+                  <th className="px-5 py-3">{t('f_schoolName')}</th><th className="px-5 py-3">{t('f_city')}</th><th className="px-5 py-3">{t('owner')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('submitted_at')}</th><th className="px-5 py-3">{t('actions')}</th>
+                </tr></thead>
+                <tbody className="divide-y divide-slate-100">
+                  {applications.map((a) => (
+                    <tr key={a.id} className="hover:bg-emerald-50/50">
+                      <td className="px-5 py-3 font-medium text-slate-900">{a.schoolName}<span className="block text-xs font-normal text-slate-400" dir="ltr">{a.reference}</span></td>
+                      <td className="px-5 py-3 text-slate-600">{a.city} · {a.administrativeArea || a.country}</td>
+                      <td className="px-5 py-3 text-slate-600">{a.applicant?.fullName || a.applicant?.username || '—'}</td>
+                      <td className="px-5 py-3"><StatusBadge status={a.status} /></td>
+                      <td className="px-5 py-3 text-slate-500">{fmtDate(a.createdAt)}</td>
+                      <td className="px-5 py-3"><GhostButton onClick={() => openDetail(a)}><Eye className="h-4 w-4" /> {t('view_details')}</GhostButton></td>
+                    </tr>
+                  ))}
+                </tbody></table></div>
+              <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+            </>
           )}
         </Card>
 
@@ -158,8 +182,10 @@ export function PlatformSchoolsPage() {
   const t = useT()
   const [search, setSearch] = useState('')
   const [busyId, setBusyId] = useState(null)
-  const { data, loading, error, reload } = useApiData(() => platformApi.get('/platform/schools', { params: { search: search || undefined } }), [search])
-  const schools = data?.schools || []
+  const { items: schools, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get('/platform/schools', { params: { ...pg, search: search || undefined } }),
+    { resetKey: search },
+  )
   const toggle = async (s) => {
     setBusyId(s.id)
     try {
@@ -171,17 +197,20 @@ export function PlatformSchoolsPage() {
     <Layout titleKey="schools">
       <Card title={t('schools')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
         {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !schools.length ? <EmptyState /> : (
-          <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('f_schoolName')}</th><th className="px-5 py-3">{t('f_city')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">{schools.map((s) => (
-              <tr key={s.id} className="hover:bg-emerald-50/50">
-                <td className="px-5 py-3 font-medium text-slate-900">{s.schoolName}<span className="block text-xs font-normal text-slate-400" dir="ltr">{s.schoolSlug}</span></td>
-                <td className="px-5 py-3 text-slate-600">{s.city} · {s.country}</td>
-                <td className="px-5 py-3"><StatusBadge status={s.status} /></td>
-                <td className="px-5 py-3">{s.status === 'active'
-                  ? <GhostButton disabled={busyId === s.id} onClick={() => toggle(s)}><Ban className="h-4 w-4" /> {t('suspend')}</GhostButton>
-                  : <PrimaryButton disabled={busyId === s.id} onClick={() => toggle(s)}><CheckCircle2 className="h-4 w-4" /> {t('activate')}</PrimaryButton>}</td>
-              </tr>))}</tbody></table></div>
+          <>
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('f_schoolName')}</th><th className="px-5 py-3">{t('f_city')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{schools.map((s) => (
+                <tr key={s.id} className="hover:bg-emerald-50/50">
+                  <td className="px-5 py-3 font-medium text-slate-900">{s.schoolName}<span className="block text-xs font-normal text-slate-400" dir="ltr">{s.schoolSlug}</span></td>
+                  <td className="px-5 py-3 text-slate-600">{s.city} · {s.country}</td>
+                  <td className="px-5 py-3"><StatusBadge status={s.status} /></td>
+                  <td className="px-5 py-3">{s.status === 'active'
+                    ? <GhostButton disabled={busyId === s.id} onClick={() => toggle(s)}><Ban className="h-4 w-4" /> {t('suspend')}</GhostButton>
+                    : <PrimaryButton disabled={busyId === s.id} onClick={() => toggle(s)}><CheckCircle2 className="h-4 w-4" /> {t('activate')}</PrimaryButton>}</td>
+                </tr>))}</tbody></table></div>
+            <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+          </>
         )}
       </Card>
     </Layout>
@@ -190,18 +219,24 @@ export function PlatformSchoolsPage() {
 
 export function PlatformUsersPage() {
   const t = useT()
-  const { data, loading, error, reload } = useApiData(() => platformApi.get('/platform/users'))
-  const users = data?.users || []
+  const [search, setSearch] = useState('')
+  const { items: users, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get('/platform/users', { params: { ...pg, search: search || undefined } }),
+    { resetKey: search },
+  )
   return (
     <Layout titleKey="platform_users">
-      <Card title={t('platform_users')}>
+      <Card title={t('platform_users')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
         {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !users.length ? <EmptyState /> : (
-          <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('email')}</th><th className="px-5 py-3">{t('role')}</th><th className="px-5 py-3">{t('f_schoolName')}</th><th className="px-5 py-3">{t('status')}</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">{users.map((u) => (
-              <tr key={u.id}><td className="px-5 py-3 font-medium text-slate-900">{u.fullName}<span className="block text-xs font-normal text-slate-400" dir="ltr">@{u.username}</span></td>
-                <td className="px-5 py-3 text-slate-600">{u.email}</td><td className="px-5 py-3 text-slate-600">{({ super_admin: 'Admin', school_owner: 'Admin', admin: 'Admin', teacher: 'Teacher', platform_super_admin: 'Platform Super Admin' }[u.role] || String(u.role || '').replace(/_/g, ' '))}</td>
-                <td className="px-5 py-3 text-slate-600">{u.school?.schoolName || '—'}</td><td className="px-5 py-3"><StatusBadge status={u.accountStatus} /></td></tr>))}</tbody></table></div>
+          <>
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('email')}</th><th className="px-5 py-3">{t('role')}</th><th className="px-5 py-3">{t('f_schoolName')}</th><th className="px-5 py-3">{t('status')}</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{users.map((u) => (
+                <tr key={u.id}><td className="px-5 py-3 font-medium text-slate-900">{u.fullName}<span className="block text-xs font-normal text-slate-400" dir="ltr">@{u.username}</span></td>
+                  <td className="px-5 py-3 text-slate-600">{u.email}</td><td className="px-5 py-3 text-slate-600">{({ super_admin: 'Admin', school_owner: 'Admin', admin: 'Admin', teacher: 'Teacher', platform_super_admin: 'Platform Super Admin' }[u.role] || String(u.role || '').replace(/_/g, ' '))}</td>
+                  <td className="px-5 py-3 text-slate-600">{u.school?.schoolName || '—'}</td><td className="px-5 py-3"><StatusBadge status={u.accountStatus} /></td></tr>))}</tbody></table></div>
+            <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+          </>
         )}
       </Card>
     </Layout>
@@ -210,19 +245,23 @@ export function PlatformUsersPage() {
 
 export function PlatformAuditPage() {
   const t = useT()
-  const { data, loading, error, reload } = useApiData(() => platformApi.get('/platform/audit-logs'))
-  const logs = data?.auditLogs || []
+  const { items: logs, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get('/platform/audit-logs', { params: pg }),
+  )
   return (
     <Layout titleKey="audit_logs">
       <Card title={t('audit_logs')}>
         {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !logs.length ? <EmptyState /> : (
-          <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('date')}</th><th className="px-5 py-3">{t('actions')}</th><th className="px-5 py-3">{t('details')}</th><th className="px-5 py-3">IP</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">{logs.map((l) => (
-              <tr key={l.id}><td className="px-5 py-3 text-slate-500">{fmtDate(l.createdAt)}</td>
-                <td className="px-5 py-3 font-medium text-slate-800" dir="ltr">{l.action}</td>
-                <td className="px-5 py-3 text-slate-600">{l.entityType}#{l.entityId} {l.details || ''}</td>
-                <td className="px-5 py-3 text-slate-400" dir="ltr">{l.ip || ''}</td></tr>))}</tbody></table></div>
+          <>
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('date')}</th><th className="px-5 py-3">{t('actions')}</th><th className="px-5 py-3">{t('details')}</th><th className="px-5 py-3">IP</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{logs.map((l) => (
+                <tr key={l.id}><td className="px-5 py-3 text-slate-500">{fmtDate(l.createdAt)}</td>
+                  <td className="px-5 py-3 font-medium text-slate-800" dir="ltr">{l.action}</td>
+                  <td className="px-5 py-3 text-slate-600">{l.entityType}#{l.entityId} {l.details || ''}</td>
+                  <td className="px-5 py-3 text-slate-400" dir="ltr">{l.ip || ''}</td></tr>))}</tbody></table></div>
+            <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+          </>
         )}
       </Card>
     </Layout>

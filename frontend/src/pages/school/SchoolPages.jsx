@@ -4,7 +4,25 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGri
 import DashboardShell from '../../layouts/DashboardShell'
 import platformApi from '../../services/platformApi'
 import { useT } from '../../store/langStore'
-import { useApiData, LoadingState, ErrorState, EmptyState, StatCard, StatusBadge, fmtDate, Card, PrimaryButton, GhostButton, Field, inputCls, errMessage, errFields } from '../../components/dashboard/shared'
+import RecordPagination from '../../components/ui/RecordPagination'
+import { extractPaginatedResponse } from '../../utils/pagination'
+import {
+  useApiData,
+  usePaginatedApiData,
+  LoadingState,
+  ErrorState,
+  EmptyState,
+  StatCard,
+  StatusBadge,
+  fmtDate,
+  Card,
+  PrimaryButton,
+  GhostButton,
+  Field,
+  inputCls,
+  errMessage,
+  errFields,
+} from '../../components/dashboard/shared'
 
 const todayStr = () => new Date().toISOString().slice(0, 10)
 
@@ -72,7 +90,11 @@ export function DashboardFor({ base, titleKey = 'dashboard' }) {
 
 function useClasses(base) {
   const [classes, setClasses] = useState([])
-  useEffect(() => { platformApi.get(`${base}/classes`).then((r) => setClasses(r.data?.data?.classes || [])).catch(() => setClasses([])) }, [base])
+  useEffect(() => {
+    platformApi.get(`${base}/classes`, { params: { page: 1, page_size: 100 } })
+      .then((r) => setClasses(extractPaginatedResponse(r, 'classes').items))
+      .catch(() => setClasses([]))
+  }, [base])
   return classes
 }
 
@@ -80,13 +102,15 @@ export function StudentsFor({ base }) {
   const t = useT()
   const canEdit = base === '/school'
   const classes = useClasses(base)
-  const { data, loading, error, reload } = useApiData(() => platformApi.get(`${base}/students`), [base])
   const [q, setQ] = useState('')
+  const { items: students, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get(`${base}/students`, { params: { ...pg, search: q || undefined } }),
+    { resetKey: `${base}|${q}`, deps: [base] },
+  )
   const [form, setForm] = useState({ fullName: '', age: '', gender: '', classId: '', motherNumber: '', fatherNumber: '' })
   const [fe, setFe] = useState({})
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
-  const students = useMemo(() => (data?.students || []).filter((s) => s.fullName?.toLowerCase().includes(q.toLowerCase())), [data, q])
   const className = (id) => classes.find((c) => c.id === id)?.name || ''
 
   const submit = async (e) => {
@@ -122,12 +146,15 @@ export function StudentsFor({ base }) {
         )}
         <Card title={t('students')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !students.length ? <EmptyState /> : (
-            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('f_fullName')}</th><th className="px-5 py-3">{t('age')}</th><th className="px-5 py-3">{t('class')}</th><th className="px-5 py-3">{t('status')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
-              <tbody className="divide-y divide-slate-100">{students.map((s) => (
-                <tr key={s.id} className="hover:bg-emerald-50/50"><td className="px-5 py-3 font-medium text-slate-900">{s.fullName}</td><td className="px-5 py-3 text-slate-600">{s.age ?? '—'}</td><td className="px-5 py-3 text-slate-600">{s.class?.name || className(s.classId)}</td><td className="px-5 py-3"><StatusBadge status={s.status || 'active'} /></td>
-                  {canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
-              ))}</tbody></table></div>
+            <>
+              <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('f_fullName')}</th><th className="px-5 py-3">{t('age')}</th><th className="px-5 py-3">{t('class')}</th><th className="px-5 py-3">{t('status')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
+                <tbody className="divide-y divide-slate-100">{students.map((s) => (
+                  <tr key={s.id} className="hover:bg-emerald-50/50"><td className="px-5 py-3 font-medium text-slate-900">{s.fullName}</td><td className="px-5 py-3 text-slate-600">{s.age ?? '—'}</td><td className="px-5 py-3 text-slate-600">{s.class?.name || className(s.classId)}</td><td className="px-5 py-3"><StatusBadge status={s.status || 'active'} /></td>
+                    {canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(s)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
+                ))}</tbody></table></div>
+              <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+            </>
           )}
         </Card>
       </div>
@@ -137,9 +164,17 @@ export function StudentsFor({ base }) {
 
 export function TeachersPage() {
   const t = useT()
-  const { data, loading, error, reload } = useApiData(() => platformApi.get('/school/teachers'))
-  const branches = useApiData(() => platformApi.get('/school/branches'))
-  const teachers = data?.teachers || []
+  const [search, setSearch] = useState('')
+  const { items: teachers, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get('/school/teachers', { params: { ...pg, search: search || undefined } }),
+    { resetKey: search },
+  )
+  const [branches, setBranches] = useState([])
+  useEffect(() => {
+    platformApi.get('/school/branches', { params: { page: 1, page_size: 100 } })
+      .then((r) => setBranches(extractPaginatedResponse(r, 'branches').items))
+      .catch(() => setBranches([]))
+  }, [])
   const [form, setForm] = useState({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '', branchId: '' })
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
   const submit = async (e) => {
@@ -158,17 +193,20 @@ export function TeachersPage() {
             <Field label={t('f_phone')} error={fe.phoneNumber}><input className={inputCls(fe.phoneNumber)} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} /></Field>
             <Field label={t('f_password')} error={fe.password}><input required type="password" autoComplete="new-password" className={inputCls(fe.password)} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
             <Field label={t('subject')} error={fe.subject}><input className={inputCls(fe.subject)} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>
-            <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{(branches.data?.branches || []).map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
+            <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
             <div className="sm:col-span-3"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_teacher')}</PrimaryButton>{msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}</div>
           </form>
         </Card>
-        <Card title={t('teachers')}>
+        <Card title={t('teachers')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !teachers.length ? <EmptyState /> : (
-            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_email')}</th><th className="px-5 py-3">{t('f_phone')}</th><th className="px-5 py-3">{t('subject')}</th><th className="px-5 py-3">{t('f_branch')}</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{teachers.map((x) => (
-                <tr key={x.id}><td className="px-5 py-3 font-medium text-slate-900">{x.name}</td><td className="px-5 py-3 text-slate-600">{x.email || '—'}</td><td className="px-5 py-3 text-slate-600">{x.phone || '—'}</td><td className="px-5 py-3 text-slate-600">{x.subject || '—'}</td><td className="px-5 py-3 text-slate-600">{x.branch?.name || '—'}</td></tr>
-              ))}</tbody></table></div>
+            <>
+              <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_email')}</th><th className="px-5 py-3">{t('f_phone')}</th><th className="px-5 py-3">{t('subject')}</th><th className="px-5 py-3">{t('f_branch')}</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{teachers.map((x) => (
+                  <tr key={x.id}><td className="px-5 py-3 font-medium text-slate-900">{x.name}</td><td className="px-5 py-3 text-slate-600">{x.email || '—'}</td><td className="px-5 py-3 text-slate-600">{x.phone || '—'}</td><td className="px-5 py-3 text-slate-600">{x.subject || '—'}</td><td className="px-5 py-3 text-slate-600">{x.branch?.name || '—'}</td></tr>
+                ))}</tbody></table></div>
+              <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+            </>
           )}
         </Card>
       </div>
@@ -179,14 +217,25 @@ export function TeachersPage() {
 export function ClassesFor({ base }) {
   const t = useT()
   const canEdit = base === '/school'
-  const { data, loading, error, reload } = useApiData(() => platformApi.get(`${base}/classes`), [base])
+  const [search, setSearch] = useState('')
+  const { items: classes, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get(`${base}/classes`, { params: { ...pg, search: search || undefined } }),
+    { resetKey: `${base}|${search}`, deps: [base] },
+  )
   const [teachers, setTeachers] = useState([])
   const [branches, setBranches] = useState([])
-  useEffect(() => { if (canEdit) platformApi.get('/school/teachers').then((r) => setTeachers(r.data?.data?.teachers || [])).catch(() => {}) }, [canEdit])
-  useEffect(() => { if (canEdit) platformApi.get('/school/branches').then((r) => setBranches(r.data?.branches || [])).catch(() => {}) }, [canEdit])
+  useEffect(() => {
+    if (canEdit) {
+      platformApi.get('/school/teachers', { params: { page: 1, page_size: 100 } })
+        .then((r) => setTeachers(extractPaginatedResponse(r, 'teachers').items))
+        .catch(() => {})
+      platformApi.get('/school/branches', { params: { page: 1, page_size: 100 } })
+        .then((r) => setBranches(extractPaginatedResponse(r, 'branches').items))
+        .catch(() => {})
+    }
+  }, [canEdit])
   const [form, setForm] = useState({ name: '', level: '', teacherId: '', branchId: '' })
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
-  const classes = data?.classes || []
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setFe({}); setMsg('')
     try { await platformApi.post('/school/classes', { name: form.name, level: form.level, teacherId: form.teacherId ? Number(form.teacherId) : null, branchId: form.branchId ? Number(form.branchId) : null, isActive: true }); setForm({ name: '', level: '', teacherId: '', branchId: '' }); reload() }
@@ -208,13 +257,16 @@ export function ClassesFor({ base }) {
             </form>
           </Card>
         )}
-        <Card title={t('classes')}>
+        <Card title={t('classes')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !classes.length ? <EmptyState /> : (
-            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('level')}</th><th className="px-5 py-3">{t('teacher')}</th><th className="px-5 py-3">{t('f_branch')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
-              <tbody className="divide-y divide-slate-100">{classes.map((c) => (
-                <tr key={c.id}><td className="px-5 py-3 font-medium text-slate-900">{c.name}</td><td className="px-5 py-3 text-slate-600">{c.level || '—'}</td><td className="px-5 py-3 text-slate-600">{c.teacher?.name || '—'}</td><td className="px-5 py-3 text-slate-600">{c.branch?.name || '—'}</td>{canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
-              ))}</tbody></table></div>
+            <>
+              <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('level')}</th><th className="px-5 py-3">{t('teacher')}</th><th className="px-5 py-3">{t('f_branch')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
+                <tbody className="divide-y divide-slate-100">{classes.map((c) => (
+                  <tr key={c.id}><td className="px-5 py-3 font-medium text-slate-900">{c.name}</td><td className="px-5 py-3 text-slate-600">{c.level || '—'}</td><td className="px-5 py-3 text-slate-600">{c.teacher?.name || '—'}</td><td className="px-5 py-3 text-slate-600">{c.branch?.name || '—'}</td>{canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
+                ))}</tbody></table></div>
+              <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+            </>
           )}
         </Card>
       </div>
@@ -225,14 +277,20 @@ export function ClassesFor({ base }) {
 export function AttendanceFor({ base }) {
   const t = useT()
   const [date, setDate] = useState(todayStr())
-  const students = useApiData(() => platformApi.get(`${base}/students`), [base])
-  const att = useApiData(() => platformApi.get(`${base}/attendance`, { params: { date } }), [base, date])
+  const students = usePaginatedApiData(
+    (pg) => platformApi.get(`${base}/students`, { params: pg }),
+    { initialPageSize: 50, resetKey: base, deps: [base] },
+  )
+  const att = usePaginatedApiData(
+    (pg) => platformApi.get(`${base}/attendance`, { params: { ...pg, date } }),
+    { initialPageSize: 100, resetKey: `${base}|${date}`, deps: [base, date] },
+  )
   const [marks, setMarks] = useState({})
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
-  const list = students.data?.students || []
+  const list = students.items || []
   const existing = useMemo(() => {
-    const m = {}; (att.data?.attendance || []).forEach((r) => { m[r.studentId] = r.status }); return m
-  }, [att.data])
+    const m = {}; (att.items || []).forEach((r) => { m[r.studentId] = r.status }); return m
+  }, [att.items])
   const getStatus = (id) => marks[id] || existing[id] || 'present'
   const save = async () => {
     setBusy(true); setMsg('')
@@ -245,16 +303,24 @@ export function AttendanceFor({ base }) {
     <Shell base={base} titleKey="attendance">
       <Card title={t('attendance')} actions={<span className="flex items-center gap-2"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls()} /><PrimaryButton disabled={busy || !list.length} onClick={save}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {t('save_attendance')}</PrimaryButton></span>}>
         {students.loading || att.loading ? <LoadingState /> : students.error ? <ErrorState message={students.error} onRetry={students.reload} /> : !list.length ? <EmptyState /> : (
-          <><ul className="divide-y divide-slate-100">{list.map((s) => (
-            <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
-              <span className="font-medium text-slate-800">{s.fullName}<span className="ms-2 text-xs font-normal text-slate-400">{s.class?.name || ''}</span></span>
-              <span className="flex gap-1.5">{['present', 'absent', 'late'].map((st) => (
-                <button key={st} type="button" onClick={() => setMarks({ ...marks, [s.id]: st })}
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${getStatus(s.id) === st ? (st === 'present' ? 'bg-emerald-600 text-white ring-emerald-600' : st === 'absent' ? 'bg-rose-600 text-white ring-rose-600' : 'bg-amber-500 text-white ring-amber-500') : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{t(st)}</button>
-              ))}</span>
-            </li>
-          ))}</ul>
-          {msg && <p className={`px-5 py-3 text-sm ${msg === '✓' ? 'text-emerald-600' : 'text-rose-600'}`}>{msg}</p>}</>
+          <>
+            <ul className="divide-y divide-slate-100">{list.map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+                <span className="font-medium text-slate-800">{s.fullName}<span className="ms-2 text-xs font-normal text-slate-400">{s.class?.name || ''}</span></span>
+                <span className="flex gap-1.5">{['present', 'absent', 'late'].map((st) => (
+                  <button key={st} type="button" onClick={() => setMarks({ ...marks, [s.id]: st })}
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${getStatus(s.id) === st ? (st === 'present' ? 'bg-emerald-600 text-white ring-emerald-600' : st === 'absent' ? 'bg-rose-600 text-white ring-rose-600' : 'bg-amber-500 text-white ring-amber-500') : 'bg-white text-slate-600 ring-slate-200 hover:bg-slate-50'}`}>{t(st)}</button>
+                ))}</span>
+              </li>
+            ))}</ul>
+            {msg && <p className={`px-5 py-3 text-sm ${msg === '✓' ? 'text-emerald-600' : 'text-rose-600'}`}>{msg}</p>}
+            <RecordPagination
+              pagination={students.pagination}
+              onPageChange={students.setPage}
+              onPageSizeChange={students.setPageSize}
+              loading={students.loading}
+            />
+          </>
         )}
       </Card>
     </Shell>
@@ -263,8 +329,16 @@ export function AttendanceFor({ base }) {
 
 export function QuranFor({ base }) {
   const t = useT()
-  const students = useApiData(() => platformApi.get(`${base}/students`), [base])
-  const records = useApiData(() => platformApi.get(`${base}/quran`), [base])
+  const [students, setStudents] = useState([])
+  useEffect(() => {
+    platformApi.get(`${base}/students`, { params: { page: 1, page_size: 100 } })
+      .then((r) => setStudents(extractPaginatedResponse(r, 'students').items))
+      .catch(() => setStudents([]))
+  }, [base])
+  const records = usePaginatedApiData(
+    (pg) => platformApi.get(`${base}/quran`, { params: pg }),
+    { resetKey: base, deps: [base] },
+  )
   const [form, setForm] = useState({ studentId: '', surah: '', ayahFrom: '', ayahTo: '', type: 'sabaq', notes: '', date: todayStr() })
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
   const submit = async (e) => {
@@ -274,14 +348,14 @@ export function QuranFor({ base }) {
       setForm({ ...form, surah: '', ayahFrom: '', ayahTo: '', notes: '' }); records.reload()
     } catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
   }
-  const rows = records.data?.quranRecords || []
-  const studentName = (id) => (students.data?.students || []).find((s) => s.id === id)?.fullName || `#${id}`
+  const rows = records.items || []
+  const studentName = (id) => students.find((s) => s.id === id)?.fullName || `#${id}`
   return (
     <Shell base={base} titleKey="quran">
       <div className="space-y-6">
         <Card title={t('add_quran_record')}>
           <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
-            <Field label={t('student')} error={fe.studentId}><select required className={inputCls(fe.studentId)} value={form.studentId} onChange={(e) => setForm({ ...form, studentId: e.target.value })}><option value="">{t('none')}</option>{(students.data?.students || []).filter((s) => s.isActive !== false).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></Field>
+            <Field label={t('student')} error={fe.studentId}><select required className={inputCls(fe.studentId)} value={form.studentId} onChange={(e) => setForm({ ...form, studentId: e.target.value })}><option value="">{t('none')}</option>{students.filter((s) => s.isActive !== false).map((s) => <option key={s.id} value={s.id}>{s.fullName}</option>)}</select></Field>
             <Field label={t('surah')} error={fe.surah}><input required className={inputCls(fe.surah)} value={form.surah} onChange={(e) => setForm({ ...form, surah: e.target.value })} /></Field>
             <Field label={t('record_type')}><select className={inputCls()} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option value="sabaq">sabaq</option><option value="sabqi">sabqi</option><option value="manzil">manzil</option></select></Field>
             <Field label={t('ayah_from')}><input className={inputCls()} value={form.ayahFrom} onChange={(e) => setForm({ ...form, ayahFrom: e.target.value })} /></Field>
@@ -293,11 +367,19 @@ export function QuranFor({ base }) {
         </Card>
         <Card title={t('quran')}>
           {records.loading ? <LoadingState /> : records.error ? <ErrorState message={records.error} onRetry={records.reload} /> : !rows.length ? <EmptyState /> : (
-            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('date')}</th><th className="px-5 py-3">{t('student')}</th><th className="px-5 py-3">{t('surah')}</th><th className="px-5 py-3">{t('record_type')}</th><th className="px-5 py-3">{t('notes')}</th></tr></thead>
-              <tbody className="divide-y divide-slate-100">{rows.map((r) => (
-                <tr key={r.id}><td className="px-5 py-3 text-slate-500">{r.date}</td><td className="px-5 py-3 font-medium text-slate-900">{studentName(r.studentId)}</td><td className="px-5 py-3 text-slate-600">{r.surah} <span className="text-xs text-slate-400">{r.ayahFrom}{r.ayahTo ? `–${r.ayahTo}` : ''}</span></td><td className="px-5 py-3 text-slate-600">{r.type}</td><td className="px-5 py-3 text-slate-500">{r.notes || '—'}</td></tr>
-              ))}</tbody></table></div>
+            <>
+              <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('date')}</th><th className="px-5 py-3">{t('student')}</th><th className="px-5 py-3">{t('surah')}</th><th className="px-5 py-3">{t('record_type')}</th><th className="px-5 py-3">{t('notes')}</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{rows.map((r) => (
+                  <tr key={r.id}><td className="px-5 py-3 text-slate-500">{r.date}</td><td className="px-5 py-3 font-medium text-slate-900">{studentName(r.studentId)}</td><td className="px-5 py-3 text-slate-600">{r.surah} <span className="text-xs text-slate-400">{r.ayahFrom}{r.ayahTo ? `–${r.ayahTo}` : ''}</span></td><td className="px-5 py-3 text-slate-600">{r.type}</td><td className="px-5 py-3 text-slate-500">{r.notes || '—'}</td></tr>
+                ))}</tbody></table></div>
+              <RecordPagination
+                pagination={records.pagination}
+                onPageChange={records.setPage}
+                onPageSizeChange={records.setPageSize}
+                loading={records.loading}
+              />
+            </>
           )}
         </Card>
       </div>
@@ -312,8 +394,11 @@ export function ReportsFor({ base }) {
 export function BranchesFor() {
   const t = useT()
   const canEdit = true
-  const { data, loading, error, reload } = useApiData(() => platformApi.get('/school/branches'))
-  const branches = data?.branches || []
+  const [search, setSearch] = useState('')
+  const { items: branches, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get('/school/branches', { params: { ...pg, search: search || undefined } }),
+    { resetKey: search },
+  )
   const [form, setForm] = useState({ name: '', code: '', address: '', phone: '', description: '', isActive: true })
   const [editId, setEditId] = useState(null)
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
@@ -339,15 +424,16 @@ export function BranchesFor() {
   }
   const startEdit = (b) => { setForm({ name: b.name, code: b.code, address: b.address || '', phone: b.phone || '', description: b.description || '', isActive: b.isActive }); setEditId(b.id) }
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="grid gap-2 sm:grid-cols-3 text-sm">
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('total_branches')}</div><div className="font-semibold text-slate-800">{branches.length}</div></div>
-          <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100"><div className="text-xs text-emerald-400 uppercase mb-1">{t('active_branches')}</div><div className="font-semibold text-emerald-800">{activeCount}</div></div>
-          <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('inactive_branches')}</div><div className="font-semibold text-slate-800">{branches.length - activeCount}</div></div>
+    <Shell base="/school" titleKey="branches">
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="grid gap-2 sm:grid-cols-3 text-sm">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('total_branches')}</div><div className="font-semibold text-slate-800">{branches.length}</div></div>
+            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100"><div className="text-xs text-emerald-400 uppercase mb-1">{t('active_branches')}</div><div className="font-semibold text-emerald-800">{activeCount}</div></div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('inactive_branches')}</div><div className="font-semibold text-slate-800">{branches.length - activeCount}</div></div>
+          </div>
+          {canEdit && <PrimaryButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('add_branch')}</PrimaryButton>}
         </div>
-        {canEdit && <PrimaryButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('add_branch')}</PrimaryButton>}
-      </div>
 
       {canEdit && (
         <Card title={editId ? t('edit_branch') : t('add_branch')}>
@@ -372,26 +458,27 @@ export function BranchesFor() {
         </Card>
       )}
 
-      <Card title={t('branches')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input className={`${inputCls()} ps-9 h-9 w-64 text-sm`} placeholder={t('search')} /></span>}>
-        {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !branches.length ? <EmptyState /> : (
-          <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_branchCode')}</th><th className="px-5 py-3">{t('address')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
-            <tbody className="divide-y divide-slate-100">{branches.map((b) => (
-              <tr key={b.id} className={!b.isActive ? 'opacity-60' : ''}>
-                <td className="px-5 py-3 font-medium text-slate-900">{b.name}</td>
-                <td className="px-5 py-3 text-slate-600">{b.code}</td>
-                <td className="px-5 py-3 text-slate-600">{b.address || '—'}</td>
-                <td className="px-5 py-3"><StatusBadge status={b.isActive ? 'active' : 'inactive'} /></td>
-                <td className="px-5 py-3 flex gap-2">
-                  <GhostButton onClick={() => startEdit(b)}><Edit3 className="h-4 w-4" /></GhostButton>
-                  <GhostButton onClick={() => toggle(b)}>{b.isActive ? <ToggleLeft className="h-4 w-4 text-slate-600" /> : <ToggleRight className="h-4 w-4 text-emerald-500" />}</GhostButton>
-                  <GhostButton onClick={() => remove(b)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton>
-                </td>
-              </tr>
-            ))}</tbody></table></div>
-        )}
-      </Card>
-    </div>
+        <Card title={t('branches')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input className={`${inputCls()} ps-9 h-9 w-64 text-sm`} placeholder={t('search')} /></span>}>
+          {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !branches.length ? <EmptyState /> : (
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_branchCode')}</th><th className="px-5 py-3">{t('address')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{branches.map((b) => (
+                <tr key={b.id} className={!b.isActive ? 'opacity-60' : ''}>
+                  <td className="px-5 py-3 font-medium text-slate-900">{b.name}</td>
+                  <td className="px-5 py-3 text-slate-600">{b.code}</td>
+                  <td className="px-5 py-3 text-slate-600">{b.address || '—'}</td>
+                  <td className="px-5 py-3"><StatusBadge status={b.isActive ? 'active' : 'inactive'} /></td>
+                  <td className="px-5 py-3 flex gap-2">
+                    <GhostButton onClick={() => startEdit(b)}><Edit3 className="h-4 w-4" /></GhostButton>
+                    <GhostButton onClick={() => toggle(b)}>{b.isActive ? <ToggleLeft className="h-4 w-4 text-slate-600" /> : <ToggleRight className="h-4 w-4 text-emerald-500" />}</GhostButton>
+                    <GhostButton onClick={() => remove(b)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton>
+                  </td>
+                </tr>
+              ))}</tbody></table></div>
+          )}
+        </Card>
+      </div>
+    </Shell>
   )
 }
 
