@@ -89,7 +89,7 @@ const buildMenuItems = (t) => [
     ],
   },
   {
-    text: t('branches'), icon: Building2, path: '/dashboard/branches', adminOnly: true,
+    text: t('branches'), icon: Building2, path: '/branches', adminOnly: true,
   },
   { text: t('higaad'), icon: SpellCheck, path: '/admin/modules/higaad/create',
     subItems: [
