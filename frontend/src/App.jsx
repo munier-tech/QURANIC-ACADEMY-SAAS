@@ -16,6 +16,7 @@ import { PlatformDashboardPage, PlatformApplicationsPage, PlatformSchoolsPage, P
 import { DashboardFor, StudentsFor, TeachersPage, ClassesFor, AttendanceFor, QuranFor, ReportsFor, BranchesFor, SchoolSettingsPage, SchoolUsersPage, SchoolSubscriptionPage } from './pages/school/SchoolPages';
 import PendingApproval from './pages/PendingApproval';
 import AccountStatus from './pages/AccountStatus';
+import { WhatsAppMessagesPage } from './pages/platform/WhatsAppMessagesPage';
 
 // Pages
 import ResetPassword from './pages/ResetPassword';
@@ -375,6 +376,7 @@ function App() {
         <Route path="/login" element={<PlatformPublicGuard><LoginPage /></PlatformPublicGuard>} />
         <Route path="/pending-approval" element={<PendingApproval />} />
         <Route path="/rejected" element={<AccountStatus status="rejected" />} />
+        <Route path="/platform/whatsapp/messages" element={<PlatformAdminGuard><WhatsAppMessagesPage /></PlatformAdminGuard>} />
         <Route path="/suspended" element={<AccountStatus status="suspended" />} />
 
         {/* Platform Super Admin */}
