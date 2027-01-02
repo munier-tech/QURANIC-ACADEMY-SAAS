@@ -145,12 +145,12 @@ func (r *TenantRepo) ClassIDsForTeacher(schoolID, teacherID uint) ([]uint, error
 // ---- Teachers (profiles) ----
 func (r *TenantRepo) ListTeachers(schoolID uint) ([]models.Teacher, error) {
 	var out []models.Teacher
-	err := r.DB.Where("school_id = ?", schoolID).Order("created_at DESC").Find(&out).Error
+	err := r.DB.Preload("Branch").Where("school_id = ?", schoolID).Order("created_at DESC").Find(&out).Error
 	return out, err
 }
 func (r *TenantRepo) GetTeacher(schoolID, id uint) (*models.Teacher, error) {
 	var t models.Teacher
-	err := r.DB.Where("school_id = ? AND id = ?", schoolID, id).First(&t).Error
+	err := r.DB.Preload("Branch").Where("school_id = ? AND id = ?", schoolID, id).First(&t).Error
 	return &t, err
 }
 func (r *TenantRepo) TeacherByUserID(schoolID, userID uint) (*models.Teacher, error) {
@@ -348,9 +348,49 @@ func (r *TenantRepo) GetBranchByCode(schoolID uint, code string) (*models.Branch
 	err := r.DB.Where("school_id = ? AND code = ?", schoolID, code).First(&b).Error
 	return &b, err
 }
+func (r *TenantRepo) BranchCodeExists(schoolID uint, code string, excludeID uint) (bool, error) {
+	q := r.DB.Model(&models.Branch{}).Where("school_id = ? AND code = ?", schoolID, code)
+	if excludeID != 0 {
+		q = q.Where("id <> ?", excludeID)
+	}
+	var count int64
+	err := q.Count(&count).Error
+	return count > 0, err
+}
 func (r *TenantRepo) CreateBranch(b *models.Branch) error { return r.DB.Create(b).Error }
 func (r *TenantRepo) UpdateBranch(schoolID, id uint, fields map[string]interface{}) error {
 	return r.DB.Model(&models.Branch{}).Where("school_id = ? AND id = ?", schoolID, id).Updates(fields).Error
+}
+
+// CountBranchReferences counts direct branch assignments before deletion. It
+// includes historical records with branch snapshots so deleting a branch can
+// never orphan their reporting context.
+func (r *TenantRepo) CountBranchReferences(branchID uint) (map[string]int64, error) {
+	records := []struct {
+		name  string
+		model interface{}
+	}{
+		{"users", &models.User{}}, {"teachers", &models.Teacher{}}, {"classes", &models.Class{}},
+		{"attendance", &models.Attendance{}}, {"quran_records", &models.QuranRecord{}},
+		{"exams", &models.Exam{}}, {"daily_quran_records", &models.DailyQuranRecord{}},
+		{"lesson_records", &models.LessonRecord{}}, {"fee_records", &models.FeeRecord{}},
+		{"module_exam_results", &models.ModuleExamResult{}}, {"monthly_exam_records", &models.MonthlyExamRecord{}},
+		{"higaad_records", &models.HigaadRecord{}}, {"higaad_tahdiids", &models.HigaadTahdiid{}},
+		{"activities", &models.Activity{}}, {"quran_completions", &models.QuranCompletion{}},
+		{"quran_stopped", &models.QuranStopped{}}, {"payment_appointments", &models.PaymentAppointment{}},
+		{"student_subjects", &models.StudentSubject{}}, {"discipline_records", &models.DisciplineRecord{}},
+	}
+	counts := make(map[string]int64)
+	for _, record := range records {
+		var count int64
+		if err := r.DB.Model(record.model).Where("branch_id = ?", branchID).Count(&count).Error; err != nil {
+			return nil, err
+		}
+		if count > 0 {
+			counts[record.name] = count
+		}
+	}
+	return counts, nil
 }
 func (r *TenantRepo) DeleteBranch(schoolID, id uint) error {
 	res := r.DB.Where("school_id = ? AND id = ?", schoolID, id).Delete(&models.Branch{})

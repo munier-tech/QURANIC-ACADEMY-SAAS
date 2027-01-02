@@ -13,13 +13,18 @@ const apiErr = (error, fallback) => {
 };
 import { useNavigate } from 'react-router-dom';
 
+/* ----------------------------- shared styles ----------------------------- */
+const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
-  'w-full rounded-2xl border-2 border-stone-300 bg-stone-50 px-4 py-2.5 text-base font-medium text-stone-900 outline-none transition hover:border-stone-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-100';
+  'w-full min-h-[52px] rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition placeholder:font-normal placeholder:text-[#6E6782] focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15 disabled:cursor-not-allowed disabled:bg-[#F7F5FA] disabled:opacity-60';
+const selectCls = inputCls;
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
-const selectCls =
-  'w-full rounded-2xl border-2 border-stone-300 bg-stone-50 px-4 py-2.5 text-base font-medium text-stone-900 outline-none transition hover:border-stone-400 focus:border-emerald-600 focus:bg-white focus:ring-4 focus:ring-emerald-100';
-
-export default function QuranStoppedCreate() {
+export default function QuranStoppedCreate({ modal = false, onClose, onCreated }) {
   const { t } = useTeacherLanguage();
   const navigate = useNavigate();
 
@@ -45,7 +50,7 @@ export default function QuranStoppedCreate() {
   const loadClasses = async () => {
     setLoadingClasses(true);
     try {
-      const res = await axios.get('/classes/getAll');
+      const res = await axios.get('/classes/getAll', { params: { page: 1, page_size: 100 } });
       setClasses(res.data.classes || res.data.data || []);
     } catch (err) {
       toast.error(t('classNotFound'));
@@ -108,7 +113,12 @@ export default function QuranStoppedCreate() {
 
       if (res.data.success) {
         toast.success(t('saveSuccess'));
-        navigate('/quran/stopped');
+        if (modal) {
+          onCreated?.();
+          onClose?.();
+        } else {
+          navigate('/quran/stopped');
+        }
       } else {
         toast.error(res.data.message || t('saveError'));
       }
@@ -120,106 +130,151 @@ export default function QuranStoppedCreate() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-stone-50 px-3 py-4 sm:px-5 lg:px-8">
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold text-stone-900">{t('quranStoppedTitle')}</h1>
-        <p className="text-stone-500">{t('quranModule')} · {t('quranStopped')}</p>
+    <div
+      className={modal ? 'fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-2 backdrop-blur-sm sm:items-center sm:p-6' : ''}
+      role={modal ? 'presentation' : undefined}
+      onClick={modal ? onClose : undefined}
+    >
+    <div
+      className={modal ? 'max-h-[92vh] w-full max-w-3xl overflow-y-auto rounded-t-3xl bg-[#F7F5FA] shadow-2xl sm:rounded-3xl' : 'min-h-screen w-full bg-[#F7F5FA]'}
+      role={modal ? 'dialog' : undefined}
+      aria-modal={modal ? 'true' : undefined}
+      aria-label={modal ? t('quranStoppedTitle') : undefined}
+      onClick={modal ? (e) => e.stopPropagation() : undefined}
+    >
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <AlertCircle className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">
+                  {t('quranStoppedTitle')}
+                </h1>
+                <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">
+                  {t('quranModule')} · {t('quranStopped')}
+                </p>
+              </div>
+            </div>
+            {modal && (
+              <button type="button" onClick={onClose} className={secondaryBtnCls} aria-label={t('cancelBtn')}>
+                {t('cancelBtn')}
+              </button>
+            )}
+          </div>
+        </div>
       </header>
 
-      <div className="max-w-2xl mx-auto">
-        <form onSubmit={handleSave} className="space-y-6">
-          <section className="rounded-3xl bg-white p-6 shadow-sm ring-1 ring-stone-200">
-            <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-stone-800">
-              <User className="h-5 w-5 text-rose-600" />
-              {t('classLabel')} / {t('studentLabel')}
-            </h2>
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-2xl">
+          <form onSubmit={handleSave} className="space-y-6">
+            <section className={`${cardCls} p-4 sm:p-6`}>
+              <h2 className="mb-4 flex items-center gap-3 text-xl font-bold text-[#1F1B2E]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                  <User className="h-5 w-5" aria-hidden="true" />
+                </span>
+                {t('classLabel')} / {t('studentLabel')}
+              </h2>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-stone-700">
-                  {t('classLabel')} <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  value={selectedClass}
-                  onChange={handleClassChange}
-                  className={selectCls}
-                  disabled={loadingClasses}
-                >
-                  <option value="">{'-- ' + t('selectClassFirst') + ' --'}</option>
-                  {classes.map((c) => (
-                    <option key={c._id} value={c._id}>{c.name}</option>
-                  ))}
-                </select>
-                {loadingClasses && <p className="mt-1 text-xs text-stone-500">Loading...</p>}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div>
+                  <label className={labelCls} htmlFor="stopped-class">
+                    {t('classLabel')} <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="stopped-class"
+                    value={selectedClass}
+                    onChange={handleClassChange}
+                    className={selectCls}
+                    disabled={loadingClasses}
+                  >
+                    <option value="">{'-- ' + t('selectClassFirst') + ' --'}</option>
+                    {classes.map((c) => (
+                      <option key={c._id} value={c._id}>{c.name}</option>
+                    ))}
+                  </select>
+                  {loadingClasses && (
+                    <p className="mt-2 text-sm font-medium text-[#6E6782]">Loading...</p>
+                  )}
+                </div>
+
+                <div>
+                  <label className={labelCls} htmlFor="stopped-student">
+                    {t('studentLabel')} <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="stopped-student"
+                    value={selectedStudent?._id || ''}
+                    onChange={handleStudentChange}
+                    className={selectCls}
+                    disabled={!selectedClass || loadingStudents}
+                  >
+                    <option value="">{'-- ' + t('selectStudentFirst') + ' --'}</option>
+                    {students.filter((s) => s.isActive !== false).map((s) => (
+                      <option key={s._id} value={s._id}>{s.fullname}</option>
+                    ))}
+                  </select>
+                  <p className="mt-2 text-sm text-[#6E6782]">
+                    {selectedClass ? t('onlyWadaStudents') : ''}
+                  </p>
+                  {loadingStudents && (
+                    <p className="mt-1 text-sm font-medium text-[#6E6782]">Loading...</p>
+                  )}
+                </div>
               </div>
 
-              <div>
-                <label className="mb-2 block text-sm font-semibold text-stone-700">
-                  {t('studentLabel')} <span className="text-rose-500">*</span>
+              <div className="mt-6">
+                <label className={labelCls} htmlFor="stopped-reason">
+                  {t('reasonLabel')} <span className="text-rose-500">*</span>
                 </label>
-                <select
-                  value={selectedStudent?._id || ''}
-                  onChange={handleStudentChange}
-                  className={selectCls}
-                  disabled={!selectedClass || loadingStudents}
-                >
-                  <option value="">{'-- ' + t('selectStudentFirst') + ' --'}</option>
-                  {students.filter((s) => s.isActive !== false).map((s) => (
-                    <option key={s._id} value={s._id}>{s.fullname}</option>
-                  ))}
-                </select>
-                <p className="mt-1 text-xs text-stone-500">
-                  {selectedClass ? t('onlyWadaStudents') : ''}
-                </p>
-                {loadingStudents && <p className="mt-1 text-xs text-stone-500">Loading...</p>}
+                <textarea
+                  id="stopped-reason"
+                  value={form.reason}
+                  onChange={(e) => handleFieldChange('reason', e.target.value)}
+                  rows={4}
+                  className={`${inputCls} min-h-[120px]`}
+                  placeholder={t('reasonPlaceholder')}
+                />
               </div>
-            </div>
 
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-stone-700">
-                {t('reasonLabel')} <span className="text-rose-500">*</span>
-              </label>
-              <textarea
-                value={form.reason}
-                onChange={(e) => handleFieldChange('reason', e.target.value)}
-                rows={4}
-                className={`${inputCls} min-h-[120px]`}
-                placeholder={t('reasonPlaceholder')}
-              />
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-stone-700">
-                {t('dateLabel')} <span className="text-rose-500">*</span>
-              </label>
+              <div className="mt-6">
+                <label className={labelCls} htmlFor="stopped-date">
+                  {t('dateLabel')} <span className="text-rose-500">*</span>
+                </label>
                 <input
+                  id="stopped-date"
                   type="date"
                   value={form.stoppedDate}
                   onChange={(e) => handleFieldChange('stoppedDate', e.target.value)}
                   className={inputCls}
                   required
                 />
-            </div>
-          </section>
+              </div>
+            </section>
 
-          <div className="flex justify-end gap-3">
-            <button
-              type="button"
-              onClick={() => navigate('/quran/stopped')}
-              className="rounded-xl border-2 border-stone-300 bg-white px-6 py-2.5 text-sm font-semibold text-stone-700 hover:bg-stone-50 transition"
-            >
-              {t('cancelBtn')}
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-rose-900/20 hover:brightness-110 transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {saving ? t('saving') : t('save')}
-            </button>
-          </div>
-        </form>
-      </div>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => (modal ? onClose?.() : navigate('/quran/stopped'))}
+                className={secondaryBtnCls}
+              >
+                {t('cancelBtn')}
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className={primaryBtnCls}
+              >
+                {saving ? t('saving') : t('save')}
+              </button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
     </div>
   );
 }

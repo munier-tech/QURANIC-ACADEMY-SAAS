@@ -203,6 +203,7 @@ type Teacher struct {
 	Certificate    string    `gorm:"type:text" json:"certificate"`
 	LegacyID       string    `gorm:"size:64" json:"legacyId,omitempty"`
 	BranchID       *uint     `gorm:"index" json:"branchId"`
+	Branch         *Branch   `gorm:"foreignKey:BranchID" json:"branch,omitempty"`
 	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
 }

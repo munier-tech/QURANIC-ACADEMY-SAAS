@@ -227,8 +227,11 @@ func (s *SchoolService) CreateSchoolUser(a Actor, in CreateSchoolUserInput) (*mo
 		fe["email"] = "email already registered"
 	}
 	if role == models.RoleTeacher && in.BranchID != nil {
-		if _, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID); err != nil {
+		branch, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID)
+		if err != nil {
 			fe["branchId"] = "branch not found in this school"
+		} else if !branch.IsActive {
+			fe["branchId"] = "branch is inactive"
 		}
 	}
 	if len(fe) > 0 {
@@ -260,6 +263,9 @@ func (s *SchoolService) CreateSchoolUser(a Actor, in CreateSchoolUserInput) (*mo
 			FullName: fullName, Username: username, Email: email,
 			PhoneNumber: in.PhoneNumber, PasswordHash: hash, SchoolID: &a.SchoolID,
 			RoleID: roleID, AccountStatus: models.AccountActive,
+		}
+		if role == models.RoleTeacher {
+			user.BranchID = in.BranchID
 		}
 		if err := tx.Create(&user).Error; err != nil {
 			return err
@@ -294,6 +300,80 @@ func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.T
 		return nil, nil, err
 	}
 	return t, u, nil
+}
+
+type UpdateTeacherInput struct {
+	FullName    string `json:"fullName"`
+	Email       string `json:"email"`
+	PhoneNumber string `json:"phoneNumber"`
+	Subject     string `json:"subject"`
+	BranchID    *uint  `json:"branchId"`
+}
+
+func (s *SchoolService) UpdateTeacher(a Actor, id uint, in UpdateTeacherInput) (*models.Teacher, error) {
+	if !a.IsAdmin {
+		return nil, ErrForbidden
+	}
+	teacher, err := s.Tenant.GetTeacher(a.SchoolID, id)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+	name := strings.TrimSpace(in.FullName)
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	fe := FieldErrors{}
+	if name == "" {
+		fe["fullName"] = "required"
+	} else if len([]rune(name)) > 160 {
+		fe["fullName"] = "must be 160 characters or fewer"
+	}
+	if !utils.ValidEmail(email) {
+		fe["email"] = "invalid email"
+	}
+	if teacher.UserID != nil {
+		user, userErr := s.Users.ByID(*teacher.UserID)
+		if userErr != nil {
+			return nil, ErrNotFound
+		}
+		if email != user.Email && s.Users.ExistsEmail(email) {
+			fe["email"] = "email already registered"
+		}
+	}
+	if len(in.PhoneNumber) > 32 {
+		fe["phoneNumber"] = "must be 32 characters or fewer"
+	}
+	if len(in.Subject) > 120 {
+		fe["subject"] = "must be 120 characters or fewer"
+	}
+	if in.BranchID != nil {
+		branch, branchErr := s.Tenant.GetBranch(a.SchoolID, *in.BranchID)
+		if branchErr != nil {
+			fe["branchId"] = "branch not found in this school"
+		} else if !branch.IsActive && (teacher.BranchID == nil || *teacher.BranchID != *in.BranchID) {
+			fe["branchId"] = "branch is inactive"
+		}
+	}
+	if len(fe) > 0 {
+		return nil, fe
+	}
+	err = s.DB.Transaction(func(tx *gorm.DB) error {
+		if err := tx.Model(&models.Teacher{}).Where("school_id = ? AND id = ?", a.SchoolID, id).Updates(map[string]interface{}{
+			"name": name, "email": email, "phone": strings.TrimSpace(in.PhoneNumber), "subject": strings.TrimSpace(in.Subject), "branch_id": in.BranchID,
+		}).Error; err != nil {
+			return err
+		}
+		if teacher.UserID != nil {
+			if err := tx.Model(&models.User{}).Where("id = ? AND school_id = ?", *teacher.UserID, a.SchoolID).Updates(map[string]interface{}{
+				"full_name": name, "email": email, "phone_number": strings.TrimSpace(in.PhoneNumber), "branch_id": in.BranchID,
+			}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.Tenant.GetTeacher(a.SchoolID, id)
 }
 
 type UpdateSchoolUserInput struct {
@@ -589,7 +669,7 @@ func (s *SchoolService) ListClassesPaginated(a Actor, branchID *uint, p paginati
 }
 func (s *SchoolService) ListTeachers(a Actor, branchID *uint) ([]models.Teacher, error) {
 	var out []models.Teacher
-	q := s.DB.Where("school_id = ?", a.SchoolID).Order("created_at DESC")
+	q := s.DB.Preload("Branch").Where("school_id = ?", a.SchoolID).Order("created_at DESC")
 	if branchID != nil {
 		q = q.Where("branch_id = ?", *branchID)
 	}
@@ -621,8 +701,12 @@ func (s *SchoolService) CreateClass(a Actor, in models.Class) (*models.Class, er
 		}
 	}
 	if in.BranchID != nil {
-		if _, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID); err != nil {
+		branch, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID)
+		if err != nil {
 			return nil, FieldErrors{"branchId": "branch not found in this school"}
+		}
+		if !branch.IsActive {
+			return nil, FieldErrors{"branchId": "branch is inactive"}
 		}
 	}
 	if err := s.Tenant.CreateClass(&in); err != nil {
@@ -634,16 +718,24 @@ func (s *SchoolService) UpdateClass(a Actor, id uint, in models.Class) error {
 	if !a.IsAdmin {
 		return ErrForbidden
 	}
-	if _, err := s.Tenant.GetClass(a.SchoolID, id); err != nil {
+	current, err := s.Tenant.GetClass(a.SchoolID, id)
+	if err != nil {
 		return ErrNotFound
 	}
 	if in.BranchID != nil {
-		if _, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID); err != nil {
+		branch, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID)
+		if err != nil {
 			return FieldErrors{"branchId": "branch not found in this school"}
+		}
+		if !branch.IsActive && (current.BranchID == nil || *current.BranchID != *in.BranchID) {
+			return FieldErrors{"branchId": "branch is inactive"}
 		}
 	}
 	fields := map[string]interface{}{"name": in.Name, "level": in.Level, "is_active": in.IsActive, "shift": in.Shift, "branch_id": in.BranchID}
 	if in.TeacherID != nil {
+		if _, err := s.Tenant.GetTeacher(a.SchoolID, *in.TeacherID); err != nil {
+			return FieldErrors{"teacherId": "teacher not found in this school"}
+		}
 		fields["teacher_id"] = *in.TeacherID
 	}
 	return s.Tenant.UpdateClass(a.SchoolID, id, fields)
@@ -776,16 +868,20 @@ func (s *SchoolService) CreateBranch(a Actor, in models.Branch) (*models.Branch,
 		return nil, ErrForbidden
 	}
 	in.SchoolID = a.SchoolID
-	if strings.TrimSpace(in.Name) == "" {
-		return nil, FieldErrors{"name": "required"}
+	if err := validateBranch(&in); err != nil {
+		return nil, err
 	}
-	if strings.TrimSpace(in.Code) == "" {
-		return nil, FieldErrors{"code": "required"}
+	exists, err := s.Tenant.BranchCodeExists(a.SchoolID, in.Code, 0)
+	if err != nil {
+		return nil, err
 	}
-	if _, err := s.Tenant.GetBranchByCode(a.SchoolID, in.Code); err == nil {
+	if exists {
 		return nil, FieldErrors{"code": "code already taken"}
 	}
 	if err := s.Tenant.CreateBranch(&in); err != nil {
+		if isUniqueConstraintError(err) {
+			return nil, FieldErrors{"code": "code already taken"}
+		}
 		return nil, err
 	}
 	return &in, nil
@@ -797,20 +893,36 @@ func (s *SchoolService) UpdateBranch(a Actor, id uint, in models.Branch) error {
 	if _, err := s.Tenant.GetBranch(a.SchoolID, id); err != nil {
 		return ErrNotFound
 	}
+	in.SchoolID = a.SchoolID
+	if err := validateBranch(&in); err != nil {
+		return err
+	}
+	exists, err := s.Tenant.BranchCodeExists(a.SchoolID, in.Code, id)
+	if err != nil {
+		return err
+	}
+	if exists {
+		return FieldErrors{"code": "code already taken"}
+	}
 	fields := map[string]interface{}{"name": in.Name, "code": in.Code, "address": in.Address, "phone": in.Phone, "description": in.Description, "is_active": in.IsActive}
-	return s.Tenant.UpdateBranch(a.SchoolID, id, fields)
+	if err := s.Tenant.UpdateBranch(a.SchoolID, id, fields); err != nil {
+		if isUniqueConstraintError(err) {
+			return FieldErrors{"code": "code already taken"}
+		}
+		return err
+	}
+	return nil
 }
 func (s *SchoolService) DeleteBranch(a Actor, id uint) error {
 	if !a.IsAdmin {
 		return ErrForbidden
 	}
-	// Prevent deleting a branch that still has classes.
-	cnt, err := s.Tenant.CountClassesByBranch(a.SchoolID)
+	refs, err := s.Tenant.CountBranchReferences(id)
 	if err != nil {
 		return err
 	}
-	if cnt[id] > 0 {
-		return FieldErrors{"id": "branch has assigned classes; reassign or delete them first"}
+	if len(refs) > 0 {
+		return FieldErrors{"id": "branch has assigned records; reassign or delete them first"}
 	}
 	if err := s.Tenant.DeleteBranch(a.SchoolID, id); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -819,6 +931,53 @@ func (s *SchoolService) DeleteBranch(a Actor, id uint) error {
 		return err
 	}
 	return nil
+}
+
+func validateBranch(in *models.Branch) error {
+	fe := FieldErrors{}
+	in.Name = strings.TrimSpace(in.Name)
+	in.Code = strings.ToUpper(strings.TrimSpace(in.Code))
+	in.Address = strings.TrimSpace(in.Address)
+	in.Phone = strings.TrimSpace(in.Phone)
+	in.Description = strings.TrimSpace(in.Description)
+	if in.Name == "" {
+		fe["name"] = "required"
+	} else if len([]rune(in.Name)) > 160 {
+		fe["name"] = "must be 160 characters or fewer"
+	}
+	if in.Code == "" {
+		fe["code"] = "required"
+	} else if len(in.Code) > 64 {
+		fe["code"] = "must be 64 characters or fewer"
+	} else {
+		for _, r := range in.Code {
+			if !(r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_') {
+				fe["code"] = "use letters, numbers, hyphens or underscores"
+				break
+			}
+		}
+	}
+	if len([]rune(in.Address)) > 300 {
+		fe["address"] = "must be 300 characters or fewer"
+	}
+	if len([]rune(in.Phone)) > 32 {
+		fe["phone"] = "must be 32 characters or fewer"
+	}
+	if len([]rune(in.Description)) > 500 {
+		fe["description"] = "must be 500 characters or fewer"
+	}
+	if len(fe) > 0 {
+		return fe
+	}
+	return nil
+}
+
+func isUniqueConstraintError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := strings.ToLower(err.Error())
+	return strings.Contains(msg, "unique constraint") || strings.Contains(msg, "duplicate key") || strings.Contains(msg, "unique violation")
 }
 func (s *SchoolService) ToggleBranch(a Actor, id uint) (*models.Branch, error) {
 	if !a.IsAdmin {

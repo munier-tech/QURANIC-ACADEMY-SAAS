@@ -26,12 +26,14 @@ const GRADES = [
 ];
 
 /* ----------------------------- shared styles ----------------------------- */
-const STAR_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fcd34d' stroke-opacity='.25' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
-
-const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6';
-const labelCls = 'mb-1.5 block text-sm font-semibold text-slate-700';
+const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
-  'w-full min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 sm:text-sm';
+  'w-full min-h-[52px] rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition placeholder:font-normal placeholder:text-[#6E6782] focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15 disabled:cursor-not-allowed disabled:bg-[#F7F5FA] disabled:opacity-60';
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 export default function QuranCompletionCreate() {
   const { t } = useTeacherLanguage();
@@ -132,12 +134,17 @@ export default function QuranCompletionCreate() {
   const handleCertificateChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.mimetype.startsWith('image/') && file.mimetype !== 'application/pdf') {
+    // NOTE: use file.type (browser File API), not file.mimetype
+    const isImage = file.type.startsWith('image/');
+    const isPdf = file.type === 'application/pdf';
+    if (!isImage && !isPdf) {
       toast.error(t('invalidFileType'));
+      e.target.value = '';
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
       toast.error(t('fileTooLarge'));
+      e.target.value = '';
       return;
     }
     setForm((prev) => ({ ...prev, certificate: file }));
@@ -180,49 +187,50 @@ export default function QuranCompletionCreate() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-50">
-      {/* Full-bleed hero */}
-      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: STAR_PATTERN }} aria-hidden="true" />
-
-        <div className="relative flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
-            <BookOpenCheck className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
-              {t('quranCompletionTitle')}
-            </h1>
-            <p className="mt-2 text-sm text-emerald-100 sm:text-base">
-              {t('quranModule')} · {t('quranCompleted')}
-            </p>
+    <div className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <BookOpenCheck className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">
+                  {t('quranCompletionTitle')}
+                </h1>
+                <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">
+                  {t('quranModule')} · {t('quranCompleted')}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="w-full space-y-6 px-3 pb-28 sm:px-5 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-28 pt-6 sm:px-6 lg:px-8">
         <form
           id="quran-completion-form"
           onSubmit={handleSave}
           className="mx-auto w-full max-w-4xl space-y-6"
         >
           {/* Step 1: Class & Student Selection */}
-          <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
-            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
-                <User className="h-4 w-4" aria-hidden="true" />
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <h2 className="mb-4 flex items-center gap-3 text-xl font-bold text-[#1F1B2E]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <User className="h-5 w-5" aria-hidden="true" />
               </span>
               {t('classLabel')} / {t('studentLabel')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <div>
-                <label className={labelCls}>
+                <label className={labelCls} htmlFor="completion-class">
                   {t('classLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <select
+                  id="completion-class"
                   value={selectedClass}
                   onChange={handleClassChange}
                   className={inputCls}
@@ -233,14 +241,15 @@ export default function QuranCompletionCreate() {
                     <option key={c._id} value={c._id}>{c.name}</option>
                   ))}
                 </select>
-                {loadingClasses && <p className="mt-1 text-xs text-slate-500">Loading...</p>}
+                {loadingClasses && <p className="mt-2 text-sm font-medium text-[#6E6782]">Loading...</p>}
               </div>
 
               <div>
-                <label className={labelCls}>
+                <label className={labelCls} htmlFor="completion-student">
                   {t('studentLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <select
+                  id="completion-student"
                   value={selectedStudent?._id || ''}
                   onChange={handleStudentChange}
                   className={inputCls}
@@ -251,38 +260,40 @@ export default function QuranCompletionCreate() {
                     <option key={s._id} value={s._id}>{s.fullname}</option>
                   ))}
                 </select>
-                {loadingStudents && <p className="mt-1 text-xs text-slate-500">Loading...</p>}
+                {loadingStudents && <p className="mt-2 text-sm font-medium text-[#6E6782]">Loading...</p>}
               </div>
             </div>
 
             {/* Student Overview Preview */}
             {studentPreview && (
-              <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
-                <h3 className="mb-3 text-sm font-bold text-emerald-900">{t('studentOverview')}</h3>
+              <div className="mt-4 rounded-2xl border border-[#E9E4F2] bg-[#F3EFFA] p-4">
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6D4AA8]">
+                  {t('studentOverview')}
+                </h3>
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('studentLabel')}:</span>
-                    <span className="text-sm text-slate-700">{studentPreview.fullname}</span>
+                    <span className="text-sm font-semibold text-[#6E6782]">{t('studentLabel')}:</span>
+                    <span className="text-base font-semibold text-[#1F1B2E]">{studentPreview.fullname}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('studentIdLabel')}:</span>
-                    <span className="text-sm text-slate-700">{studentPreview.studentId}</span>
+                    <span className="text-sm font-semibold text-[#6E6782]">{t('studentIdLabel')}:</span>
+                    <span className="text-base font-semibold text-[#1F1B2E]">{studentPreview.studentId}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('classLabel')}:</span>
-                    <span className="text-sm text-slate-700">{studentPreview.className}</span>
+                    <span className="text-sm font-semibold text-[#6E6782]">{t('classLabel')}:</span>
+                    <span className="text-base font-semibold text-[#1F1B2E]">{studentPreview.className}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('branchLabel')}:</span>
-                    <span className="text-sm text-slate-700">{studentPreview.branch}</span>
+                    <span className="text-sm font-semibold text-[#6E6782]">{t('branchLabel')}:</span>
+                    <span className="text-base font-semibold text-[#1F1B2E]">{studentPreview.branch}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('teacherLabel')}:</span>
-                    <span className="text-sm text-slate-700">{studentPreview.teacher}</span>
+                    <span className="text-sm font-semibold text-[#6E6782]">{t('teacherLabel')}:</span>
+                    <span className="text-base font-semibold text-[#1F1B2E]">{studentPreview.teacher}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('quranStatusLabel')}:</span>
-                    <span className={`text-sm font-bold ${studentPreview.quranStatus === 'wada' ? 'text-emerald-600' : 'text-rose-600'}`}>
+                    <span className="text-sm font-semibold text-[#6E6782]">{t('quranStatusLabel')}:</span>
+                    <span className={`text-base font-bold ${studentPreview.quranStatus === 'wada' ? 'text-[#6D4AA8]' : 'text-rose-600'}`}>
                       {studentPreview.quranStatus === 'wada'
                         ? t('quranStatusWada')
                         : studentPreview.quranStatus === 'dhameeyey'
@@ -291,11 +302,11 @@ export default function QuranCompletionCreate() {
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">{t('studentImageLabel')}:</span>
+                    <span className="text-sm font-semibold text-[#6E6782]">{t('studentImageLabel')}:</span>
                     {studentPreview.profileImage ? (
-                      <img src={studentPreview.profileImage} alt="Student" className="h-12 w-12 rounded-full border border-slate-200 object-cover" />
+                      <img src={studentPreview.profileImage} alt="Student" className="h-12 w-12 rounded-full object-cover ring-2 ring-[#E9E4F2]" />
                     ) : (
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 text-xs text-slate-400">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#6D4AA8] text-base font-bold text-white">
                         {studentPreview.fullname?.charAt(0) || '?'}
                       </span>
                     )}
@@ -306,20 +317,21 @@ export default function QuranCompletionCreate() {
           </section>
 
           {/* Step 2: Completion Details */}
-          <section className={cardCls}>
-            <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
-                <Calendar className="h-4 w-4" aria-hidden="true" />
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <h2 className="mb-4 flex items-center gap-3 text-xl font-bold text-[#1F1B2E]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <Calendar className="h-5 w-5" aria-hidden="true" />
               </span>
               {t('completionDateLabel')}
             </h2>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <div>
-                <label className={labelCls}>
+                <label className={labelCls} htmlFor="completion-date">
                   {t('completionDateLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <input
+                  id="completion-date"
                   type="date"
                   value={form.completionDate}
                   onChange={(e) => handleFieldChange('completionDate', e.target.value)}
@@ -328,10 +340,11 @@ export default function QuranCompletionCreate() {
                 />
               </div>
               <div>
-                <label className={labelCls}>
+                <label className={labelCls} htmlFor="completion-time">
                   {t('completionTimeLabel')}
                 </label>
                 <input
+                  id="completion-time"
                   type="time"
                   value={form.completionTime}
                   onChange={(e) => handleFieldChange('completionTime', e.target.value)}
@@ -339,10 +352,11 @@ export default function QuranCompletionCreate() {
                 />
               </div>
               <div>
-                <label className={labelCls}>
+                <label className={labelCls} htmlFor="completion-type">
                   {t('completionTypeLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <select
+                  id="completion-type"
                   value={form.completionType}
                   onChange={(e) => handleFieldChange('completionType', e.target.value)}
                   className={inputCls}
@@ -353,10 +367,11 @@ export default function QuranCompletionCreate() {
                 </select>
               </div>
               <div>
-                <label className={labelCls}>
+                <label className={labelCls} htmlFor="completion-grade">
                   {t('gradeLabel')} <span className="text-rose-500">*</span>
                 </label>
                 <select
+                  id="completion-grade"
                   value={form.grade}
                   onChange={(e) => handleFieldChange('grade', e.target.value)}
                   className={inputCls}
@@ -369,8 +384,9 @@ export default function QuranCompletionCreate() {
             </div>
 
             <div className="mt-4">
-              <label className={labelCls}>{t('notesLabel')}</label>
+              <label className={labelCls} htmlFor="completion-notes">{t('notesLabel')}</label>
               <textarea
+                id="completion-notes"
                 value={form.notes}
                 onChange={(e) => handleFieldChange('notes', e.target.value)}
                 rows={3}
@@ -379,14 +395,18 @@ export default function QuranCompletionCreate() {
             </div>
 
             <div className="mt-4">
-              <label className={labelCls}>{t('certificateLabel')}</label>
-              <p className="mb-2 text-xs text-slate-500">{t('certificateFormats')} · {t('maxFileSize')}</p>
+              <label className={labelCls} htmlFor="completion-certificate">{t('certificateLabel')}</label>
+              <p className="mb-2 text-sm text-[#6E6782]">{t('certificateFormats')} · {t('maxFileSize')}</p>
               <input
+                id="completion-certificate"
                 type="file"
                 accept=".pdf,.jpg,.jpeg,.png"
                 onChange={handleCertificateChange}
-                className="block w-full text-sm text-slate-500 file:mr-4 file:rounded-full file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-emerald-700 hover:file:bg-emerald-100"
+                className="block w-full cursor-pointer rounded-xl border border-[#E9E4F2] bg-white text-sm font-medium text-[#6E6782] file:mr-4 file:rounded-l-xl file:border-0 file:bg-[#F3EFFA] file:px-4 file:py-3 file:text-sm file:font-bold file:text-[#6D4AA8] hover:file:bg-[#EDE7F8]"
               />
+              {form.certificate && (
+                <p className="mt-2 text-sm font-medium text-[#6D4AA8]">{form.certificate.name}</p>
+              )}
             </div>
           </section>
 
@@ -395,14 +415,14 @@ export default function QuranCompletionCreate() {
             <button
               type="button"
               onClick={() => navigate('/quran/completion/list')}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-slate-200 px-6 text-sm font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400"
+              className={secondaryBtnCls}
             >
               <X className="h-4 w-4" aria-hidden="true" /> {t('cancelBtn')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-8 text-sm font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+              className={primaryBtnCls}
             >
               <Save className="h-4 w-4" aria-hidden="true" />
               {saving ? t('saving') : t('save')}
@@ -412,21 +432,21 @@ export default function QuranCompletionCreate() {
       </main>
 
       {/* Sticky bottom action bar (mobile) */}
-      <div className="sticky bottom-0 z-30 flex items-center gap-2 border-t border-slate-200 bg-white/90 px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
+      <div className="sticky bottom-0 z-30 flex items-center gap-2 border-t border-[#E9E4F2] bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:hidden">
         <button
           type="button"
           onClick={() => navigate('/quran/completion/list')}
-          className="flex min-h-[48px] items-center justify-center rounded-2xl bg-slate-200 px-5 font-semibold text-slate-700 transition hover:bg-slate-300"
+          className={secondaryBtnCls}
         >
-          <X className="mr-1 h-4 w-4" aria-hidden="true" /> {t('cancelBtn')}
+          <X className="h-4 w-4" aria-hidden="true" /> {t('cancelBtn')}
         </button>
         <button
           type="submit"
           form="quran-completion-form"
           disabled={saving}
-          className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-4 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 disabled:opacity-50"
+          className={`${primaryBtnCls} flex-1`}
         >
-          <Save className="mr-2 h-5 w-5" aria-hidden="true" />
+          <Save className="h-5 w-5" aria-hidden="true" />
           {saving ? t('saving') : t('save')}
         </button>
       </div>

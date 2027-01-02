@@ -573,6 +573,20 @@ func (h *Handler) CreateTeacher(c *gin.Context) {
 	utils.OK(c, http.StatusCreated, gin.H{"teacher": prof, "user": user.PublicUser()})
 }
 
+func (h *Handler) UpdateTeacher(c *gin.Context) {
+	var in services.UpdateTeacherInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	teacher, err := h.School.UpdateTeacher(h.actor(c), paramID(c, "id"), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"teacher": teacher})
+}
+
 func (h *Handler) ListStudents(c *gin.Context) {
 	p := pagination.Parse(c)
 	status := c.Query("status")

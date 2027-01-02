@@ -69,8 +69,11 @@ const GetAllClass = () => {
 
   useEffect(() => {
     fetchClasses();
-    axios.get('/v1/school/branches')
-      .then(res => setBranches(res.data.branches || []))
+    axios.get('/v1/school/branches', { params: { page: 1, page_size: 100 } })
+      .then((res) => {
+        const body = res.data;
+        setBranches(Array.isArray(body?.data) ? body.data : (body?.branches || []));
+      })
       .catch(() => setBranches([]));
   }, []);
 
@@ -101,7 +104,7 @@ const GetAllClass = () => {
       name: cls.name,
       level: cls.level,
       shift: cls.shift || '',
-      branch_id: cls.branch?._id || ''
+      branch_id: String(cls.branch?.id ?? cls.branch?._id ?? cls.branch_id ?? '')
     });
   };
 

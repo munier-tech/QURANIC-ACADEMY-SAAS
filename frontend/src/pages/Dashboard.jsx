@@ -713,6 +713,7 @@ function Dashboard() {
   const { t, language } = useTeacherLanguage();
   const [schoolName, setSchoolName] = useState('');
   const [schoolLoading, setSchoolLoading] = useState(true);
+  const [madrasaNameLoaded, setMadrasaNameLoaded] = useState(false);
   const { students, fetchStudents, loading: studentsLoading, createStudent } = useStudentsStore();
   const { teachers, fetchTeachers, loading: teachersLoading, createTeacher } = useTeachersStore();
   const { classes, fetchClasses, loading: classesLoading, createClass } = useClassesStore();
@@ -785,21 +786,48 @@ function Dashboard() {
 
   useEffect(() => {
     let mounted = true;
+    const userSchoolName =
+      user?.schoolName ||
+      user?.madrasaName ||
+      user?.organizationName ||
+      user?.application?.schoolName ||
+      user?.application?.name ||
+      user?.school?.name;
+    if (userSchoolName) {
+      setSchoolName(String(userSchoolName));
+      setMadrasaNameLoaded(true);
+    }
+
     const loadSchoolName = async () => {
+      setSchoolLoading(true);
       try {
         const res = await axios.get('/settings/school-profile');
-        const name = res.data?.name || res.data?.profile?.name;
-        if (mounted && name) setSchoolName(String(name));
+        const data = res?.data;
+        const apiName =
+          data?.name ||
+          data?.schoolName ||
+          data?.profile?.name ||
+          data?.profile?.schoolName ||
+          data?.data?.name ||
+          data?.data?.profile?.name ||
+          data?.data?.schoolName;
+        const name = apiName || userSchoolName;
+        if (mounted && name) {
+          setSchoolName(String(name));
+          setMadrasaNameLoaded(true);
+        }
       } catch {
-        // Fall back to the translation placeholder if the profile is unavailable.
+        if (mounted && userSchoolName) {
+          setSchoolName(String(userSchoolName));
+          setMadrasaNameLoaded(true);
+        }
       } finally {
         if (mounted) setSchoolLoading(false);
       }
     };
     loadSchoolName();
     return () => { mounted = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [user]);
 
   const cards = overview?.cards || {};
   const attendance = overview?.attendance || { summary: {}, students: [], classes: [] };
@@ -832,63 +860,88 @@ function Dashboard() {
       <ClassWorkModal open={isClassWorkOpen} onClose={() => setIsClassWorkOpen(false)} work={{ ...classWork, date: friendlyDate(date, language, t('today')) }} />
 
       {/* Header: school name + date & shift filters */}
-      <header className="relative isolate overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white px-4 py-5 sm:px-6">
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 rounded-full bg-[#F3EFFA] px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#6D4AA8]">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6D4AA8]" />
-              {t('dashboardManagement')} · {user?.username || ''}
-            </p>
-            <h1 className="mt-2 text-2xl font-extrabold leading-tight text-[#1F1B2E] sm:text-3xl">
-              {schoolLoading ? (
-                <span className="inline-block animate-pulse text-[#B8B1C7]">{t('loading')}</span>
-              ) : (
-                schoolName || t('dashboardSchoolName')
-              )}
-            </h1>
-            <p className="mt-1 max-w-xl text-sm text-[#6E6782]">
-              {friendlyDate(date, language, t('today'))} · {shift === 'all' ? t('dashboardAllShifts') : t('dashboardShift', { shift: localShiftLabel(shift) })}
-            </p>
+           <header className="relative isolate overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white px-4 py-6 sm:px-6 sm:py-7">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-[#F3EFFA] blur-2xl" aria-hidden="true" />
+
+        <div className="relative space-y-5">
+          {/* Row 1 — Madrasa name + context */}
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-start gap-4">
+              <span className="mt-2 h-12 w-2 shrink-0 rounded-full bg-gradient-to-b from-[#6D4AA8] to-[#B68FE0]" />
+              <div className="min-w-0">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#F3EFFA] px-3 py-1 text-xs font-bold uppercase tracking-wider text-[#6D4AA8]">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#6D4AA8]" />
+                  {t('currentMadrasa') || 'Current Madrasa'}
+                </span>
+                <h1 className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3xl font-black leading-[1.1] tracking-tight text-[#1F1B2E] sm:text-4xl lg:text-5xl">
+                  <span className="inline-flex items-center gap-2 text-[#6D4AA8]">
+                    <BookOpen className="h-7 w-7 shrink-0 sm:h-8 sm:w-8" aria-hidden="true" />
+                    <span>{t(' Madarasada') || ' Madarasada'}</span>
+                  </span>
+                  <span className="text-[#B8B1C7]" aria-hidden="true">·</span>
+                  <span className="min-w-0 break-words">
+                    {schoolLoading ? (
+                      <span className="inline-block animate-pulse text-[#B8B1C7]">{t('loading')}</span>
+                    ) : (
+                      schoolName || t('dashboardSchoolName') || t('appName') || 'Quranic Academy'
+                    )}
+                  </span>
+                </h1>
+                {!madrasaNameLoaded && !schoolLoading && (
+                  <p className="mt-2 pl-11 text-base font-medium text-[#8C849B]">
+                    {t('madrasaNameNotSet') || 'Madrasa name not set'}
+                  </p>
+                )}
+                <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-11 text-base text-[#6E6782]">
+                  <span className="font-semibold text-[#1F1B2E]">{t('dashboardManagement')}</span>
+                  <span className="text-[#B8B1C7]">·</span>
+                  <span>{user?.username || ''}</span>
+                  <span className="text-[#B8B1C7]">·</span>
+                  <span>{friendlyDate(date, language, t('today'))}</span>
+                  <span className="text-[#B8B1C7]">·</span>
+                  <span>{shift === 'all' ? t('dashboardAllShifts') : t('dashboardShift', { shift: localShiftLabel(shift) })}</span>
+                </p>
+              </div>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wide text-[#6E6782]">
-                {t('date')}
-                <span className="relative">
-                  <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6D4AA8]" />
-                  <input
-                    type="date"
-                    value={date}
-                    max={dateKey(new Date())}
-                    onChange={(e) => setDate(e.target.value)}
-                    className="min-h-11 rounded-xl border border-[#E9E4F2] bg-white pl-9 pr-3 text-sm font-bold text-[#1F1B2E] outline-none focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15"
-                  />
-                </span>
-              </label>
-              <label className="flex flex-col gap-1 text-[11px] font-bold uppercase tracking-wide text-[#6E6782]">
-                {t('shift')}
-                <select
-                  value={shift}
-                  onChange={(e) => setShift(e.target.value)}
-                  className="min-h-11 rounded-xl border border-[#E9E4F2] bg-white px-3 text-sm font-bold text-[#1F1B2E] outline-none focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15"
-                >
-                  {SHIFT_OPTIONS.map((s) => (
-                    <option key={s.value} value={s.value}>{localShiftLabel(s.value)}</option>
-                  ))}
-                </select>
-              </label>
-              <motion.button
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                onClick={fetchAllData}
-                disabled={isRefreshing || dashLoading}
-                className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-4 text-white shadow-md transition hover:bg-[#5A3C8E] disabled:opacity-70"
+          {/* Row 2 — Controls: date, shift, refresh */}
+          <div className="flex flex-wrap items-end gap-3 border-t border-[#E9E4F2] pt-5">
+            <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-wide text-[#6E6782]">
+              {t('date')}
+              <span className="relative">
+                <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6D4AA8]" />
+                <input
+                  type="date"
+                  value={date}
+                  max={dateKey(new Date())}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="min-h-12 rounded-xl border border-[#E9E4F2] bg-white pl-10 pr-4 text-base font-bold text-[#1F1B2E] outline-none focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15"
+                />
+              </span>
+            </label>
+            <label className="flex flex-col gap-1.5 text-xs font-bold uppercase tracking-wide text-[#6E6782]">
+              {t('shift')}
+              <select
+                value={shift}
+                onChange={(e) => setShift(e.target.value)}
+                className="min-h-12 rounded-xl border border-[#E9E4F2] bg-white px-4 text-base font-bold text-[#1F1B2E] outline-none focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15"
               >
-                <RefreshCw className={`h-4 w-4 ${isRefreshing || dashLoading ? 'animate-spin' : ''}`} />
-                <span className="text-sm font-bold">{t('saveChanges')}</span>
-              </motion.button>
-            </div>
+                {SHIFT_OPTIONS.map((s) => (
+                  <option key={s.value} value={s.value}>{localShiftLabel(s.value)}</option>
+                ))}
+              </select>
+            </label>
+            <motion.button
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={fetchAllData}
+              disabled={isRefreshing || dashLoading}
+              className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-5 text-base font-bold text-white shadow-md transition hover:bg-[#5A3C8E] disabled:opacity-70"
+            >
+              <RefreshCw className={`h-5 w-5 ${isRefreshing || dashLoading ? 'animate-spin' : ''}`} />
+              <span>{t('saveChanges')}</span>
+            </motion.button>
           </div>
         </div>
       </header>

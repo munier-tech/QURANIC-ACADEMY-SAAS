@@ -61,17 +61,17 @@ const URL_SLUGS = {
 const SLUG_BY_KEY = Object.fromEntries(Object.entries(URL_SLUGS).map(([slug, key]) => [key, slug]));
 
 /* ---------- shared style tokens ---------- */
-const cardCls = 'rounded-2xl border border-emerald-200 bg-white shadow-sm shadow-emerald-900/10';
-const labelCls = 'mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900';
+const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
-  'w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-4 py-2.5 text-sm font-medium text-emerald-950 outline-none transition hover:border-emerald-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25 disabled:cursor-not-allowed disabled:bg-emerald-50 disabled:text-emerald-700';
-const thCls = 'whitespace-nowrap px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-emerald-950';
-const tdCls = 'whitespace-nowrap px-4 py-3 text-sm font-medium text-emerald-900';
+  'w-full min-h-[52px] rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition placeholder:font-normal placeholder:text-[#6E6782] focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15 disabled:cursor-not-allowed disabled:bg-[#F7F5FA] disabled:opacity-60';
+const thCls = 'whitespace-nowrap px-4 py-3 text-left text-sm font-bold uppercase tracking-wide text-[#6E6782]';
+const tdCls = 'whitespace-nowrap px-4 py-3 text-base font-medium text-[#6E6782]';
 
 const ModuleCard = ({ icon: Icon, title, description, action, onClick, tone = 'default', disabled = false }) => {
   const toneMap = {
-    default: { icon: 'from-emerald-600 to-emerald-800', chip: 'bg-emerald-100 text-emerald-900 ring-emerald-300', arrow: 'bg-emerald-50 text-emerald-800 group-hover:bg-emerald-100' },
-    primary: { icon: 'from-emerald-600 to-emerald-800', chip: 'bg-emerald-100 text-emerald-900 ring-emerald-300', arrow: 'bg-emerald-100 text-emerald-900 group-hover:bg-emerald-200' },
+    default: { icon: 'from-[#6D4AA8] to-[#5A3C8E]', chip: 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]', arrow: 'bg-[#F3EFFA] text-[#6D4AA8] group-hover:bg-[#EDE7F8]' },
+    primary: { icon: 'from-[#6D4AA8] to-[#5A3C8E]', chip: 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]', arrow: 'bg-[#EDE7F8] text-[#6D4AA8] group-hover:bg-[#E1D8F2]' },
     danger:  { icon: 'from-rose-500 to-rose-700',    chip: 'bg-rose-100 text-rose-800 ring-rose-300',     arrow: 'bg-rose-50 text-rose-700 group-hover:bg-rose-100' },
   }[tone] || {};
 
@@ -80,16 +80,16 @@ const ModuleCard = ({ icon: Icon, title, description, action, onClick, tone = 'd
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="group relative flex min-h-[130px] w-full items-start gap-4 overflow-hidden rounded-2xl border border-emerald-200 bg-white p-5 text-left shadow-sm shadow-emerald-900/10 transition hover:border-emerald-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 disabled:cursor-not-allowed disabled:opacity-50 rtl:text-right"
+      className="group relative flex min-h-[130px] w-full items-start gap-4 overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white p-5 text-left shadow-sm transition hover:border-[#6D4AA8]/40 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40 disabled:cursor-not-allowed disabled:opacity-50 rtl:text-right"
     >
       <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md ${toneMap.icon}`}>
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-bold text-emerald-950">{title}</span>
-        <span className="mt-1 block text-sm font-medium text-emerald-800">{description}</span>
+        <span className="block text-lg font-bold text-[#1F1B2E]">{title}</span>
+        <span className="mt-1 block text-base font-medium text-[#6E6782]">{description}</span>
       </span>
-      <span className={`shrink-0 self-center rounded-lg px-3 py-1 text-xs font-bold transition ${toneMap.arrow}`}>
+      <span className={`shrink-0 self-center rounded-lg px-3 py-1.5 text-sm font-bold transition ${toneMap.arrow}`}>
         {action}
       </span>
     </button>
@@ -101,8 +101,6 @@ const tr = (t, key, fallback) => {
   return value && value !== key ? value : fallback;
 };
 
-// A stored profile picture may be an absolute URL or a server-served web path
-// (e.g. "/uploads/profiles/x.png"). Placeholder strings must not be rendered.
 const PROFILE_PICTURE_PLACEHOLDERS = ['lama keenin sawir', 'no profile picture', 'lama dhigin sawir', ''];
 const isProfilePictureUrl = (value) => {
   if (!value) return false;
@@ -144,6 +142,7 @@ const SettingsPage = () => {
   const [editingTermId, setEditingTermId] = useState(null);
   const [loginDevices, setLoginDevices] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [schoolProfileLoading, setSchoolProfileLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [profileImageFile, setProfileImageFile] = useState(null);
@@ -181,32 +180,48 @@ const SettingsPage = () => {
     });
   }, [user, language]);
 
-  // Revoke the local preview object URL on unmount.
   useEffect(() => {
     return () => { if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadSchoolProfile = async () => {
+    setSchoolProfileLoading(true);
     try {
       const res = await axios.get('/settings/school-profile');
-      const p = res.data.profile || {};
+      const body = res?.data;
+      const p = body?.profile || body?.data?.profile || body?.data || body || {};
       setSchoolProfile({
-        name: p.name || '', address: p.address || '', phone: p.phone || '',
-        email: p.email || '', website: p.website || '', logoUrl: p.logoUrl || '',
-        country: p.country || '', city: p.city || '', gobol: p.gobol || '',
-        phone1: p.phone1 || '', phone2: p.phone2 || '', phone3: p.phone3 || '', phone4: p.phone4 || '',
-        zaadNumber: p.zaadNumber || '', eDahabNumber: p.eDahabNumber || '', defaultMonthlyFee: p.defaultMonthlyFee || '',
+        name: p.name ?? p.schoolName ?? '', address: p.address ?? '', phone: p.phone ?? '',
+        email: p.email ?? '', website: p.website ?? '', logoUrl: p.logoUrl ?? '',
+        country: p.country ?? '', city: p.city ?? '', gobol: p.gobol ?? '',
+        phone1: p.phone1 ?? '', phone2: p.phone2 ?? '', phone3: p.phone3 ?? '', phone4: p.phone4 ?? '',
+        zaadNumber: p.zaadNumber ?? '', eDahabNumber: p.eDahabNumber ?? '',
+        defaultMonthlyFee: p.defaultMonthlyFee == null ? '' : String(p.defaultMonthlyFee),
       });
       if (p.country) {
         setSelectedCountry(p.country);
         const countryData = COUNTRIES_CITIES[p.country];
         if (countryData) {
-          setAvailableGobols(Object.keys(countryData.gobols));
-          if (p.gobol && countryData.gobols[p.gobol]) setAvailableCities(countryData.gobols[p.gobol]);
+          const gobols = Object.keys(countryData.gobols);
+          setAvailableGobols(p.gobol && !gobols.includes(p.gobol) ? [...gobols, p.gobol] : gobols);
+          const cities = countryData.gobols[p.gobol] || [];
+          setAvailableCities(p.city && !cities.includes(p.city) ? [...cities, p.city] : cities);
+        } else {
+          setAvailableGobols(p.gobol ? [p.gobol] : []);
+          setAvailableCities(p.city ? [p.city] : []);
         }
+      } else {
+        setSelectedCountry('');
+        setAvailableGobols([]);
+        setAvailableCities([]);
       }
-    } catch (err) { console.error('Failed to load school profile:', err); }
+    } catch (err) {
+      console.error('Failed to load school profile:', err);
+      toast.error(apiErr(err, t('profileUpdateError')));
+    } finally {
+      setSchoolProfileLoading(false);
+    }
   };
 
   const loadAcademicYears = async () => {
@@ -275,8 +290,6 @@ const SettingsPage = () => {
       if (profileImageFile) formData.append('profilePicture', profileImageFile);
       const result = await updateOwnProfile(formData);
       if (result.success) {
-        // Clear the local preview; the store now holds the server URL so the
-        // freshly uploaded image persists across refresh/login.
         if (profilePreviewUrl) URL.revokeObjectURL(profilePreviewUrl);
         setProfileImageFile(null);
         setProfilePreviewUrl(null);
@@ -324,7 +337,7 @@ const SettingsPage = () => {
       if (logoImageFile) formData.append('logoUrl', logoImageFile);
       const res = await axios.put('/settings/school-profile', formData);
       toast.success(res.data.message || t('schoolProfileUpdated'));
-      loadSchoolProfile();
+      await loadSchoolProfile();
     } catch (err) { toast.error(apiErr(err, t('couldNotUpdateLanguage'))); }
     finally { setSaving(false); }
   };
@@ -420,35 +433,39 @@ const SettingsPage = () => {
   const activeModule = SETTINGS_MODULES.find((mod) => mod.key === selectedModule);
 
   return (
-    <div dir={dir} className="min-h-screen bg-gradient-to-b from-emerald-50/60 via-white to-white">
-      <div className="mx-auto w-full max-w-6xl space-y-6 px-3 pb-6 pt-5 sm:px-5 lg:px-8">
-
-        {/* Header card */}
-        <header className={`${cardCls} flex flex-wrap items-center justify-between gap-4 px-6 py-5`}>
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-lg shadow-emerald-700/30">
-              <SettingsIcon className="h-6 w-6" />
+    <div dir={dir} className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <SettingsIcon className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{t('settings')}</h1>
+                <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">
+                  {activeModule ? tr(t, activeModule.labelKey, activeModule.label) : t('settingsOverview')}
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-emerald-950">{t('settings')}</h1>
-              <p className="text-sm font-medium text-emerald-800">
-                {activeModule ? tr(t, activeModule.labelKey, activeModule.label) : t('settingsOverview')}
-              </p>
+            <div className="flex items-center gap-3">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#6D4AA8] text-lg font-bold text-white shadow-md">
+                {userInitial}
+              </span>
+              <div className="leading-tight">
+                <p className="text-base font-bold text-[#1F1B2E]">{user?.username}</p>
+                <p className="text-sm font-medium uppercase tracking-wide text-[#6E6782]">{roleLabel}</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-emerald-800 text-lg font-bold text-white shadow-md shadow-emerald-700/25">
-              {userInitial}
-            </span>
-            <div className="leading-tight">
-              <p className="font-bold text-emerald-950">{user?.username}</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-emerald-800">{roleLabel}</p>
-            </div>
-          </div>
-        </header>
+        </div>
+      </header>
 
-        {error && <p className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800" role="alert">{error}</p>}
-        {message && <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900" role="status">{message}</p>}
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+
+        {error && <p className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-base font-medium text-rose-800" role="alert">{error}</p>}
+        {message && <p className="rounded-2xl border border-[#E9E4F2] bg-[#F3EFFA] px-4 py-3 text-base font-medium text-[#6D4AA8]" role="status">{message}</p>}
 
         {/* Module grid */}
         {selectedModule === null && (
@@ -472,31 +489,31 @@ const SettingsPage = () => {
           <button
             type="button"
             onClick={closeModule}
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+            className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#6D4AA8] transition hover:bg-[#EDE7F8]"
           >
-            <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
+            <ArrowLeft className="h-5 w-5 rtl:rotate-180" aria-hidden="true" />
             {tr(t, 'backToSettings', 'Back to settings')}
           </button>
         )}
 
         {/* ============ PROFILE ============ */}
         {selectedModule === 'profile' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
+          <section className={`${cardCls} p-4 sm:p-6`}>
             <div className="mb-8 flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-8">
               <div className="flex flex-col items-center gap-3">
                 <div className="relative">
                   {user?.profilePicture || profilePreviewUrl ? (isProfilePictureUrl(profilePreviewUrl || user?.profilePicture) ? (
-                    <img src={profilePreviewUrl || user.profilePicture} alt="Profile" className="h-24 w-24 rounded-full border-4 border-white object-cover shadow-lg ring-1 ring-emerald-200" />
+                    <img src={profilePreviewUrl || user.profilePicture} alt="Profile" className="h-24 w-24 rounded-full border-4 border-white object-cover shadow-lg ring-1 ring-[#E9E4F2]" />
                   ) : (
-                    <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-emerald-100 shadow-lg ring-1 ring-emerald-200">
-                      <span className="text-2xl font-bold text-emerald-800">{userInitial}</span>
+                    <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#F3EFFA] shadow-lg ring-1 ring-[#E9E4F2]">
+                      <span className="text-2xl font-bold text-[#6D4AA8]">{userInitial}</span>
                     </div>
                   )) : (
-                    <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-emerald-100 shadow-lg ring-1 ring-emerald-200">
-                      <span className="text-2xl font-bold text-emerald-800">{userInitial}</span>
+                    <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-[#F3EFFA] shadow-lg ring-1 ring-[#E9E4F2]">
+                      <span className="text-2xl font-bold text-[#6D4AA8]">{userInitial}</span>
                     </div>
                   )}
-                  <label className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md ring-2 ring-white transition hover:from-emerald-700 hover:to-emerald-900">
+                  <label className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#6D4AA8] text-white shadow-md ring-2 ring-white transition hover:bg-[#5A3C8E]">
                     <Upload className="h-4 w-4" />
                     <input
                       type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
@@ -506,7 +523,6 @@ const SettingsPage = () => {
                         if (!file.type.startsWith('image/')) { setError(t('invalidImage')); return; }
                         if (file.size > 2 * 1024 * 1024) { setError(t('imageFormatHint')); return; }
                         setProfileImageFile(file);
-                        // Immediate local preview of the selected file.
                         setProfilePreviewUrl((prev) => {
                           if (prev) URL.revokeObjectURL(prev);
                           return URL.createObjectURL(file);
@@ -515,9 +531,9 @@ const SettingsPage = () => {
                     />
                   </label>
                 </div>
-                {profileImageFile && <p className="text-xs font-medium text-emerald-800">{t('imageFormatHint')}</p>}
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${
-                  user?.isApproved ? 'bg-emerald-100 text-emerald-900 ring-emerald-300' : 'bg-rose-100 text-rose-800 ring-rose-300'
+                {profileImageFile && <p className="text-sm font-medium text-[#6E6782]">{t('imageFormatHint')}</p>}
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-sm font-bold ring-1 ${
+                  user?.isApproved ? 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]' : 'bg-rose-100 text-rose-800 ring-rose-300'
                 }`}>
                   <ShieldCheck className="h-3 w-3" />
                   {t(user?.isApproved ? 'approved' : 'profileApproved')}
@@ -534,29 +550,29 @@ const SettingsPage = () => {
                   [t('userMadarasa'), user?.madarasa || schoolProfile.name || '—'],
                 ].map(([label, value, full], i) => (
                   <div key={i} className={full ? '' : 'inline-block pr-6 align-top'}>
-                    <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">{label}</p>
-                    <p className="text-base font-semibold text-emerald-950">{value}</p>
+                    <p className="text-sm font-bold uppercase tracking-wide text-[#6E6782]">{label}</p>
+                    <p className="text-base font-semibold text-[#1F1B2E]">{value}</p>
                   </div>
                 ))}
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('email')}</p>
+                  <p className="text-sm font-bold uppercase tracking-wide text-[#6E6782]">{t('email')}</p>
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-base font-semibold text-emerald-950">{profile.email || user?.email || '—'}</p>
-                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${
-                      user?.emailVerified ? 'bg-emerald-100 text-emerald-900 ring-emerald-300' : 'bg-rose-100 text-rose-800 ring-rose-300'
+                    <p className="text-base font-semibold text-[#1F1B2E]">{profile.email || user?.email || '—'}</p>
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${
+                      user?.emailVerified ? 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]' : 'bg-rose-100 text-rose-800 ring-rose-300'
                     }`}>
                       {user?.emailVerified ? (<><ShieldCheck className="h-3 w-3" /> {t('emailVerified')}</>) : (<><AlertCircle className="h-3 w-3" /> {t('emailNotVerified')}</>)}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs font-medium text-emerald-800">Changing email may require verification again.</p>
+                  <p className="mt-1 text-sm font-medium text-[#6E6782]">Changing email may require verification again.</p>
                 </div>
               </div>
             </div>
 
             <form onSubmit={handleProfileSave} className="space-y-5">
-              <div className="flex items-center gap-2 border-b border-emerald-200 pb-3">
-                <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                <h3 className="text-sm font-bold uppercase tracking-wide text-emerald-950">{t('profile')}</h3>
+              <div className="flex items-center gap-2 border-b border-[#E9E4F2] pb-3">
+                <span className="h-2 w-2 rounded-full bg-[#6D4AA8]" />
+                <h3 className="text-base font-bold uppercase tracking-wide text-[#1F1B2E]">{t('profile')}</h3>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
@@ -592,9 +608,9 @@ const SettingsPage = () => {
                   <input type="email" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} className={inputCls} required />
                 </div>
               </div>
-              <div className="flex justify-end border-t border-emerald-200 pt-4">
+              <div className="flex justify-end border-t border-[#E9E4F2] pt-4">
                 <button type="submit" disabled={saving}
-                  className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300">
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-6 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] disabled:opacity-50">
                   {saving ? t('saving') : t('saveProfile')}
                 </button>
               </div>
@@ -604,31 +620,31 @@ const SettingsPage = () => {
 
         {/* ============ MADARASA INFO ============ */}
         {selectedModule === 'madarasaInfo' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
-            <div className="mb-6 flex items-center gap-3 border-b border-emerald-200 pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <div className="mb-6 flex items-center gap-3 border-b border-[#E9E4F2] pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                 <School className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-emerald-950">{t('madarasaInfo')}</h2>
-                <p className="text-xs font-medium text-emerald-800">{t('madarasaInfoManagerOnly')}</p>
+                <h2 className="text-xl font-bold text-[#1F1B2E]">{t('madarasaInfo')}</h2>
+                <p className="text-sm font-medium text-[#6E6782]">{t('madarasaInfoManagerOnly')}</p>
               </div>
             </div>
 
             <form onSubmit={handleSchoolProfileSave} className="space-y-6">
               {/* Identity */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-5">
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('madarasaIdentity')}</h3>
+              <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-5">
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6E6782]">{t('madarasaIdentity')}</h3>
                 <div className="flex items-start gap-4">
                   <div className="relative shrink-0">
                     {schoolProfile.logoUrl ? (
-                      <img src={schoolProfile.logoUrl} alt="Madarasa Logo" className="h-20 w-20 rounded-xl border-2 border-emerald-300 object-cover" />
+                      <img src={schoolProfile.logoUrl} alt="Madarasa Logo" className="h-20 w-20 rounded-xl border-2 border-[#E9E4F2] object-cover" />
                     ) : (
-                      <div className="flex h-20 w-20 items-center justify-center rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-100">
-                        <Upload className="h-8 w-8 text-emerald-600" />
+                      <div className="flex h-20 w-20 items-center justify-center rounded-xl border-2 border-dashed border-[#E9E4F2] bg-[#F3EFFA]">
+                        <Upload className="h-8 w-8 text-[#6D4AA8]" />
                       </div>
                     )}
-                    <label className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md ring-2 ring-white">
+                    <label className="absolute bottom-0 right-0 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#6D4AA8] text-white shadow-md ring-2 ring-white">
                       <Upload className="h-4 w-4" />
                       <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
                         onChange={(e) => {
@@ -644,14 +660,14 @@ const SettingsPage = () => {
                   <div className="flex-1 space-y-2">
                     <label className={labelCls}>{t('madarasaName')} <span className="text-rose-600">*</span></label>
                     <input type="text" value={schoolProfile.name} onChange={(e) => setSchoolProfile({ ...schoolProfile, name: e.target.value })} className={inputCls} required placeholder="Madarasadda Quranic Academy" />
-                    {logoImageFile && <p className="text-xs font-medium text-emerald-800">{t('imageFormatHint')}</p>}
+                    {logoImageFile && <p className="text-sm font-medium text-[#6E6782]">{t('imageFormatHint')}</p>}
                   </div>
                 </div>
               </div>
 
               {/* Location */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-5">
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('madarasaLocation')}</h3>
+              <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-5">
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6E6782]">{t('madarasaLocation')}</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className={labelCls}>{t('country')} <span className="text-rose-600">*</span></label>
@@ -663,6 +679,7 @@ const SettingsPage = () => {
                       else { setAvailableGobols([]); setAvailableCities([]); }
                     }} className={inputCls} required>
                       <option value="">{t('choose')}</option>
+                      {selectedCountry && !COUNTRIES_CITIES[selectedCountry] && <option value={selectedCountry}>{selectedCountry}</option>}
                       {Object.keys(COUNTRIES_CITIES).map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
@@ -689,12 +706,16 @@ const SettingsPage = () => {
               </div>
 
               {/* Contact */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-5">
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('madarasaContact')}</h3>
+              <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-5">
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6E6782]">{t('madarasaContact')}</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="sm:col-span-2">
                     <label className={labelCls}>{t('address')}</label>
                     <input type="text" value={schoolProfile.address} onChange={(e) => setSchoolProfile({ ...schoolProfile, address: e.target.value })} className={inputCls} placeholder="Gol-janno (Agagaarka Masjid Shaafici)" />
+                  </div>
+                  <div>
+                    <label className={labelCls}>{t('phone')}</label>
+                    <input type="tel" value={schoolProfile.phone} onChange={(e) => setSchoolProfile({ ...schoolProfile, phone: e.target.value })} className={inputCls} placeholder="06xxxxxxxx" />
                   </div>
                   {[1, 2, 3, 4].map((n) => (
                     <div key={n}>
@@ -706,8 +727,8 @@ const SettingsPage = () => {
               </div>
 
               {/* Payments */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-5">
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('madarasaPayments')}</h3>
+              <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-5">
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6E6782]">{t('madarasaPayments')}</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className={labelCls}>{t('zaadNumber')}</label>
@@ -721,8 +742,8 @@ const SettingsPage = () => {
               </div>
 
               {/* Online */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-5">
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('madarasaOnlinePresence')}</h3>
+              <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-5">
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6E6782]">{t('madarasaOnlinePresence')}</h3>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label className={labelCls}>{t('email')}</label>
@@ -736,21 +757,21 @@ const SettingsPage = () => {
               </div>
 
               {/* Billing */}
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-5">
-                <h3 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-emerald-800">{t('madarasaBillingDefaults')}</h3>
+              <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-5">
+                <h3 className="mb-3 text-sm font-bold uppercase tracking-wide text-[#6E6782]">{t('madarasaBillingDefaults')}</h3>
                 <div>
                   <label className={labelCls}>{t('defaultMonthlyFee')} <span className="text-rose-600">*</span></label>
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-emerald-900">$</span>
+                    <span className="text-base font-bold text-[#1F1B2E]">$</span>
                     <input type="number" value={schoolProfile.defaultMonthlyFee} onChange={(e) => setSchoolProfile({ ...schoolProfile, defaultMonthlyFee: e.target.value })} className={`${inputCls} flex-1`} required placeholder="10.00" />
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-end border-t border-emerald-200 pt-4">
-                <button type="submit" disabled={saving}
-                  className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-6 py-3 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300">
-                  {saving ? t('saving') : t('updateSchoolProfile')}
+              <div className="flex justify-end border-t border-[#E9E4F2] pt-4">
+                <button type="submit" disabled={saving || schoolProfileLoading}
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-6 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] disabled:opacity-50">
+                  {schoolProfileLoading ? t('loading') : saving ? t('saving') : t('updateSchoolProfile')}
                 </button>
               </div>
             </form>
@@ -759,19 +780,19 @@ const SettingsPage = () => {
 
         {/* ============ EXAM SETTINGS ============ */}
         {selectedModule === 'examSettings' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
-            <div className="mb-5 flex items-center gap-3 border-b border-emerald-200 pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <div className="mb-5 flex items-center gap-3 border-b border-[#E9E4F2] pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                 <FileText className="h-5 w-5" />
               </div>
-              <h2 className="text-lg font-bold text-emerald-950">{t('examSettings')}</h2>
+              <h2 className="text-xl font-bold text-[#1F1B2E]">{t('examSettings')}</h2>
             </div>
 
-            <nav className="flex gap-1 rounded-xl border border-emerald-300 bg-emerald-50/50 p-1">
+            <nav className="flex gap-1 rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-1">
               {['general', 'terms', 'grading'].map((key) => (
                 <button key={key} type="button" onClick={() => setExamTab(key)}
-                  className={`flex-1 rounded-lg py-2.5 text-sm font-bold transition ${
-                    examTab === key ? 'bg-white text-emerald-900 shadow-sm ring-1 ring-emerald-300' : 'text-emerald-800/80 hover:bg-emerald-100'
+                  className={`flex-1 rounded-lg py-2.5 text-base font-bold transition ${
+                    examTab === key ? 'bg-white text-[#6D4AA8] shadow-sm ring-1 ring-[#E9E4F2]' : 'text-[#6E6782] hover:bg-[#F3EFFA]'
                   }`}>
                   {key === 'general' ? t('examSettingsGeneral') : key === 'terms' ? t('termsLabel') : t('examSettingsGradingScale')}
                 </button>
@@ -793,13 +814,13 @@ const SettingsPage = () => {
                   <label className={labelCls}>{t('totalMarks')} <span className="text-rose-600">*</span></label>
                   <input type="number" value={examSettings.defaultTotalMarks} onChange={(e) => setExamSettings({ ...examSettings, defaultTotalMarks: Number(e.target.value) })} className={inputCls} required />
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/40 px-4 py-3 text-sm font-semibold text-emerald-900">
-                  <input type="checkbox" checked={examSettings.requireAttendance} onChange={(e) => setExamSettings({ ...examSettings, requireAttendance: e.target.checked })} className="rounded accent-emerald-700" />
+                <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] px-4 py-3 text-base font-semibold text-[#1F1B2E]">
+                  <input type="checkbox" checked={examSettings.requireAttendance} onChange={(e) => setExamSettings({ ...examSettings, requireAttendance: e.target.checked })} className="rounded accent-[#6D4AA8]" />
                   {t('requireAttendance') || 'Require attendance for exams'}
                 </label>
-                <div className="flex justify-end border-t border-emerald-200 pt-4">
+                <div className="flex justify-end border-t border-[#E9E4F2] pt-4">
                   <button type="button" disabled={saving} onClick={handleExamSettingsSave}
-                    className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300">
+                    className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-6 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] disabled:opacity-50">
                     {saving ? t('saving') : t('saveSettings')}
                   </button>
                 </div>
@@ -831,21 +852,21 @@ const SettingsPage = () => {
                   </div>
                   <div className="flex gap-2">
                     <button type="submit" disabled={saving}
-                      className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300">
+                      className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-6 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] disabled:opacity-50">
                       {saving ? t('saving') : editingTermId ? t('edit') : t('add')}
                     </button>
                     {editingTermId && (
                       <button type="button" onClick={() => { setEditingTermId(null); setTermForm({ name: '', academicYearId: '' }); }}
-                        className="rounded-xl border border-emerald-300 px-5 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100">
+                        className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8]">
                         {t('cancel')}
                       </button>
                     )}
                   </div>
                 </form>
 
-                <div className="overflow-hidden rounded-xl border border-emerald-200">
+                <div className="overflow-hidden rounded-xl border border-[#E9E4F2]">
                   <table className="qa-table w-full">
-                    <thead className="bg-emerald-100/70">
+                    <thead className="bg-[#F3EFFA]">
                       <tr>
                         <th className={thCls}>{t('term')}</th>
                         <th className={thCls}>{t('academicYear')}</th>
@@ -853,17 +874,17 @@ const SettingsPage = () => {
                         <th className={`${thCls} text-right`}>{t('actions')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-emerald-100 bg-white">
+                    <tbody className="divide-y divide-[#E9E4F2] bg-white">
                       {terms.length === 0 ? (
-                        <tr><td colSpan="4" className="px-4 py-10 text-center text-sm font-medium text-emerald-800">{t('noResults')}</td></tr>
+                        <tr><td colSpan="4" className="px-4 py-10 text-center text-base font-medium text-[#6E6782]">{t('noResults')}</td></tr>
                       ) : terms.map((term) => (
-                        <tr key={term._id} className="transition hover:bg-emerald-50/70">
-                          <td className="px-4 py-3 text-sm font-semibold text-emerald-950">{term.name}</td>
+                        <tr key={term._id} className="transition hover:bg-[#F3EFFA]/60">
+                          <td className="px-4 py-3 text-base font-semibold text-[#1F1B2E]">{term.name}</td>
                           <td className={tdCls}>{term.academicYearName || '—'}</td>
                           <td className={tdCls}>
                             <button type="button" onClick={() => saveTerm({ isActive: !term.isActive }, term._id)}
-                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${
-                                term.isActive ? 'bg-emerald-100 text-emerald-900 ring-emerald-300' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ring-1 ${
+                                term.isActive ? 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]' : 'bg-[#F7F5FA] text-[#6E6782] ring-[#E9E4F2]'
                               }`}>
                               <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
                               {term.isActive ? t('active') : t('unpublished')}
@@ -872,11 +893,11 @@ const SettingsPage = () => {
                           <td className="px-4 py-3 text-right">
                             <div className="flex justify-end gap-1.5">
                               <button type="button" onClick={() => { setEditingTermId(term._id); setTermForm({ name: term.name, academicYearId: term.academicYear || '' }); }}
-                                className="rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900 transition hover:bg-emerald-200">
+                                className="rounded-lg bg-[#F3EFFA] px-2.5 py-1 text-sm font-bold text-[#6D4AA8] transition hover:bg-[#EDE7F8]">
                                 {t('edit')}
                               </button>
                               <button type="button" onClick={() => deleteTerm(term._id)}
-                                className="rounded-lg bg-rose-100 px-2.5 py-1 text-xs font-bold text-rose-800 transition hover:bg-rose-200">
+                                className="rounded-lg bg-rose-100 px-2.5 py-1 text-sm font-bold text-rose-800 transition hover:bg-rose-200">
                                 {t('delete')}
                               </button>
                             </div>
@@ -897,10 +918,10 @@ const SettingsPage = () => {
                 </div>
                 <div className="grid gap-4 sm:grid-cols-3">
                   {['A', 'B', 'C', 'D', 'F'].map((grade) => (
-                    <div key={grade} className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-4">
+                    <div key={grade} className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="text-sm font-bold text-emerald-950">{t(`grade${grade}`)}</span>
-                        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-900">{grade}</span>
+                        <span className="text-base font-bold text-[#1F1B2E]">{t(`grade${grade}`)}</span>
+                        <span className="rounded-full bg-[#F3EFFA] px-2 py-0.5 text-xs font-bold uppercase text-[#6D4AA8]">{grade}</span>
                       </div>
                       <input type="number" value={examSettings[`grade${grade.toLowerCase()}Min`] || ''}
                         onChange={(e) => setExamSettings({ ...examSettings, [`grade${grade.toLowerCase()}Min`]: Number(e.target.value) || 0 })}
@@ -908,9 +929,9 @@ const SettingsPage = () => {
                     </div>
                   ))}
                 </div>
-                <div className="flex justify-end border-t border-emerald-200 pt-4">
+                <div className="flex justify-end border-t border-[#E9E4F2] pt-4">
                   <button type="button" disabled={saving} onClick={handleExamSettingsSave}
-                    className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300">
+                    className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-6 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] disabled:opacity-50">
                     {saving ? t('saving') : t('saveSettings')}
                   </button>
                 </div>
@@ -921,12 +942,12 @@ const SettingsPage = () => {
 
         {/* ============ ACADEMIC YEAR ============ */}
         {selectedModule === 'academicYear' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
-            <div className="mb-5 flex items-center gap-3 border-b border-emerald-200 pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <div className="mb-5 flex items-center gap-3 border-b border-[#E9E4F2] pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                 <Calendar className="h-5 w-5" />
               </div>
-              <h2 className="text-lg font-bold text-emerald-950">{t('academicYear')}</h2>
+              <h2 className="text-xl font-bold text-[#1F1B2E]">{t('academicYear')}</h2>
             </div>
 
             <div className="mb-6 grid gap-4 sm:grid-cols-3">
@@ -935,15 +956,15 @@ const SettingsPage = () => {
                 ['Total', academicYears.length],
                 ['Active', academicYears.filter((y) => y.isActive).length],
               ].map(([label, value], i) => (
-                <div key={i} className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-800">{label}</p>
-                  <p className="mt-1 text-lg font-bold text-emerald-950">{value}</p>
+                <div key={i} className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+                  <p className="text-sm font-bold uppercase tracking-wide text-[#6E6782]">{label}</p>
+                  <p className="mt-1 text-2xl font-bold text-[#1F1B2E]">{value}</p>
                 </div>
               ))}
             </div>
 
-            <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/30 p-4">
-              <h3 className="mb-3 text-sm font-bold text-emerald-950">{editingYearId ? (t('editAcademicYear') || 'Edit Academic Year') : t('createAcademicYear')}</h3>
+            <div className="mb-6 rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+              <h3 className="mb-3 text-lg font-bold text-[#1F1B2E]">{editingYearId ? (t('editAcademicYear') || 'Edit Academic Year') : t('createAcademicYear')}</h3>
               <form onSubmit={handleCreateYear} className="grid items-end gap-3 sm:grid-cols-4">
                 <div className="sm:col-span-2">
                   <label className={labelCls}>{t('yearName')} <span className="text-rose-600">*</span></label>
@@ -958,12 +979,12 @@ const SettingsPage = () => {
                   <input type="date" value={newYear.endDate} onChange={(e) => setNewYear({ ...newYear, endDate: e.target.value })} className={inputCls} required />
                 </div>
                 <button type="submit" disabled={saving}
-                  className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-4 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300">
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-4 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] disabled:opacity-50">
                   {t('saveSettings')}
                 </button>
                 {editingYearId && (
                   <button type="button" onClick={() => { setEditingYearId(null); setNewYear({ name: '', startDate: '', endDate: '', isActive: true }); }}
-                    className="rounded-xl border border-emerald-300 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100">
+                    className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#F3EFFA] px-4 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8]">
                     {t('cancel') || 'Cancel'}
                   </button>
                 )}
@@ -971,9 +992,9 @@ const SettingsPage = () => {
             </div>
 
             {academicYears.length > 0 && (
-              <div className="overflow-hidden rounded-xl border border-emerald-200">
-                <table className="qa-table w-full text-sm">
-                  <thead className="bg-emerald-100/70">
+              <div className="overflow-hidden rounded-xl border border-[#E9E4F2]">
+                <table className="qa-table w-full text-base">
+                  <thead className="bg-[#F3EFFA]">
                     <tr>
                       <th className={thCls}>Year</th>
                       <th className={thCls}>Start Date</th>
@@ -982,15 +1003,15 @@ const SettingsPage = () => {
                       <th className={`${thCls} text-center`}>Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-emerald-100 bg-white">
+                  <tbody className="divide-y divide-[#E9E4F2] bg-white">
                     {academicYears.map((year) => (
-                      <tr key={year._id} className="transition hover:bg-emerald-50/70">
-                        <td className="px-3 py-3 font-semibold text-emerald-950">{year.name}</td>
+                      <tr key={year._id} className="transition hover:bg-[#F3EFFA]/60">
+                        <td className="px-3 py-3 text-base font-semibold text-[#1F1B2E]">{year.name}</td>
                         <td className={tdCls}>{new Date(year.startDate).toLocaleDateString()}</td>
                         <td className={tdCls}>{new Date(year.endDate).toLocaleDateString()}</td>
                         <td className={tdCls}>
-                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${
-                            year.isActive ? 'bg-emerald-100 text-emerald-900 ring-emerald-300' : 'bg-rose-100 text-rose-800 ring-rose-300'
+                          <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ring-1 ${
+                            year.isActive ? 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]' : 'bg-rose-100 text-rose-800 ring-rose-300'
                           }`}>
                             <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />
                             {year.isActive ? 'Active' : 'Inactive'}
@@ -999,17 +1020,17 @@ const SettingsPage = () => {
                         <td className="px-3 py-3">
                           <div className="flex items-center justify-center gap-1.5">
                             <button type="button" onClick={() => handleToggleYear(year._id, !year.isActive)}
-                              className={`rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                                year.isActive ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
+                              className={`rounded-lg px-2.5 py-1 text-sm font-bold transition ${
+                                year.isActive ? 'bg-rose-100 text-rose-800 hover:bg-rose-200' : 'bg-[#F3EFFA] text-[#6D4AA8] hover:bg-[#EDE7F8]'
                               }`}>
                               {year.isActive ? 'Deactivate' : 'Activate'}
                             </button>
                             <button type="button" onClick={() => handleEditYear(year)}
-                              className="rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900 transition hover:bg-emerald-200">
+                              className="rounded-lg bg-[#F3EFFA] px-2.5 py-1 text-sm font-bold text-[#6D4AA8] transition hover:bg-[#EDE7F8]">
                               {t('edit') || 'Edit'}
                             </button>
                             <button type="button" onClick={() => handleDeleteYear(year._id)}
-                              className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100">
+                              className="rounded-lg bg-[#F7F5FA] px-2.5 py-1 text-sm font-bold text-[#6E6782] transition hover:bg-[#E9E4F2]">
                               {t('delete') || 'Delete'}
                             </button>
                           </div>
@@ -1025,21 +1046,21 @@ const SettingsPage = () => {
 
         {/* ============ LANGUAGES ============ */}
         {selectedModule === 'languages' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
-            <div className="mb-5 flex items-center gap-3 border-b border-emerald-200 pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <div className="mb-5 flex items-center gap-3 border-b border-[#E9E4F2] pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                 <Globe className="h-5 w-5" />
               </div>
-              <h2 className="text-lg font-bold text-emerald-950">{t('languages')}</h2>
+              <h2 className="text-xl font-bold text-[#1F1B2E]">{t('languages')}</h2>
             </div>
-            <p className="mb-5 text-sm font-medium text-emerald-800">{t('defaultLanguageDesc')}</p>
+            <p className="mb-5 text-base font-medium text-[#6E6782]">{t('defaultLanguageDesc')}</p>
             <div className="space-y-3">
               {supportedTeacherLanguages.map((item) => (
                 <label key={item.value}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold transition ${
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-base font-semibold transition ${
                     language === item.value
-                      ? 'border-emerald-500 bg-emerald-100 text-emerald-950 ring-2 ring-emerald-500/30'
-                      : 'border-emerald-200 text-emerald-800 hover:border-emerald-300 hover:bg-emerald-50'
+                      ? 'border-[#6D4AA8] bg-[#F3EFFA] text-[#6D4AA8] ring-2 ring-[#6D4AA8]/30'
+                      : 'border-[#E9E4F2] text-[#1F1B2E] hover:border-[#6D4AA8]/40 hover:bg-[#F3EFFA]'
                   }`}>
                   <input type="radio" name="default-language" value={item.value} checked={language === item.value}
                     onChange={() => {
@@ -1048,7 +1069,7 @@ const SettingsPage = () => {
                         .then(() => toast.success(t('languageUpdated')))
                         .catch((err) => toast.error(apiErr(err, t('languageSwitchError'))));
                     }}
-                    className="h-4 w-4 accent-emerald-700"
+                    className="h-4 w-4 accent-[#6D4AA8]"
                   />
                   <span lang={item.value} dir={item.value === 'ar' ? 'rtl' : 'ltr'}>{item.label}</span>
                 </label>
@@ -1059,12 +1080,12 @@ const SettingsPage = () => {
 
         {/* ============ CHANGE PASSWORD ============ */}
         {selectedModule === 'changePassword' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
-            <div className="mb-5 flex items-center gap-3 border-b border-emerald-200 pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500 to-rose-700 text-white shadow-md">
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <div className="mb-5 flex items-center gap-3 border-b border-[#E9E4F2] pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 ring-1 ring-rose-200">
                 <KeyRound className="h-5 w-5" />
               </div>
-              <h2 className="text-lg font-bold text-emerald-950">{t('changePassword')}</h2>
+              <h2 className="text-xl font-bold text-[#1F1B2E]">{t('changePassword')}</h2>
             </div>
             <form onSubmit={handlePasswordSave} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-3">
@@ -1075,9 +1096,9 @@ const SettingsPage = () => {
                   </div>
                 ))}
               </div>
-              <div className="flex justify-end border-t border-emerald-200 pt-4">
+              <div className="flex justify-end border-t border-[#E9E4F2] pt-4">
                 <button type="submit" disabled={saving}
-                  className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300">
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-6 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] disabled:opacity-50">
                   {saving ? t('saving') : t('savePassword')}
                 </button>
               </div>
@@ -1087,19 +1108,19 @@ const SettingsPage = () => {
 
         {/* ============ LOGIN DEVICES ============ */}
         {selectedModule === 'loginDevices' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
-            <div className="mb-5 flex items-center gap-3 border-b border-emerald-200 pb-4">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <div className="mb-5 flex items-center gap-3 border-b border-[#E9E4F2] pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                 <Monitor className="h-5 w-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-emerald-950">{t('loginDevices')}</h2>
-                <p className="text-xs font-medium text-emerald-800">{t('activeSessionsDesc')}</p>
+                <h2 className="text-xl font-bold text-[#1F1B2E]">{t('loginDevices')}</h2>
+                <p className="text-sm font-medium text-[#6E6782]">{t('activeSessionsDesc')}</p>
               </div>
             </div>
-            <div className="overflow-hidden rounded-xl border border-emerald-200">
+            <div className="overflow-hidden rounded-xl border border-[#E9E4F2]">
               <table className="qa-table w-full text-left">
-                <thead className="bg-emerald-100/70">
+                <thead className="bg-[#F3EFFA]">
                   <tr>
                     <th className={thCls}>{t('device')}</th>
                     <th className={thCls}>{t('ipAddress')}</th>
@@ -1107,20 +1128,20 @@ const SettingsPage = () => {
                     <th className={thCls}>{t('status')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-emerald-100 bg-white">
+                <tbody className="divide-y divide-[#E9E4F2] bg-white">
                   {loginDevices.length > 0 ? loginDevices.map((device) => (
-                    <tr key={device._id || device.deviceId} className="transition hover:bg-emerald-50/70">
-                      <td className="px-4 py-3 text-sm font-semibold text-emerald-950">{device.deviceName || 'Unknown Device'}</td>
+                    <tr key={device._id || device.deviceId} className="transition hover:bg-[#F3EFFA]/60">
+                      <td className="px-4 py-3 text-base font-semibold text-[#1F1B2E]">{device.deviceName || 'Unknown Device'}</td>
                       <td className={tdCls}>{device.ipAddress || '-'}</td>
                       <td className={tdCls}>{device.lastActive ? new Date(device.lastActive).toLocaleString() : '-'}</td>
                       <td className={tdCls}>
-                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${device.sessionRevoked ? 'bg-gray-100 text-gray-700 ring-gray-300' : 'bg-emerald-100 text-emerald-900 ring-emerald-300'}`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${device.sessionRevoked ? 'bg-gray-500' : 'bg-emerald-600'}`} /> {device.sessionRevoked ? t('revoked') : t('active')}
+                        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ring-1 ${device.sessionRevoked ? 'bg-[#F7F5FA] text-[#6E6782] ring-[#E9E4F2]' : 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]'}`}>
+                          <span className={`h-1.5 w-1.5 rounded-full ${device.sessionRevoked ? 'bg-[#6E6782]' : 'bg-[#6D4AA8]'}`} /> {device.sessionRevoked ? t('revoked') : t('active')}
                         </span>
                       </td>
                     </tr>
                   )) : (
-                    <tr><td colSpan="4" className="px-4 py-10 text-center text-sm font-medium text-emerald-800">{t('noActiveSessions')}</td></tr>
+                    <tr><td colSpan="4" className="px-4 py-10 text-center text-base font-medium text-[#6E6782]">{t('noActiveSessions')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1130,28 +1151,28 @@ const SettingsPage = () => {
 
         {/* ============ PAYMENT ACCOUNTS ============ */}
         {selectedModule === 'paymentAccounts' && (
-          <section className={`${cardCls} p-6 sm:p-7`}>
-            <div className="mb-5 flex items-center justify-between gap-3 border-b border-emerald-200 pb-4">
+          <section className={`${cardCls} p-4 sm:p-6`}>
+            <div className="mb-5 flex items-center justify-between gap-3 border-b border-[#E9E4F2] pb-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                   <CreditCard className="h-5 w-5" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-emerald-950">{t('paymentAccounts')}</h2>
-                  <p className="text-xs font-medium text-emerald-800">{t('paymentAccountsDesc')}</p>
+                  <h2 className="text-xl font-bold text-[#1F1B2E]">{t('paymentAccounts')}</h2>
+                  <p className="text-sm font-medium text-[#6E6782]">{t('paymentAccountsDesc')}</p>
                 </div>
               </div>
               <button
                 onClick={() => { setEditingAccount(null); setNewAccount({ name: '', currency: 'USD', branch: '', accountNumber: '', openingBalance: '0', isActive: true }); setPaymentAccountModal(true); }}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-4 py-2 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900"
+                className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-[#6D4AA8] px-5 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E]"
               >
                 <Plus className="h-4 w-4" /> {t('createAccount')}
               </button>
             </div>
 
-            <div className="overflow-hidden rounded-xl border border-emerald-200">
+            <div className="overflow-hidden rounded-xl border border-[#E9E4F2]">
               <table className="qa-table w-full text-left">
-                <thead className="bg-emerald-100/70">
+                <thead className="bg-[#F3EFFA]">
                   <tr>
                     <th className={thCls}>{t('accountNameLabel')}</th>
                     <th className={thCls}>{t('accountCurrencyLabel')}</th>
@@ -1162,26 +1183,26 @@ const SettingsPage = () => {
                     <th className={`${thCls} text-right`}>{t('accountTableActions')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-emerald-100 bg-white">
+                <tbody className="divide-y divide-[#E9E4F2] bg-white">
                   {paymentAccounts.length > 0 ? paymentAccounts.map((acc) => (
-                    <tr key={acc._id} className="group transition hover:bg-emerald-50/70">
-                      <td className="px-4 py-3 text-sm font-semibold text-emerald-950">{acc.name}</td>
-                      <td className="px-4 py-3 font-mono text-sm font-medium text-emerald-800">{acc.currency}</td>
+                    <tr key={acc._id} className="group transition hover:bg-[#F3EFFA]/60">
+                      <td className="px-4 py-3 text-base font-semibold text-[#1F1B2E]">{acc.name}</td>
+                      <td className="px-4 py-3 font-mono text-sm font-medium text-[#6E6782]">{acc.currency}</td>
                       <td className={tdCls}>{acc.branch || '—'}</td>
                       <td className={tdCls}>{acc.accountNumber || '—'}</td>
-                      <td className="px-4 py-3 text-right text-sm font-bold text-emerald-950">{money(Number(acc.openingBalance))}</td>
+                      <td className="px-4 py-3 text-right text-base font-bold text-[#1F1B2E]">{money(Number(acc.openingBalance))}</td>
                       <td className={tdCls}>
                         <button onClick={() => togglePaymentAccount(acc._id, acc.isActive)}
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${
-                            acc.isActive ? 'bg-emerald-100 text-emerald-900 ring-emerald-300' : 'bg-rose-100 text-rose-800 ring-rose-300'
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-bold ring-1 ${
+                            acc.isActive ? 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]' : 'bg-rose-100 text-rose-800 ring-rose-300'
                           }`}>
-                          <span className={`h-1.5 w-1.5 rounded-full ${acc.isActive ? 'bg-emerald-600' : 'bg-rose-600'}`} />
+                          <span className={`h-1.5 w-1.5 rounded-full ${acc.isActive ? 'bg-[#6D4AA8]' : 'bg-rose-600'}`} />
                           {acc.isActive ? t('activeLabel') : t('inactiveLabel')}
                         </button>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1.5">
-                          <button onClick={() => editPaymentAccount(acc)} className="rounded-lg bg-emerald-100 p-2 text-emerald-800 transition hover:bg-emerald-200" title={t('editAccount')}>
+                          <button onClick={() => editPaymentAccount(acc)} className="rounded-lg bg-[#F3EFFA] p-2 text-[#6D4AA8] transition hover:bg-[#EDE7F8]" title={t('editAccount')}>
                             <Edit className="h-4 w-4" />
                           </button>
                           <button onClick={() => deletePaymentAccount(acc._id)} className="rounded-lg bg-rose-100 p-2 text-rose-700 transition hover:bg-rose-200" title={t('delete')}>
@@ -1191,7 +1212,7 @@ const SettingsPage = () => {
                       </td>
                     </tr>
                   )) : (
-                    <tr><td colSpan="7" className="px-4 py-10 text-center text-sm font-medium text-emerald-800">{t('noPaymentAccounts')}</td></tr>
+                    <tr><td colSpan="7" className="px-4 py-10 text-center text-base font-medium text-[#6E6782]">{t('noPaymentAccounts')}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1201,16 +1222,16 @@ const SettingsPage = () => {
 
         {/* ============ PAYMENT ACCOUNT MODAL ============ */}
         {paymentAccountModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-emerald-950/50 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-2xl shadow-emerald-950/30">
-              <div className="flex items-center justify-between border-b border-emerald-200 px-6 py-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#E9E4F2] bg-white shadow-2xl">
+              <div className="flex items-center justify-between border-b border-[#E9E4F2] bg-[#6D4AA8] px-6 py-4 text-white">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/30">
                     <CreditCard className="h-5 w-5" />
                   </div>
-                  <h3 className="text-lg font-bold text-emerald-950">{editingAccount ? t('editAccount') : t('createAccount')}</h3>
+                  <h3 className="text-lg font-bold">{editingAccount ? t('editAccount') : t('createAccount')}</h3>
                 </div>
-                <button type="button" onClick={() => setPaymentAccountModal(false)} className="rounded-lg p-1.5 text-emerald-700 transition hover:bg-emerald-100">
+                <button type="button" onClick={() => setPaymentAccountModal(false)} className="rounded-lg p-1.5 text-white/80 transition hover:bg-white/15">
                   <Plus className="h-5 w-5 rotate-45" />
                 </button>
               </div>
@@ -1242,30 +1263,30 @@ const SettingsPage = () => {
                     <input type="number" step="0.01" value={newAccount.openingBalance} onChange={(e) => setNewAccount({ ...newAccount, openingBalance: e.target.value })} className={inputCls} />
                   </div>
                   <div className="flex items-end gap-2">
-                    <label className="text-xs font-bold uppercase tracking-wide text-emerald-900">{t('isActive')}</label>
+                    <label className="text-sm font-bold uppercase tracking-wide text-[#1F1B2E]">{t('isActive')}</label>
                     <button onClick={() => setNewAccount({ ...newAccount, isActive: !newAccount.isActive })}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors ${newAccount.isActive ? 'border-emerald-600 bg-emerald-600' : 'border-emerald-300 bg-emerald-100'}`}>
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 transition-colors ${newAccount.isActive ? 'border-[#6D4AA8] bg-[#6D4AA8]' : 'border-[#E9E4F2] bg-[#F3EFFA]'}`}>
                       <span className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow ring-0 ring-white transition-transform ${newAccount.isActive ? 'translate-x-7' : 'translate-x-1'}`} />
                     </button>
                   </div>
                 </div>
               </div>
-              <div className="flex justify-end gap-2.5 border-t border-emerald-200 px-6 py-4">
+              <div className="flex justify-end gap-2.5 border-t border-[#E9E4F2] bg-[#F7F5FA] px-6 py-4">
                 <button onClick={() => setPaymentAccountModal(false)}
-                  className="rounded-xl border border-emerald-300 px-5 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100">
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8]">
                   {t('cancelPayment')}
                 </button>
                 <button onClick={savePaymentAccount}
-                  className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900">
+                  className="inline-flex min-h-[52px] items-center justify-center rounded-xl bg-[#6D4AA8] px-6 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E]">
                   {t('savePaymentAccount')}
                 </button>
               </div>
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
-  );
+  );ho
 };
 
 export default SettingsPage;

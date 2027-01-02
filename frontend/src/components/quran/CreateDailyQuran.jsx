@@ -151,11 +151,11 @@ const STATUS = {
   gartay: {
     label: translations.gartay,
     icon: FiCheck,
-    text: 'text-emerald-700',
-    accent: 'border-l-emerald-500',
-    active: 'bg-emerald-500 border-emerald-500 text-white shadow-md shadow-emerald-500/30',
-    idle: 'bg-white border-slate-200 text-slate-700 hover:bg-emerald-50 active:bg-emerald-100',
-    badge: 'bg-emerald-100 text-emerald-800 ring-emerald-300',
+    text: 'text-[#6D4AA8]',
+    accent: 'border-l-[#6D4AA8]',
+    active: 'bg-[#6D4AA8] border-[#6D4AA8] text-white shadow-md shadow-[#6D4AA8]/30',
+    idle: 'bg-white border-[#E9E4F2] text-[#1F1B2E] hover:bg-[#F3EFFA] active:bg-[#EDE7F8]',
+    badge: 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]',
     rpt: 'g'
   },
   'garan waayay': {
@@ -164,7 +164,7 @@ const STATUS = {
     text: 'text-rose-700',
     accent: 'border-l-rose-500',
     active: 'bg-rose-500 border-rose-500 text-white shadow-md shadow-rose-500/30',
-    idle: 'bg-white border-slate-200 text-slate-700 hover:bg-rose-50 active:bg-rose-100',
+    idle: 'bg-white border-[#E9E4F2] text-[#1F1B2E] hover:bg-rose-50 active:bg-rose-100',
     badge: 'bg-rose-100 text-rose-800 ring-rose-300',
     rpt: 'r'
   },
@@ -174,7 +174,7 @@ const STATUS = {
     text: 'text-amber-700',
     accent: 'border-l-amber-400',
     active: 'bg-amber-400 border-amber-400 text-amber-950 shadow-md shadow-amber-400/40',
-    idle: 'bg-white border-slate-200 text-slate-700 hover:bg-amber-50 active:bg-amber-100',
+    idle: 'bg-white border-[#E9E4F2] text-[#1F1B2E] hover:bg-amber-50 active:bg-amber-100',
     badge: 'bg-amber-100 text-amber-900 ring-amber-300',
     rpt: 'y'
   }
@@ -201,8 +201,6 @@ const dedupeById = (items = []) => {
 
 const todayLocal = () => toLocalISO(new Date());
 
-// Separate id for each form, so a save in progress never replaces another
-// form's loading toast (e.g. updating a record vs. creating new ones).
 const SINGLE_TOAST_ID = 'daily-quran-save-single';
 const BULK_TOAST_ID = 'daily-quran-save-bulk';
 const PDF_TOAST_ID = 'daily-quran-pdf';
@@ -214,7 +212,6 @@ const shiftDate = (iso, days) => {
   return toLocalISO(new Date(y, m - 1, d + days));
 };
 
-// Returns YYYY-MM-DD for any date value coming from the form or the API
 const normalizeDate = (value) => {
   if (!value) return '';
   if (
@@ -269,10 +266,10 @@ const REPORT_CSS = `
 `;
 
 const inputCls =
-  'w-full min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 transition ' +
-  'focus:border-emerald-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-emerald-100 sm:text-sm';
+  'w-full min-h-[48px] rounded-2xl border border-[#E9E4F2] bg-white px-4 py-2.5 text-base font-medium text-[#1F1B2E] transition ' +
+  'focus:border-[#6D4AA8] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#6D4AA8]/15 sm:text-sm';
 
-const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6';
+const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-[#E9E4F2] sm:p-6';
 
 /* ------------------------------------------------------------------ */
 /* Small components (outside the page so they are not re-created)      */
@@ -280,7 +277,7 @@ const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6
 
 const Field = ({ label, className = '', children }) => (
   <label className={`block ${className}`}>
-    <span className="mb-1 block text-xs font-semibold text-slate-600">{label}</span>
+    <span className="mb-1 block text-xs font-semibold text-[#6E6782]">{label}</span>
     {children}
   </label>
 );
@@ -305,7 +302,7 @@ const StatusSegmented = ({ value, onChange, compact = false }) => (
           role="radio"
           aria-checked={active}
           onClick={() => onChange(key)}
-          className={`flex items-center justify-center rounded-xl border font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+          className={`flex items-center justify-center rounded-xl border font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8] ${
             compact
               ? 'min-h-[38px] gap-1 px-2 text-xs'
               : 'min-h-[48px] flex-col gap-0.5 px-1 text-xs min-[400px]:flex-row min-[400px]:gap-1.5 sm:text-sm'
@@ -325,7 +322,7 @@ const SaveBadge = ({ record }) =>
       {translations.unsavedBadge}
     </span>
   ) : record.sessionId ? (
-    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+    <span className="rounded-full bg-[#F3EFFA] px-2.5 py-0.5 text-xs font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
       {translations.savedBadge}
     </span>
   ) : null;
@@ -346,23 +343,23 @@ const StudentListRow = ({ record, index, lessonSummary, onOpen }) => {
   const cfg = STATUS[record.status] || STATUS.majoogo;
   return (
     <li
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-l-4 bg-white p-3 shadow-sm ring-1 ring-slate-200 sm:px-4 ${cfg.accent}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl border-l-4 bg-white p-3 shadow-sm ring-1 ring-[#E9E4F2] sm:px-4 ${cfg.accent}`}
     >
       <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-sm font-bold text-white">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#6D4AA8] text-sm font-bold text-white">
           {record.name?.charAt(0) || '?'}
         </span>
         <div className="min-w-0">
-          <p className="truncate font-bold text-slate-900">
-            <span className="mr-1.5 text-slate-400">{index + 1}.</span>
+          <p className="truncate font-bold text-[#1F1B2E]">
+            <span className="mr-1.5 text-[#6E6782]">{index + 1}.</span>
             {record.name}
           </p>
-          <p className="truncate text-xs text-slate-500">
+          <p className="truncate text-xs text-[#6E6782]">
             ID: {record.studentId || '-'}
             {record.phone && (
               <>
                 {' · '}
-                <a href={`tel:${record.phone}`} className="inline-flex items-center gap-1 font-medium text-emerald-600">
+                <a href={`tel:${record.phone}`} className="inline-flex items-center gap-1 font-medium text-[#6D4AA8]">
                   <FiPhone className="h-3 w-3" aria-hidden="true" />
                   {record.phone}
                 </a>
@@ -373,10 +370,10 @@ const StudentListRow = ({ record, index, lessonSummary, onOpen }) => {
       </div>
 
       <p
-        className="order-last flex w-full items-center gap-2 truncate text-sm text-slate-600 md:order-none md:w-auto md:flex-1"
+        className="order-last flex w-full items-center gap-2 truncate text-sm text-[#6E6782] md:order-none md:w-auto md:flex-1"
         title={lessonSummary}
       >
-        <FiBook className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+        <FiBook className="h-4 w-4 shrink-0 text-[#6D4AA8]/60" aria-hidden="true" />
         <span className="truncate">{lessonSummary}</span>
       </p>
 
@@ -388,7 +385,7 @@ const StudentListRow = ({ record, index, lessonSummary, onOpen }) => {
       <button
         type="button"
         onClick={onOpen}
-        className="ml-auto inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-emerald-600 px-4 text-sm font-semibold text-white shadow-md shadow-emerald-500/25 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+        className="ml-auto inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#6D4AA8] px-4 text-sm font-semibold text-white shadow-md shadow-[#6D4AA8]/25 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25"
       >
         <FiSave className="h-4 w-4" aria-hidden="true" />
         {record.sessionId ? translations.edit : translations.submitSingle}
@@ -427,13 +424,13 @@ const StudentModal = ({ record, lesson, className, dateLabel, saving, onClose, o
     >
       <div className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-2xl sm:rounded-3xl">
         {/* Header */}
-        <div className="flex items-center gap-3 bg-gradient-to-r from-emerald-700 to-amber-600 px-5 py-4 text-white">
+        <div className="flex items-center gap-3 bg-[#6D4AA8] px-5 py-4 text-white">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20 text-lg font-bold ring-1 ring-white/30">
             {record.name?.charAt(0) || '?'}
           </span>
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-lg font-bold sm:text-xl">{record.name}</h2>
-            <p className="truncate text-sm text-emerald-100">
+            <p className="truncate text-sm text-white/80">
               {[className, dateLabel].filter(Boolean).join(' · ')}
             </p>
           </div>
@@ -451,12 +448,12 @@ const StudentModal = ({ record, lesson, className, dateLabel, saving, onClose, o
         {/* Body */}
         <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
           <div>
-            <span className="mb-2 block text-sm font-semibold text-slate-700">{translations.status}</span>
+            <span className="mb-2 block text-sm font-semibold text-[#1F1B2E]">{translations.status}</span>
             <StatusSegmented value={draft.status} onChange={(status) => setDraft((d) => ({ ...d, status }))} />
           </div>
 
-          <div className="rounded-2xl bg-emerald-50/70 p-4 ring-1 ring-emerald-200">
-            <span className="mb-3 flex items-center gap-2 text-sm font-bold text-emerald-900">
+          <div className="rounded-2xl bg-[#F3EFFA] p-4 ring-1 ring-[#E9E4F2]">
+            <span className="mb-3 flex items-center gap-2 text-sm font-bold text-[#6D4AA8]">
               <FiBook aria-hidden="true" />
               {translations.lesson}
             </span>
@@ -483,12 +480,12 @@ const StudentModal = ({ record, lesson, className, dateLabel, saving, onClose, o
         </div>
 
         {/* Footer */}
-        <div className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-slate-50 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-6">
+        <div className="grid grid-cols-2 gap-2 border-t border-[#E9E4F2] bg-[#F7F5FA] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-6">
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="min-h-[48px] rounded-2xl bg-slate-200 px-6 font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400 disabled:opacity-50"
+            className="min-h-[48px] rounded-2xl bg-[#F3EFFA] px-6 font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] active:bg-[#E9E4F2] disabled:opacity-50"
           >
             {translations.cancel}
           </button>
@@ -496,7 +493,7 @@ const StudentModal = ({ record, lesson, className, dateLabel, saving, onClose, o
             type="button"
             onClick={() => onSave(draft)}
             disabled={saving}
-            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-8 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 disabled:opacity-50"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#6D4AA8] px-8 font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:opacity-50"
           >
             {saving ? <FiLoader className="h-4 w-4 animate-spin" /> : <FiSave className="h-4 w-4" />}
             {saving ? translations.saving : translations.submitSingle}
@@ -634,7 +631,7 @@ const CreateDailyQuranSession = () => {
       }
       try {
         const result = await getClassSessionsByDate(selectedClassId, selectedDate);
-        if (id !== sessionsReq.current) return; // a newer request replaced this one
+        if (id !== sessionsReq.current) return;
         if (result?.success) {
           setDateStatus('ok');
         } else {
@@ -667,10 +664,6 @@ const CreateDailyQuranSession = () => {
     fetchSessions(false);
   }, [selectedClassId, fetchSessions]);
 
-  /* ---------- build editable records ----------
-     NOTE: the shared lesson fields are intentionally NOT a dependency here,
-     so typing in them no longer wipes the statuses you already marked.       */
-
   useEffect(() => {
     if (!selectedClassId || loadedClassId !== selectedClassId || dateStatus !== 'ok') {
       setQuranRecords([]);
@@ -689,7 +682,7 @@ const CreateDailyQuranSession = () => {
     setQuranRecords((prev) =>
       uniqueStudents.map((student) => {
         const old = prev.find((r) => r.student === student._id);
-        if (old?.dirty) return old; // keep unsaved edits when data reloads
+        if (old?.dirty) return old;
         const s = byStudent.get(student._id);
         return {
           student: student._id,
@@ -815,7 +808,7 @@ const CreateDailyQuranSession = () => {
         toast.success(record.sessionId ? translations.lessonUpdated : translations.lessonAdded);
         setQuranRecords((prev) => prev.map((r) => (r.student === studentId ? { ...r, ...draft, dirty: false } : r)));
         setModalStudentId(null);
-        await fetchSessions(true); // silent: other unsaved rows keep their edits
+        await fetchSessions(true);
       } else {
         toast.dismiss(SINGLE_TOAST_ID);
         toast.error(result?.error || translations.error);
@@ -951,7 +944,6 @@ const CreateDailyQuranSession = () => {
     document.body.appendChild(holder);
 
     try {
-      // Loaded only when needed, so the page itself opens faster on phones
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([import('html2canvas'), import('jspdf')]);
 
       const canvas = await html2canvas(holder, {
@@ -964,12 +956,12 @@ const CreateDailyQuranSession = () => {
       const img = canvas.toDataURL('image/jpeg', 0.92);
       const pdf = new jsPDF('p', 'mm', 'a4');
       const imgWidth = 190;
-      const usable = 277; // 297mm page minus 10mm margin top and bottom
+      const usable = 277;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
       const drawPage = (position) => {
         pdf.addImage(img, 'JPEG', 10, position, imgWidth, imgHeight);
-        pdf.setFillColor(255, 255, 255); // hide image overflow in the margins
+        pdf.setFillColor(255, 255, 255);
         pdf.rect(0, 0, 210, 10, 'F');
         pdf.rect(0, 287, 210, 10, 'F');
       };
@@ -1006,52 +998,42 @@ const CreateDailyQuranSession = () => {
   ];
 
   const dateNavBtn =
-    'flex min-h-[48px] w-12 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-white text-emerald-600 transition hover:bg-emerald-50 active:bg-emerald-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500';
+    'flex min-h-[48px] w-12 shrink-0 items-center justify-center rounded-2xl border border-[#E9E4F2] bg-white text-[#6D4AA8] transition hover:bg-[#F3EFFA] active:bg-[#EDE7F8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]';
 
   return (
-    // Full width: no max-w / mx-auto, so the page runs edge to edge.
-    <div dir={language === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen w-full bg-slate-50">
-      {/* Full-bleed hero */}
-      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
-        <div
-          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
-            backgroundSize: '22px 22px'
-          }}
-          aria-hidden="true"
-        />
-
-        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
-              <FiBook className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">{translations.heading}</h1>
-              <p className="mt-2 max-w-2xl text-base text-emerald-100 sm:text-lg">{translations.subheading}</p>
+    <div dir={language === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <FiBook className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{translations.heading}</h1>
+                <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">{translations.subheading}</p>
+              </div>
             </div>
+            <Link
+              to="/daily-quran/records"
+              className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#6D4AA8] transition hover:bg-[#EDE7F8] sm:w-auto"
+            >
+              <FiEye className="shrink-0" aria-hidden="true" />
+              {translations.viewSessions}
+            </Link>
           </div>
-          <Link
-            to="/daily-quran/records"
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white/15 px-6 text-sm font-semibold ring-1 ring-white/30 backdrop-blur transition hover:bg-white/25 focus:outline-none focus-visible:ring-2 focus-visible:ring-white md:w-auto"
-          >
-            <FiEye className="shrink-0" aria-hidden="true" />
-            {translations.viewSessions}
-          </Link>
         </div>
       </header>
 
-      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
-        {/* Class + date (overlaps the hero). No overflow-hidden: the class dropdown must overlay what follows. */}
-        <section className={`${cardCls} relative z-20 -mt-12 shadow-xl sm:-mt-14`}>
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        {/* Class + date */}
+        <section className={`${cardCls} p-4 sm:p-6`}>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6">
             {/* Class */}
             <div>
-              <span className="mb-2 flex items-center text-sm font-semibold text-slate-700">
-                <FiUsers className="mr-2 shrink-0 text-emerald-500" aria-hidden="true" />
+              <span className="mb-2 flex items-center text-sm font-semibold text-[#1F1B2E]">
+                <FiUsers className="mr-2 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                 {translations.selectClass}
                 <span className="ml-1 text-rose-500">*</span>
               </span>
@@ -1063,8 +1045,8 @@ const CreateDailyQuranSession = () => {
                   aria-expanded={isClassDropdownOpen}
                   disabled={loadingClasses}
                   onClick={() => setIsClassDropdownOpen((o) => !o)}
-                  className={`flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-slate-200 px-4 py-2.5 text-left text-base font-medium transition focus:border-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-100 sm:text-sm ${
-                    loadingClasses ? 'cursor-not-allowed bg-slate-100 text-slate-400' : 'bg-slate-50 text-slate-700 hover:bg-white'
+                  className={`flex min-h-[48px] w-full items-center justify-between rounded-2xl border border-[#E9E4F2] px-4 py-2.5 text-left text-base font-medium transition focus:border-[#6D4AA8] focus:outline-none focus:ring-4 focus:ring-[#6D4AA8]/15 sm:text-sm ${
+                    loadingClasses ? 'cursor-not-allowed bg-[#F7F5FA] text-[#6E6782]' : 'bg-white text-[#1F1B2E] hover:bg-[#F3EFFA]'
                   }`}
                 >
                   <span className="flex min-w-0 items-center">
@@ -1075,29 +1057,29 @@ const CreateDailyQuranSession = () => {
                       </>
                     ) : selectedClass ? (
                       <>
-                        <span className="truncate font-bold text-slate-900">{selectedClass.name}</span>
+                        <span className="truncate font-bold text-[#1F1B2E]">{selectedClass.name}</span>
                         {selectedClass.level && (
-                          <span className="ml-2 shrink-0 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                          <span className="ml-2 shrink-0 rounded-full bg-[#F3EFFA] px-2.5 py-0.5 text-xs font-bold text-[#6D4AA8]">
                             {selectedClass.level}
                           </span>
                         )}
                       </>
                     ) : (
-                      <span className="truncate text-slate-500">{translations.selectClass}</span>
+                      <span className="truncate text-[#6E6782]">{translations.selectClass}</span>
                     )}
                   </span>
                   <FiChevronDown
-                    className={`ml-2 shrink-0 text-emerald-500 transition-transform ${isClassDropdownOpen ? 'rotate-180' : ''}`}
+                    className={`ml-2 shrink-0 text-[#6D4AA8] transition-transform ${isClassDropdownOpen ? 'rotate-180' : ''}`}
                     aria-hidden="true"
                   />
                 </button>
 
                 {isClassDropdownOpen && !loadingClasses && (
-                  <div className="absolute left-0 right-0 z-40 mt-2 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-slate-200">
-                    <div className="border-b border-slate-200 p-2">
+                  <div className="absolute left-0 right-0 z-40 mt-2 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-[#E9E4F2]">
+                    <div className="border-b border-[#E9E4F2] p-2">
                       <div className="relative">
                         <FiSearch
-                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-emerald-500"
+                          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[#6D4AA8]"
                           aria-hidden="true"
                         />
                         <input
@@ -1113,7 +1095,7 @@ const CreateDailyQuranSession = () => {
 
                     <div role="listbox" className="max-h-60 overflow-y-auto overscroll-contain p-1.5">
                       {filteredClasses.length === 0 ? (
-                        <div className="px-4 py-4 text-center text-sm text-slate-500">
+                        <div className="px-4 py-4 text-center text-sm text-[#6E6782]">
                           {searchQuery ? translations.noClassesSearch : translations.noClasses}
                         </div>
                       ) : (
@@ -1126,13 +1108,13 @@ const CreateDailyQuranSession = () => {
                             onClick={() => selectClass(cls._id)}
                             className={`flex min-h-[48px] w-full flex-col justify-center rounded-xl px-4 py-2 text-left transition ${
                               selectedClassId === cls._id
-                                ? 'bg-emerald-600 text-white'
-                                : 'text-slate-700 hover:bg-emerald-50 active:bg-emerald-100'
+                                ? 'bg-[#6D4AA8] text-white'
+                                : 'text-[#1F1B2E] hover:bg-[#F3EFFA] active:bg-[#EDE7F8]'
                             }`}
                           >
                             <span className="truncate font-semibold">{cls.name}</span>
                             {cls.level && (
-                              <span className={`text-xs ${selectedClassId === cls._id ? 'text-emerald-100' : 'text-slate-500'}`}>
+                              <span className={`text-xs ${selectedClassId === cls._id ? 'text-white/80' : 'text-[#6E6782]'}`}>
                                 Darajo: {cls.level}
                               </span>
                             )}
@@ -1147,8 +1129,8 @@ const CreateDailyQuranSession = () => {
 
             {/* Date */}
             <div>
-              <label htmlFor="session-date" className="mb-2 flex items-center text-sm font-semibold text-slate-700">
-                <FiCalendar className="mr-2 shrink-0 text-emerald-500" aria-hidden="true" />
+              <label htmlFor="session-date" className="mb-2 flex items-center text-sm font-semibold text-[#1F1B2E]">
+                <FiCalendar className="mr-2 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                 {translations.selectDate}
                 <span className="ml-1 text-rose-500">*</span>
               </label>
@@ -1191,8 +1173,8 @@ const CreateDailyQuranSession = () => {
                       aria-pressed={active}
                       className={`min-h-[40px] flex-1 whitespace-nowrap rounded-full px-2 text-sm font-semibold transition ${
                         active
-                          ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/30'
-                          : 'bg-slate-100 text-slate-700 hover:bg-emerald-100'
+                          ? 'bg-[#6D4AA8] text-white shadow-md shadow-[#6D4AA8]/30'
+                          : 'bg-[#F7F5FA] text-[#1F1B2E] hover:bg-[#F3EFFA]'
                       }`}
                     >
                       {label}
@@ -1217,12 +1199,12 @@ const CreateDailyQuranSession = () => {
 
         {/* Shared lesson details */}
         {selectedClassId && (
-          <section className="rounded-3xl bg-emerald-50/70 p-4 ring-1 ring-emerald-200 sm:p-6">
-            <h3 className="flex items-center gap-2 text-base font-bold text-emerald-900">
+          <section className="rounded-3xl bg-[#F3EFFA] p-4 ring-1 ring-[#E9E4F2] sm:p-6">
+            <h3 className="flex items-center gap-2 text-base font-bold text-[#6D4AA8]">
               <FiBook className="shrink-0" aria-hidden="true" />
               {translations.lessonTitle}
             </h3>
-            <p className="mb-4 mt-1 text-sm text-emerald-700">{translations.lessonHint}</p>
+            <p className="mb-4 mt-1 text-sm text-[#6E6782]">{translations.lessonHint}</p>
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <div className="col-span-2 md:col-span-3">
                 <QuranVerseFields
@@ -1250,9 +1232,9 @@ const CreateDailyQuranSession = () => {
 
         {/* Loading */}
         {busy && (
-          <div className="rounded-3xl bg-white py-14 text-center shadow-sm ring-1 ring-slate-200" role="status">
-            <FiLoader className="mx-auto h-10 w-10 animate-spin text-emerald-600" aria-hidden="true" />
-            <p className="mt-4 font-medium text-slate-600">
+          <div className="rounded-3xl bg-white py-14 text-center shadow-sm ring-1 ring-[#E9E4F2]" role="status">
+            <FiLoader className="mx-auto h-10 w-10 animate-spin text-[#6D4AA8]" aria-hidden="true" />
+            <p className="mt-4 font-medium text-[#6E6782]">
               {dateStatus === 'loading' ? translations.loadingDateData : translations.classStudentsLoading}
             </p>
           </div>
@@ -1277,16 +1259,16 @@ const CreateDailyQuranSession = () => {
 
         {/* No students */}
         {noStudents && (
-          <div className="rounded-3xl border-2 border-dashed border-emerald-200 bg-emerald-50/50 py-14 text-center">
-            <FiUsers className="mx-auto mb-4 h-12 w-12 text-emerald-400" aria-hidden="true" />
-            <h3 className="mb-1 text-lg font-bold text-slate-900">{translations.noStudents}</h3>
-            <p className="text-slate-600">{translations.noStudentsHint}</p>
+          <div className="rounded-3xl border-2 border-dashed border-[#E9E4F2] bg-white py-14 text-center">
+            <FiUsers className="mx-auto mb-4 h-12 w-12 text-[#6D4AA8]/60" aria-hidden="true" />
+            <h3 className="mb-1 text-lg font-bold text-[#1F1B2E]">{translations.noStudents}</h3>
+            <p className="text-[#6E6782]">{translations.noStudentsHint}</p>
           </div>
         )}
 
         {/* No class selected yet */}
         {!selectedClassId && classes.length > 0 && (
-          <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-emerald-200 bg-emerald-50/50 py-14 text-center text-emerald-700">
+          <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-[#E9E4F2] bg-white py-14 text-center text-[#6D4AA8]">
             <FiUsers className="h-10 w-10" aria-hidden="true" />
             <p className="text-lg font-semibold">{translations.selectClass}</p>
           </div>
@@ -1300,24 +1282,24 @@ const CreateDailyQuranSession = () => {
               <Stat
                 label={translations.totalStudents}
                 value={statistics.total}
-                tone="bg-slate-50 text-slate-800 ring-slate-200"
+                tone="bg-[#F7F5FA] text-[#1F1B2E] ring-[#E9E4F2]"
                 className="col-span-2 sm:col-span-1"
               />
-              <Stat label={translations.passed} value={statistics.gartay} tone="bg-emerald-50 text-emerald-800 ring-emerald-200" />
+              <Stat label={translations.passed} value={statistics.gartay} tone="bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]" />
               <Stat label={translations.failed} value={statistics.garanWaayay} tone="bg-rose-50 text-rose-800 ring-rose-200" />
               <Stat label={translations.absent} value={statistics.majoogo} tone="bg-amber-50 text-amber-800 ring-amber-200" />
               <Stat
                 label={translations.alreadySaved}
                 value={statistics.existing}
-                tone="bg-gradient-to-br from-emerald-600 to-amber-600 text-white ring-transparent shadow-lg shadow-emerald-500/30"
+                tone="bg-[#6D4AA8] text-white ring-transparent shadow-lg shadow-[#6D4AA8]/30"
                 className="col-span-2 sm:col-span-1"
               />
             </div>
 
             {/* Bulk actions + report */}
-            <div className={`${cardCls} flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between`}>
+            <div className={`${cardCls} flex flex-col gap-4 p-4 sm:p-6 lg:flex-row lg:items-center lg:justify-between`}>
               <div className="flex-1">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">{translations.selectAll}:</span>
+                <span className="mb-2 block text-sm font-semibold text-[#1F1B2E]">{translations.selectAll}:</span>
                 <div className="grid max-w-2xl grid-cols-3 gap-2">
                   {STATUS_KEYS.map((key) => {
                     const cfg = STATUS[key];
@@ -1327,7 +1309,7 @@ const CreateDailyQuranSession = () => {
                         key={key}
                         type="button"
                         onClick={() => setAll(key)}
-                        className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:flex-row sm:gap-1.5 sm:text-sm ${cfg.idle}`}
+                        className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8] sm:flex-row sm:gap-1.5 sm:text-sm ${cfg.idle}`}
                       >
                         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <span className="truncate">{cfg.label}</span>
@@ -1340,7 +1322,7 @@ const CreateDailyQuranSession = () => {
               <button
                 type="button"
                 onClick={() => setShowPrintModal(true)}
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-slate-900 px-6 font-semibold text-white shadow-md transition hover:bg-slate-800 active:bg-slate-700 lg:w-auto"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl bg-[#6D4AA8] px-6 font-semibold text-white shadow-md transition hover:bg-[#5A3C8E] active:bg-[#4C2F7A] lg:w-auto"
               >
                 <FiPrinter className="shrink-0" aria-hidden="true" />
                 {translations.printReport}
@@ -1349,17 +1331,17 @@ const CreateDailyQuranSession = () => {
 
             {/* Students */}
             <section>
-              <h3 className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold text-slate-900 sm:text-xl">
-                <FiUsers className="shrink-0 text-emerald-500" aria-hidden="true" />
+              <h3 className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-bold text-[#1F1B2E] sm:text-xl">
+                <FiUsers className="shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                 <span>{translations.classStudents} ({quranRecords.length})</span>
-                <span className="text-sm font-medium text-slate-500">{formatDateForDisplay(selectedDate)}</span>
+                <span className="text-sm font-medium text-[#6E6782]">{formatDateForDisplay(selectedDate)}</span>
               </h3>
 
               <p
                 className={`mb-4 flex items-start gap-2 rounded-2xl p-3.5 text-sm font-medium ring-1 ${
                   statistics.existing > 0
-                    ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
-                    : 'bg-teal-50 text-teal-800 ring-teal-200'
+                    ? 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]'
+                    : 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]'
                 }`}
               >
                 <FiInfo className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -1384,15 +1366,15 @@ const CreateDailyQuranSession = () => {
         )}
       </main>
 
-      {/* Sticky action bar (full width) */}
+      {/* Sticky action bar */}
       {ready && !busy && (
-        <div className="sticky bottom-0 z-30 flex items-center gap-2 border-t border-slate-200 bg-white/90 px-3 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:px-5 lg:px-8">
+        <div className="sticky bottom-0 z-30 flex items-center gap-2 border-t border-[#E9E4F2] bg-white/90 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={handleRefresh}
             disabled={loadingStudents || dateStatus === 'loading'}
             aria-label={translations.refresh}
-            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 font-semibold text-slate-700 transition hover:bg-slate-200 active:bg-slate-300 disabled:opacity-50"
+            className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#F3EFFA] px-4 font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] active:bg-[#E9E4F2] disabled:opacity-50"
           >
             <FiRotateCw aria-hidden="true" />
             <span className="hidden sm:inline">{translations.refresh}</span>
@@ -1406,7 +1388,7 @@ const CreateDailyQuranSession = () => {
             type="button"
             onClick={handleSaveAll}
             disabled={savingAll}
-            className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-4 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 disabled:opacity-50 sm:flex-none sm:px-8"
+            className="flex min-h-[48px] flex-1 items-center justify-center rounded-2xl bg-[#6D4AA8] px-4 font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:opacity-50 sm:flex-none sm:px-8"
           >
             {savingAll ? (
               <>
@@ -1426,7 +1408,7 @@ const CreateDailyQuranSession = () => {
         </div>
       )}
 
-      {/* Student modal: all fields for one student */}
+      {/* Student modal */}
       {modalRecord && (
         <StudentModal
           key={modalRecord.student}
@@ -1440,7 +1422,7 @@ const CreateDailyQuranSession = () => {
         />
       )}
 
-      {/* Print modal: bottom sheet on phones, centered dialog on larger screens */}
+      {/* Print modal */}
       {showPrintModal && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 backdrop-blur-sm sm:items-center sm:p-4"
@@ -1449,7 +1431,7 @@ const CreateDailyQuranSession = () => {
           aria-label={translations.printReport}
         >
           <div className="flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-w-4xl sm:rounded-3xl">
-            <div className="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-amber-600 px-5 py-4 text-white">
+            <div className="flex items-center justify-between bg-[#6D4AA8] px-5 py-4 text-white">
               <h2 className="text-lg font-bold">{translations.printReport}</h2>
               <button
                 type="button"
@@ -1470,12 +1452,12 @@ const CreateDailyQuranSession = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-2 border-t border-slate-200 bg-slate-50 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-6">
+            <div className="grid grid-cols-1 gap-2 border-t border-[#E9E4F2] bg-[#F7F5FA] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-6">
               <button
                 type="button"
                 onClick={generatePDF}
                 disabled={pdfBusy}
-                className="flex min-h-[48px] items-center justify-center rounded-2xl bg-emerald-600 px-5 font-semibold text-white shadow-md shadow-emerald-500/25 transition hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50"
+                className="flex min-h-[48px] items-center justify-center rounded-2xl bg-[#6D4AA8] px-5 font-semibold text-white shadow-md shadow-[#6D4AA8]/25 transition hover:bg-[#5A3C8E] active:bg-[#4C2F7A] disabled:opacity-50"
               >
                 {pdfBusy ? <FiLoader className="mr-2 animate-spin" /> : <FiDownload className="mr-2 shrink-0" />}
                 {translations.downloadPDF}
@@ -1483,7 +1465,7 @@ const CreateDailyQuranSession = () => {
               <button
                 type="button"
                 onClick={handlePrint}
-                className="flex min-h-[48px] items-center justify-center rounded-2xl bg-emerald-100 px-5 font-semibold text-emerald-700 transition hover:bg-emerald-200 active:bg-emerald-300"
+                className="flex min-h-[48px] items-center justify-center rounded-2xl bg-[#F3EFFA] px-5 font-semibold text-[#6D4AA8] transition hover:bg-[#EDE7F8] active:bg-[#E9E4F2]"
               >
                 <FiPrinter className="mr-2 shrink-0" />
                 {translations.print}
@@ -1491,7 +1473,7 @@ const CreateDailyQuranSession = () => {
               <button
                 type="button"
                 onClick={() => setShowPrintModal(false)}
-                className="min-h-[48px] rounded-2xl bg-slate-200 px-5 font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400"
+                className="min-h-[48px] rounded-2xl bg-[#F3EFFA] px-5 font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] active:bg-[#E9E4F2]"
               >
                 {translations.close}
               </button>

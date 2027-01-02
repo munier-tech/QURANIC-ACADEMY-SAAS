@@ -5,6 +5,8 @@ import {
 import axios from '../../config/axios';
 import { toast } from 'react-toastify';
 import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
+import useClassesStore from '../../store/classesStore';
+import RecordExportActions from '../common/RecordExportActions';
 import QuranCompletionCreateModal from './QuranCompletionCreateModal';
 
 const COMPLETION_TYPES = [
@@ -20,15 +22,20 @@ const GRADES = [
 ];
 
 /* ----------------------------- shared styles ----------------------------- */
-const STAR_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fcd34d' stroke-opacity='.25' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
-
-const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6';
-const labelCls = 'mb-1.5 block text-sm font-semibold text-slate-700';
+const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
-  'w-full min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 sm:text-sm';
+  'w-full min-h-[52px] rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition placeholder:font-normal placeholder:text-[#6E6782] focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15 disabled:cursor-not-allowed disabled:bg-[#F7F5FA] disabled:opacity-60';
+const thCls = 'px-4 py-3 text-left text-sm font-bold uppercase tracking-wide text-[#6E6782]';
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 export default function QuranCompletionList() {
-  const { t } = useTeacherLanguage();
+  const { t, language } = useTeacherLanguage();
+  const cachedClasses = useClassesStore((state) => state.classes);
+  const fetchClasses = useClassesStore((state) => state.fetchClasses);
 
   const [completions, setCompletions] = useState([]);
   const [listClasses, setListClasses] = useState([]);
@@ -74,11 +81,18 @@ export default function QuranCompletionList() {
   };
 
   const loadListClasses = async () => {
+    setLoadingClasses(true);
     try {
-      const res = await axios.get('/classes/getAll');
-      setListClasses(res.data.classes || res.data.data || []);
+      if (cachedClasses.length > 0) {
+        setListClasses(cachedClasses);
+        return;
+      }
+      const result = await fetchClasses(undefined, { pageSize: 100 });
+      setListClasses(result.classes || []);
     } catch (err) {
       // silently ignore
+    } finally {
+      setLoadingClasses(false);
     }
   };
 
@@ -120,49 +134,61 @@ export default function QuranCompletionList() {
 
   const closeCreateModal = () => setShowCreateModal(false);
 
-  return (
-    <div className="min-h-screen w-full bg-slate-50">
-      {/* Full-bleed hero */}
-      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: STAR_PATTERN }} aria-hidden="true" />
+  const reportTitle = t('quranCompletionRecordReport');
+  const reportLocale = language === 'so' ? 'so-SO' : language === 'ar' ? 'ar' : 'en-US';
+  const reportDate = (value) => value ? new Date(value).toLocaleDateString(reportLocale) : '—';
+  const reportRows = completions.map((record, index) => [
+    index + 1,
+    record.student?.fullname || '—',
+    record.student?.studentId || '—',
+    record.class?.name || '—',
+    record.createdBy?.username || '—',
+    t(COMPLETION_TYPES.find((type) => type.value === record.completionType)?.labelKey ?? record.completionType),
+    t(GRADES.find((grade) => grade.value === record.grade)?.labelKey ?? record.grade),
+    reportDate(record.completionDate),
+  ]);
 
-        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
-              <BookOpenCheck className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
-                {t('quranCompleted')}
-              </h1>
-              <p className="mt-2 text-sm text-emerald-100 sm:text-base">
-                {t('quranModule')} · {t('studentOverview')}
-              </p>
+  return (
+    <div className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <BookOpenCheck className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">
+                  {t('quranCompleted')}
+                </h1>
+                <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">
+                  {t('quranModule')} · {t('studentOverview')}
+                </p>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold ring-1 ring-white/30 backdrop-blur">
-              {t('stoppedCount')} {completions.length}
-            </span>
-            <button
-              onClick={openCreateModal}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white/15 px-6 text-sm font-semibold ring-1 ring-white/30 backdrop-blur transition hover:bg-white/25 md:w-auto"
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {t('createStoppedRecord') || 'New Completion Record'}
-            </button>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <span className="inline-flex w-fit items-center gap-2 rounded-full bg-[#F3EFFA] px-4 py-2 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                {t('stoppedCount')} {completions.length}
+              </span>
+              <button
+                onClick={openCreateModal}
+                className={primaryBtnCls}
+              >
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t('createCompletionRecord') || 'New Completion Record'}
+              </button>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
-        {/* Floating filters card overlapping the hero */}
-        <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
-          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
-              <Filter className="h-4 w-4" aria-hidden="true" />
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        {/* Filters card */}
+        <section className={`${cardCls} p-4 sm:p-6`}>
+          <h2 className="mb-4 flex items-center gap-3 text-xl font-bold text-[#1F1B2E]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+              <Filter className="h-5 w-5" aria-hidden="true" />
             </span>
             Filters
           </h2>
@@ -170,12 +196,12 @@ export default function QuranCompletionList() {
             <div>
               <label className={labelCls}>{t('searchLabel')}</label>
               <div className="relative">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-500" aria-hidden="true" />
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6D4AA8]" aria-hidden="true" />
                 <input
                   value={filters.search}
                   onChange={(e) => handleFilterChange('search', e.target.value)}
                   placeholder={t('searchStudents')}
-                  className={`${inputCls} pl-11`}
+                  className={`${inputCls} pl-12`}
                 />
               </div>
             </div>
@@ -243,13 +269,13 @@ export default function QuranCompletionList() {
             <div className="flex items-end gap-2 lg:col-span-4">
               <button
                 onClick={() => { handleFilterChange('search', filters.search); loadCompletions(); }}
-                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-6 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 sm:flex-none"
+                className={`${primaryBtnCls} flex-1 sm:flex-none`}
               >
                 <Search className="h-4 w-4 shrink-0" aria-hidden="true" /> {t('apply')}
               </button>
               <button
                 onClick={handleReset}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-slate-200 px-5 font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400"
+                className={secondaryBtnCls}
               >
                 <RotateCcw className="h-4 w-4 shrink-0" aria-hidden="true" /> {t('reset')}
               </button>
@@ -259,74 +285,97 @@ export default function QuranCompletionList() {
 
         {/* Empty state */}
         {completions.length === 0 && !loading && (
-          <div className="rounded-3xl border-2 border-dashed border-emerald-200 bg-emerald-50/50 py-14 text-center">
-            <User className="mx-auto mb-4 h-12 w-12 text-emerald-400" aria-hidden="true" />
-            <h3 className="mb-1 text-lg font-bold text-slate-900">{t('noStoppedStudents')}</h3>
-            <p className="text-sm text-slate-600">No completed Quran students found.</p>
+          <div className="rounded-2xl border-2 border-dashed border-[#E9E4F2] bg-white py-14 text-center">
+            <User className="mx-auto mb-4 h-12 w-12 text-[#6D4AA8]/60" aria-hidden="true" />
+            <h3 className="mb-1 text-lg font-bold text-[#1F1B2E]">{t('noStoppedStudents')}</h3>
+            <p className="text-base text-[#6E6782]">No completed Quran students found.</p>
           </div>
         )}
 
         {/* Loading */}
         {loading && completions.length === 0 && (
-          <div className="rounded-3xl bg-white py-14 text-center shadow-sm ring-1 ring-slate-200" role="status">
-            <span className="mx-auto inline-block h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-emerald-600" />
-            <p className="mt-4 font-medium text-slate-600">Loading…</p>
+          <div className="rounded-2xl border border-[#E9E4F2] bg-white py-14 text-center" role="status">
+            <span className="mx-auto inline-block h-10 w-10 animate-spin rounded-full border-b-2 border-t-2 border-[#6D4AA8]" />
+            <p className="mt-4 text-base font-medium text-[#6E6782]">Loading…</p>
           </div>
         )}
 
         {/* Table */}
         {completions.length > 0 && (
-          <section className={`${cardCls} overflow-hidden p-0 sm:p-0`}>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-              <h2 className="text-base font-semibold text-slate-900">{t('quranCompleted')}</h2>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
-                {completions.length}
-              </span>
+          <section className={`${cardCls} overflow-hidden`}>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E4F2] px-5 py-4">
+              <h2 className="text-xl font-bold text-[#1F1B2E]">{t('quranCompleted')}</h2>
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="rounded-full bg-[#F3EFFA] px-3 py-1 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                  {completions.length}
+                </span>
+                <RecordExportActions
+                  title={reportTitle}
+                  subtitle={`${t('quranReportTotalRecords')}: ${completions.length}`}
+                  fileName="quran-completion-record-report"
+                  fields={[
+                    { label: t('classLabel'), value: listClasses.find((item) => String(item._id) === String(filters.classId))?.name || t('allLabel') },
+                    { label: t('startDate'), value: filters.startDate ? reportDate(filters.startDate) : t('allLabel') },
+                    { label: t('endDate'), value: filters.endDate ? reportDate(filters.endDate) : t('allLabel') },
+                    { label: t('completionTypeLabel'), value: filters.completionType ? t(COMPLETION_TYPES.find((item) => item.value === filters.completionType)?.labelKey ?? filters.completionType) : t('allLabel') },
+                    { label: t('gradeLabel'), value: filters.grade ? t(GRADES.find((item) => item.value === filters.grade)?.labelKey ?? filters.grade) : t('allLabel') },
+                  ]}
+                  dataTable={{
+                    headers: [t('quranReportNumber'), t('studentLabel'), t('studentIdLabel'), t('classLabel'), t('teacherLabel'), t('completionTypeLabel'), t('gradeLabel'), t('completionDateLabel')],
+                    rows: reportRows,
+                  }}
+                  compact
+                  direction={language === 'ar' ? 'rtl' : 'ltr'}
+                  locale={reportLocale}
+                  generatedLabel={t('generatedOn')}
+                  showImage={false}
+                />
+              </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="qa-table w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <table className="qa-table w-full text-left text-base">
+                <thead className="bg-[#F3EFFA]">
                   <tr>
-                    <th className="px-4 py-3">{t('quranReportNumber')}</th>
-                    <th className="px-4 py-3">{t('studentLabel')}</th>
-                    <th className="px-4 py-3">{t('studentIdLabel')}</th>
-                    <th className="px-4 py-3">{t('classLabel')}</th>
-                    <th className="px-4 py-3">{t('teacherLabel')}</th>
-                    <th className="px-4 py-3">{t('completionTypeLabel')}</th>
-                    <th className="px-4 py-3">{t('gradeLabel')}</th>
-                    <th className="px-4 py-3">{t('completionDateLabel')}</th>
-                    <th className="px-4 py-3 text-right">{t('actionsLabel')}</th>
+                    <th className={thCls}>{t('quranReportNumber')}</th>
+                    <th className={thCls}>{t('studentLabel')}</th>
+                    <th className={thCls}>{t('studentIdLabel')}</th>
+                    <th className={thCls}>{t('classLabel')}</th>
+                    <th className={thCls}>{t('teacherLabel')}</th>
+                    <th className={thCls}>{t('completionTypeLabel')}</th>
+                    <th className={thCls}>{t('gradeLabel')}</th>
+                    <th className={thCls}>{t('completionDateLabel')}</th>
+                    <th className={`${thCls} text-right`}>{t('actionsLabel')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[#E9E4F2]">
                   {completions.map((c, idx) => (
-                    <tr key={c._id} className="transition-colors hover:bg-emerald-50/40">
-                      <td className="px-4 py-3 text-slate-500">{idx + 1}</td>
+                    <tr key={c._id} className="transition-colors hover:bg-[#F3EFFA]/60">
+                      <td className="px-4 py-3 text-base text-[#6E6782]">{idx + 1}</td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 font-bold text-white">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#6D4AA8] text-base font-bold text-white">
                             {c.student?.fullname?.charAt(0) || '?'}
                           </div>
                           <div className="min-w-0">
-                            <div className="truncate text-sm font-semibold text-slate-900">{c.student?.fullname || '-'}</div>
-                            <div className="truncate text-xs text-slate-500">{c.student?.studentId || '-'}</div>
+                            <div className="truncate text-base font-semibold text-[#1F1B2E]">{c.student?.fullname || '-'}</div>
+                            <div className="truncate text-sm text-[#6E6782]">{c.student?.studentId || '-'}</div>
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{c.student?.studentId || '-'}</td>
-                      <td className="px-4 py-3 text-slate-700">{c.class?.name || '-'}</td>
-                      <td className="px-4 py-3 text-slate-700">{c.createdBy?.username || '-'}</td>
-                      <td className="px-4 py-3 text-slate-700">
-                        <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-sm text-[#6E6782]">{c.student?.studentId || '-'}</td>
+                      <td className="px-4 py-3 text-base text-[#6E6782]">{c.class?.name || '-'}</td>
+                      <td className="px-4 py-3 text-base text-[#6E6782]">{c.createdBy?.username || '-'}</td>
+                      <td className="px-4 py-3 text-base text-[#6E6782]">
+                        <span className="inline-flex rounded-full bg-[#F3EFFA] px-3 py-1 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                           {t(COMPLETION_TYPES.find((ct) => ct.value === c.completionType)?.labelKey ?? c.completionType)}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-slate-700">
-                        <span className="inline-flex rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
+                      <td className="px-4 py-3 text-base text-[#6E6782]">
+                        <span className="inline-flex rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-800 ring-1 ring-amber-200">
                           {t(GRADES.find((g) => g.value === c.grade)?.labelKey ?? c.grade)}
                         </span>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-700">
+                      <td className="whitespace-nowrap px-4 py-3 text-base text-[#6E6782]">
                         {c.completionDate ? new Date(c.completionDate).toLocaleDateString() : '-'}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -334,7 +383,7 @@ export default function QuranCompletionList() {
                           {c.certificateUrl && (
                             <button
                               onClick={() => window.open(c.certificateUrl, '_blank')}
-                              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-teal-600 transition hover:bg-teal-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#6D4AA8] transition hover:bg-[#F3EFFA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40"
                               title={t('viewCertificate')}
                               aria-label={t('viewCertificate')}
                             >
@@ -343,7 +392,7 @@ export default function QuranCompletionList() {
                           )}
                           <button
                             onClick={() => toast.info('View details coming soon')}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#6D4AA8] transition hover:bg-[#F3EFFA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40"
                             title={t('viewDetails')}
                             aria-label={t('viewDetails')}
                           >
@@ -351,7 +400,7 @@ export default function QuranCompletionList() {
                           </button>
                           <button
                             onClick={() => toast.info('Edit coming soon')}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-emerald-700 transition hover:bg-emerald-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#6D4AA8] transition hover:bg-[#F3EFFA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40"
                             title={t('editCompletion')}
                             aria-label={t('editCompletion')}
                           >
@@ -359,7 +408,7 @@ export default function QuranCompletionList() {
                           </button>
                           <button
                             onClick={() => handleDelete(c._id)}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-rose-600 transition hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-rose-600 transition hover:bg-rose-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
                             title={t('deleteLabel')}
                             aria-label={t('deleteLabel')}
                           >
@@ -385,6 +434,7 @@ export default function QuranCompletionList() {
         setSelectedStudent={setSelectedStudent}
         loadingClasses={loadingClasses}
         loadingStudents={loadingStudents}
+        setLoadingStudents={setLoadingStudents}
         students={students}
         setStudents={setStudents}
         form={form}
@@ -394,7 +444,6 @@ export default function QuranCompletionList() {
         saving={saving}
         setSaving={setSaving}
         listClasses={listClasses}
-        setLoadingClasses={setLoadingClasses}
       />
     </div>
   );

@@ -31,8 +31,11 @@ const CreateClass = () => {
   const [branches, setBranches] = useState([]);
 
   useEffect(() => {
-    axios.get('/v1/school/branches')
-      .then(res => setBranches(res.data.branches || []))
+    axios.get('/v1/school/branches', { params: { page: 1, page_size: 100 } })
+      .then((res) => {
+        const body = res.data;
+        setBranches(Array.isArray(body?.data) ? body.data : (body?.branches || []));
+      })
       .catch(() => setBranches([]));
   }, []);
 

@@ -446,6 +446,7 @@ func Setup(cfg config.Config, h *handlers.Handler, users *repositories.UserRepo,
 	school.GET("/settings", h.SchoolSettings)
 	school.GET("/teachers", h.ListTeachers)
 	school.POST("/teachers", middleware.RequireSchoolAdminRoles(), h.CreateTeacher)
+	school.PUT("/teachers/:id", middleware.RequireSchoolAdminRoles(), h.UpdateTeacher)
 	school.GET("/students", h.ListStudents)
 	school.GET("/students/:id", h.GetStudent)
 	school.POST("/students", middleware.RequireSchoolAdminRoles(), h.CreateStudent)

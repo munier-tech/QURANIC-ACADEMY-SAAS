@@ -110,3 +110,80 @@ func TestLegacyIDPartialUniqueIndex(t *testing.T) {
 		t.Fatal("duplicate non-empty legacy_id must be rejected")
 	}
 }
+
+func TestMigrateBranchesBackfillsRecordsForExistingBranch(t *testing.T) {
+	dbName := strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())
+	cfg := config.Config{DBDriver: "sqlite", SQLitePath: "file:" + dbName + "?mode=memory&cache=shared"}
+	db, err := Connect(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(1)
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+
+	school := models.School{SchoolName: "Existing Branch School", SchoolSlug: "existing-branch-school", SchoolAddress: "Address", Country: "Somalia", City: "Mogadishu", OwnerUserID: 1001}
+	if err := db.Create(&school).Error; err != nil {
+		t.Fatal(err)
+	}
+	branch := models.Branch{SchoolID: school.ID, Name: "Main Branch", Code: "MAIN", IsActive: true}
+	if err := db.Create(&branch).Error; err != nil {
+		t.Fatal(err)
+	}
+	role := models.Role{Name: models.RoleTeacher, Scope: "school"}
+	if err := db.Create(&role).Error; err != nil {
+		t.Fatal(err)
+	}
+	schoolID := school.ID
+	user := models.User{FullName: "Existing Teacher", Username: "existingteacher", Email: "existingteacher@test.so", PasswordHash: "x", SchoolID: &schoolID, RoleID: role.ID, AccountStatus: models.AccountActive}
+	if err := db.Create(&user).Error; err != nil {
+		t.Fatal(err)
+	}
+	class := models.Class{SchoolID: school.ID, Name: "Existing Class", IsActive: true}
+	teacher := models.Teacher{SchoolID: school.ID, UserID: &user.ID, Name: "Existing Teacher"}
+	if err := db.Create(&class).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&teacher).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	if err := migrateBranches(db); err != nil {
+		t.Fatalf("migrate existing branch assignments: %v", err)
+	}
+	if err := migrateBranches(db); err != nil {
+		t.Fatalf("repeat branch migration: %v", err)
+	}
+	var gotClass models.Class
+	var gotTeacher models.Teacher
+	if err := db.First(&gotClass, class.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.First(&gotTeacher, teacher.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	var gotUser models.User
+	if err := db.First(&gotUser, user.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if gotClass.BranchID == nil || *gotClass.BranchID != branch.ID {
+		t.Fatalf("class branch assignment = %v, want %d", gotClass.BranchID, branch.ID)
+	}
+	if gotTeacher.BranchID == nil || *gotTeacher.BranchID != branch.ID {
+		t.Fatalf("teacher branch assignment = %v, want %d", gotTeacher.BranchID, branch.ID)
+	}
+	if gotUser.BranchID == nil || *gotUser.BranchID != branch.ID {
+		t.Fatalf("teacher user branch assignment = %v, want %d", gotUser.BranchID, branch.ID)
+	}
+	var branchCount int64
+	if err := db.Model(&models.Branch{}).Where("school_id = ?", school.ID).Count(&branchCount).Error; err != nil {
+		t.Fatal(err)
+	}
+	if branchCount != 1 {
+		t.Fatalf("branch count = %d, want existing branch preserved without duplicates", branchCount)
+	}
+}

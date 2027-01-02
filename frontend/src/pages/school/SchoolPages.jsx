@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, BookMarked, FileText, Settings, Search, Trash2, Loader2, Plus, Building2, ToggleRight, ToggleLeft, Edit3, CreditCard, UserPlus } from 'lucide-react'
 import usePlatformAuthStore from '../../store/platformAuthStore'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import DashboardShell from '../../layouts/DashboardShell'
+import DashboardLayout from '../../layouts/DashboardLayout'
 import platformApi from '../../services/platformApi'
 import { useT } from '../../store/langStore'
 import RecordPagination from '../../components/ui/RecordPagination'
@@ -33,7 +35,6 @@ function schoolNav(base) {
     { to: `${base}/students`, key: 'students', icon: Users },
     ...(base === '/school' ? [{ to: '/school/teachers', key: 'teachers', icon: GraduationCap }] : []),
     { to: `${base}/classes`, key: 'classes', icon: BookOpen },
-    { to: '/branches', key: 'branches', icon: Building2 },
     { to: `${base}/attendance`, key: 'attendance', icon: CalendarCheck },
     { to: `${base}/quran`, key: 'quran', icon: BookMarked },
     { to: `${base}/reports`, key: 'reports', icon: FileText },
@@ -45,7 +46,17 @@ function schoolNav(base) {
   ]
 }
 
-function Shell({ base, titleKey, children }) {
+function Shell({ base, titleKey, children, useDashboardNavigation = false }) {
+  const t = useT()
+  if (base === '/school') {
+    if (useDashboardNavigation) return <DashboardLayout>{children}</DashboardLayout>
+    const navigationItems = schoolNav(base).map((item) => ({
+      text: t(item.key),
+      path: item.to,
+      icon: item.icon,
+    }))
+    return <DashboardLayout navigationItems={navigationItems}>{children}</DashboardLayout>
+  }
   return <DashboardShell titleKey={titleKey} items={schoolNav(base)}>{children}</DashboardShell>
 }
 
@@ -177,38 +188,53 @@ export function TeachersPage() {
   const [branches, setBranches] = useState([])
   useEffect(() => {
     platformApi.get('/school/branches', { params: { page: 1, page_size: 100 } })
-      .then((r) => setBranches(extractPaginatedResponse(r, 'branches').items))
+      .then((r) => setBranches(extractPaginatedResponse(r, 'branches').items.filter((b) => b.isActive)))
       .catch(() => setBranches([]))
   }, [])
   const [form, setForm] = useState({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '', branchId: '' })
+  const [editing, setEditing] = useState(null)
+  const branchOptions = editing?.branch && !branches.some((b) => b.id === editing.branch.id) ? [...branches, editing.branch] : branches
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setFe({}); setMsg('')
-    try { await platformApi.post('/school/teachers', { ...form, branchId: form.branchId ? Number(form.branchId) : null }); setForm({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '', branchId: '' }); reload() }
+    try {
+      if (editing) {
+        await platformApi.put(`/school/teachers/${editing.id}`, { fullName: form.fullName, email: form.email, phoneNumber: form.phoneNumber, subject: form.subject, branchId: form.branchId ? Number(form.branchId) : null })
+      } else {
+        await platformApi.post('/school/teachers', { ...form, branchId: form.branchId ? Number(form.branchId) : null })
+      }
+      setForm({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '', branchId: '' }); setEditing(null); setMsg('Saved: teacher record.'); reload()
+    }
     catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
   }
+  const startEdit = (teacher) => {
+    setEditing(teacher)
+    setForm({ fullName: teacher.name || '', username: '', email: teacher.email || '', phoneNumber: teacher.phone || '', password: '', subject: teacher.subject || '', branchId: teacher.branchId ? String(teacher.branchId) : '' })
+    setFe({}); setMsg('')
+  }
+  const cancelEdit = () => { setEditing(null); setForm({ fullName: '', username: '', email: '', phoneNumber: '', password: '', subject: '', branchId: '' }); setFe({}); setMsg('') }
   return (
     <Shell base="/school" titleKey="teachers">
       <div className="space-y-6">
-        <Card title={t('add_teacher')}>
+        <Card title={editing ? t('edit_user') : t('add_teacher')}>
           <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
             <Field label={t('f_fullName')} error={fe.fullName}><input required className={inputCls(fe.fullName)} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
-            <Field label={t('f_username')} error={fe.username}><input required className={inputCls(fe.username)} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></Field>
+            {!editing && <Field label={t('f_username')} error={fe.username}><input required className={inputCls(fe.username)} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></Field>}
             <Field label={t('f_email')} error={fe.email}><input required type="email" className={inputCls(fe.email)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
             <Field label={t('f_phone')} error={fe.phoneNumber}><input className={inputCls(fe.phoneNumber)} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} /></Field>
-            <Field label={t('f_password')} error={fe.password}><input required type="password" autoComplete="new-password" className={inputCls(fe.password)} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+            {!editing && <Field label={t('f_password')} error={fe.password}><input required type="password" autoComplete="new-password" className={inputCls(fe.password)} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>}
             <Field label={t('subject')} error={fe.subject}><input className={inputCls(fe.subject)} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>
-            <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
-            <div className="sm:col-span-3"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_teacher')}</PrimaryButton>{msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}</div>
+            <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{branchOptions.map((b) => <option key={b.id} value={b.id}>{b.name}{!b.isActive ? ` (${t('inactive')})` : ''}</option>)}</select>{!branches.length && <p className="mt-1 text-xs text-slate-500">No active branches. <Link to="/branches" className="font-semibold text-violet-700 underline">Manage branches</Link></p>}</Field>
+            <div className="flex items-end gap-3 sm:col-span-3"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {editing ? t('save') : t('add_teacher')}</PrimaryButton>{editing && <GhostButton type="button" onClick={cancelEdit}>{t('cancel')}</GhostButton>}{msg && <span className={`ms-3 text-sm ${msg.startsWith('Saved:') ? 'text-emerald-700' : 'text-rose-600'}`}>{msg}</span>}</div>
           </form>
         </Card>
         <Card title={t('teachers')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !teachers.length ? <EmptyState /> : (
             <>
               <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
-                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_email')}</th><th className="px-5 py-3">{t('f_phone')}</th><th className="px-5 py-3">{t('subject')}</th><th className="px-5 py-3">{t('f_branch')}</th></tr></thead>
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_email')}</th><th className="px-5 py-3">{t('f_phone')}</th><th className="px-5 py-3">{t('subject')}</th><th className="px-5 py-3">{t('f_branch')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
                 <tbody className="divide-y divide-slate-100">{teachers.map((x) => (
-                  <tr key={x.id}><td className="px-5 py-3 font-medium text-slate-900">{x.name}</td><td className="px-5 py-3 text-slate-600">{x.email || '—'}</td><td className="px-5 py-3 text-slate-600">{x.phone || '—'}</td><td className="px-5 py-3 text-slate-600">{x.subject || '—'}</td><td className="px-5 py-3 text-slate-600">{x.branch?.name || '—'}</td></tr>
+                  <tr key={x.id}><td className="px-5 py-3 font-medium text-slate-900">{x.name}</td><td className="px-5 py-3 text-slate-600">{x.email || '—'}</td><td className="px-5 py-3 text-slate-600">{x.phone || '—'}</td><td className="px-5 py-3 text-slate-600">{x.subject || '—'}</td><td className="px-5 py-3 text-slate-600">{x.branch?.name || '—'}</td><td className="px-5 py-3"><GhostButton onClick={() => startEdit(x)}><Edit3 className="h-4 w-4" /></GhostButton></td></tr>
                 ))}</tbody></table></div>
               <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
             </>
@@ -235,15 +261,24 @@ export function ClassesFor({ base }) {
         .then((r) => setTeachers(extractPaginatedResponse(r, 'teachers').items))
         .catch(() => {})
       platformApi.get('/school/branches', { params: { page: 1, page_size: 100 } })
-        .then((r) => setBranches(extractPaginatedResponse(r, 'branches').items))
+        .then((r) => setBranches(extractPaginatedResponse(r, 'branches').items.filter((b) => b.isActive)))
         .catch(() => {})
     }
   }, [canEdit])
   const [form, setForm] = useState({ name: '', level: '', teacherId: '', branchId: '' })
+  const [editing, setEditing] = useState(null)
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
+  const branchOptions = editing?.branch && !branches.some((b) => b.id === editing.branch.id) ? [...branches, editing.branch] : branches
+  const startEdit = (c) => { setEditing(c); setForm({ name: c.name || '', level: c.level || '', teacherId: c.teacherId ? String(c.teacherId) : '', branchId: c.branchId ? String(c.branchId) : '' }); setFe({}); setMsg('') }
+  const cancelEdit = () => { setEditing(null); setForm({ name: '', level: '', teacherId: '', branchId: '' }); setFe({}); setMsg('') }
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setFe({}); setMsg('')
-    try { await platformApi.post('/school/classes', { name: form.name, level: form.level, teacherId: form.teacherId ? Number(form.teacherId) : null, branchId: form.branchId ? Number(form.branchId) : null, isActive: true }); setForm({ name: '', level: '', teacherId: '', branchId: '' }); reload() }
+    try {
+      const payload = { name: form.name, level: form.level, teacherId: form.teacherId ? Number(form.teacherId) : editing?.teacherId || null, branchId: form.branchId ? Number(form.branchId) : null, isActive: editing?.isActive ?? true }
+      if (editing) await platformApi.put(`/school/classes/${editing.id}`, payload)
+      else await platformApi.post('/school/classes', payload)
+      cancelEdit(); setMsg('Saved: class updated.'); reload()
+    }
     catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
   }
   const remove = async (c) => { if (!window.confirm(t('confirm_delete'))) return; await platformApi.delete(`/school/classes/${c.id}`); reload() }
@@ -251,14 +286,14 @@ export function ClassesFor({ base }) {
     <Shell base={base} titleKey="classes">
       <div className="space-y-6">
         {canEdit && (
-          <Card title={t('add_class')}>
+          <Card title={editing ? 'Edit class' : t('add_class')}>
             <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-4">
               <Field label={t('name')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label={t('level')} error={fe.level}><input className={inputCls(fe.level)} value={form.level} onChange={(e) => setForm({ ...form, level: e.target.value })} /></Field>
               <Field label={t('teacher')} error={fe.teacherId}><select className={inputCls(fe.teacherId)} value={form.teacherId} onChange={(e) => setForm({ ...form, teacherId: e.target.value })}><option value="">{t('none')}</option>{teachers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></Field>
-              <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>
-              <div className="flex items-end"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {t('add_class')}</PrimaryButton></div>
-              {msg && <p className="text-sm text-rose-600 sm:col-span-4">{msg}</p>}
+              <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{branchOptions.map((b) => <option key={b.id} value={b.id}>{b.name}{!b.isActive ? ` (${t('inactive')})` : ''}</option>)}</select>{!branches.length && <p className="mt-1 text-xs text-slate-500">No active branches. <Link to="/branches" className="font-semibold text-violet-700 underline">Manage branches</Link></p>}</Field>
+              <div className="flex items-end gap-2"><PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {editing ? t('save') : t('add_class')}</PrimaryButton>{editing && <GhostButton type="button" onClick={cancelEdit}>{t('cancel')}</GhostButton>}</div>
+              {msg && <p className={`text-sm sm:col-span-4 ${msg.startsWith('Saved:') ? 'text-emerald-700' : 'text-rose-600'}`}>{msg}</p>}
             </form>
           </Card>
         )}
@@ -268,7 +303,7 @@ export function ClassesFor({ base }) {
               <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
                 <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('level')}</th><th className="px-5 py-3">{t('teacher')}</th><th className="px-5 py-3">{t('f_branch')}</th>{canEdit && <th className="px-5 py-3">{t('actions')}</th>}</tr></thead>
                 <tbody className="divide-y divide-slate-100">{classes.map((c) => (
-                  <tr key={c.id}><td className="px-5 py-3 font-medium text-slate-900">{c.name}</td><td className="px-5 py-3 text-slate-600">{c.level || '—'}</td><td className="px-5 py-3 text-slate-600">{c.teacher?.name || '—'}</td><td className="px-5 py-3 text-slate-600">{c.branch?.name || '—'}</td>{canEdit && <td className="px-5 py-3"><GhostButton onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></td>}</tr>
+                  <tr key={c.id}><td className="px-5 py-3 font-medium text-slate-900">{c.name}</td><td className="px-5 py-3 text-slate-600">{c.level || '—'}</td><td className="px-5 py-3 text-slate-600">{c.teacher?.name || '—'}</td><td className="px-5 py-3 text-slate-600">{c.branch?.name || '—'}</td>{canEdit && <td className="px-5 py-3"><div className="flex gap-2"><GhostButton onClick={() => startEdit(c)}><Edit3 className="h-4 w-4" /></GhostButton><GhostButton onClick={() => remove(c)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton></div></td>}</tr>
                 ))}</tbody></table></div>
               <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
             </>
@@ -398,16 +433,17 @@ export function ReportsFor({ base }) {
 
 export function BranchesFor() {
   const t = useT()
-  const canEdit = true
   const [search, setSearch] = useState('')
-  const { items: branches, loading, error, reload } = usePaginatedApiData(
+  const { items: branches, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
     (pg) => platformApi.get('/school/branches', { params: { ...pg, search: search || undefined } }),
     { resetKey: search },
   )
   const [form, setForm] = useState({ name: '', code: '', address: '', phone: '', description: '', isActive: true })
   const [editId, setEditId] = useState(null)
+  const [formOpen, setFormOpen] = useState(false)
   const [fe, setFe] = useState({}); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('')
   const activeCount = branches.filter((b) => b.isActive).length
+  const resetForm = () => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null); setFe({}); setMsg(''); setFormOpen(false) }
 
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setFe({}); setMsg('')
@@ -417,34 +453,41 @@ export function BranchesFor() {
       } else {
         await platformApi.post('/school/branches', form)
       }
-      setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null); reload()
+      setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null); setFe({}); setFormOpen(false); setMsg('Saved: branch updated.'); reload()
     } catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
   }
   const remove = async (id) => {
     if (!window.confirm(t('confirm_delete'))) return
-    await platformApi.delete(`/school/branches/${id}`); reload()
+    setMsg('')
+    try { await platformApi.delete(`/school/branches/${id}`); setMsg('Saved: branch deleted.'); reload() }
+    catch (err) { setMsg(errMessage(err)) }
   }
   const toggle = async (b) => {
-    try { await platformApi.post(`/school/branches/${b.id}/toggle`); reload() } catch (err) { setMsg(errMessage(err)) }
+    setMsg('')
+    try { await platformApi.post(`/school/branches/${b.id}/toggle`); setMsg('Saved: branch status updated.'); reload() } catch (err) { setMsg(errMessage(err)) }
   }
-  const startEdit = (b) => { setForm({ name: b.name, code: b.code, address: b.address || '', phone: b.phone || '', description: b.description || '', isActive: b.isActive }); setEditId(b.id) }
+  const startEdit = (b) => { setForm({ name: b.name, code: b.code, address: b.address || '', phone: b.phone || '', description: b.description || '', isActive: b.isActive }); setEditId(b.id); setFormOpen(true); setFe({}); setMsg('') }
   return (
-    <Shell base="/school" titleKey="branches">
+    <Shell base="/school" titleKey="branches" useDashboardNavigation>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="grid gap-2 sm:grid-cols-3 text-sm">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('total_branches')}</div><div className="font-semibold text-slate-800">{branches.length}</div></div>
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-100"><div className="text-xs text-emerald-400 uppercase mb-1">{t('active_branches')}</div><div className="font-semibold text-emerald-800">{activeCount}</div></div>
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-100"><div className="text-xs text-slate-400 uppercase mb-1">{t('inactive_branches')}</div><div className="font-semibold text-slate-800">{branches.length - activeCount}</div></div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-xl font-semibold text-slate-900">Branch Management</h2>
+            <p className="mt-1 text-sm text-slate-500">Create and manage locations for your school.</p>
           </div>
-          {canEdit && <PrimaryButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('add_branch')}</PrimaryButton>}
+          <PrimaryButton type="button" onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null); setFormOpen(true); setFe({}); setMsg('') }}><Plus className="h-4 w-4" /> {t('add_branch')}</PrimaryButton>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Card><div className="p-4"><p className="text-xs uppercase tracking-wide text-slate-500">{t('total_branches')}</p><p className="mt-1 text-2xl font-semibold text-slate-900">{pagination?.total_items ?? branches.length}</p></div></Card>
+          <Card><div className="p-4"><p className="text-xs uppercase tracking-wide text-slate-500">Active on this page</p><p className="mt-1 text-2xl font-semibold text-emerald-700">{activeCount}</p></div></Card>
+          <Card><div className="p-4"><p className="text-xs uppercase tracking-wide text-slate-500">Inactive on this page</p><p className="mt-1 text-2xl font-semibold text-slate-700">{branches.filter((b) => !b.isActive).length}</p></div></Card>
         </div>
 
-      {canEdit && (
+      {formOpen && (
         <Card title={editId ? t('edit_branch') : t('add_branch')}>
           <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
             <Field label={t('f_branchName')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
-            <Field label={t('f_branchCode')} error={fe.code}><input required className={inputCls(fe.code)} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>
+            <Field label={t('f_branchCode')} error={fe.code}><input required maxLength={64} className={inputCls(fe.code)} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '') })} /></Field>
             <Field label={t('f_address')}><input className={inputCls()} value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} /></Field>
             <Field label={t('f_phone')}><input className={inputCls()} value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></Field>
             <Field label={t('f_description')}><textarea className={inputCls()} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })}></textarea></Field>
@@ -456,15 +499,17 @@ export function BranchesFor() {
             </Field>
             <div className="sm:col-span-3 flex items-end gap-3">
               <PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {editId ? t('save') : t('add_branch')}</PrimaryButton>
-              <GhostButton onClick={() => { setForm({ name: '', code: '', address: '', phone: '', description: '', isActive: true }); setEditId(null) }}>{t('cancel')}</GhostButton>
-              {msg && <span className="ms-3 text-sm text-rose-600">{msg}</span>}
+              <GhostButton type="button" onClick={resetForm}>{t('cancel')}</GhostButton>
+              {msg && <span className={`ms-3 text-sm ${msg.startsWith('Saved:') ? 'text-emerald-700' : 'text-rose-600'}`}>{msg}</span>}
             </div>
           </form>
         </Card>
       )}
 
         <Card title={t('branches')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input className={`${inputCls()} ps-9 h-9 w-64 text-sm`} placeholder={t('search')} value={search} onChange={(e) => setSearch(e.target.value)} /></span>}>
+          {msg && !formOpen && <p className={`px-5 pt-4 text-sm ${msg.startsWith('Saved:') ? 'text-emerald-700' : 'text-rose-600'}`} role={msg.startsWith('Saved:') ? 'status' : 'alert'}>{msg}</p>}
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !branches.length ? <EmptyState /> : (
+            <>
             <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_branchCode')}</th><th className="px-5 py-3">{t('address')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
               <tbody className="divide-y divide-slate-100">{branches.map((b) => (
@@ -480,6 +525,8 @@ export function BranchesFor() {
                   </td>
                 </tr>
               ))}</tbody></table></div>
+              <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+            </>
           )}
         </Card>
       </div>

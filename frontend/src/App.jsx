@@ -551,7 +551,7 @@ function App() {
               <Route path="completion" element={<QuranCompletionList />} />
               <Route path="completion/list" element={<QuranCompletionList />} />
               <Route path="stopped" element={<QuranStoppedList />} />
-              <Route path="stopped/create" element={<QuranStoppedCreate />} />
+              <Route path="stopped/create" element={<Navigate to="/quran/stopped" replace state={{ openCreateStoppedModal: true }} />} />
               <Route path="class-report" element={<ViewDailyQuranRecords reportMode="class" />} />
               <Route path="student-report" element={<ViewDailyQuranRecords reportMode="student" />} />
               <Route path="*" element={<Navigate to="daily-recording" replace />} />

@@ -135,6 +135,81 @@ func TestBranchOnClassAndTeacher(t *testing.T) {
 	}
 }
 
+func TestBranchTeacherEditAndSafeDelete(t *testing.T) {
+	a := setup(t)
+	token, _ := a.registerAndApprove(t, "branchteacher", "branchteacher@test.so", "Branch Teacher School")
+	otherToken, _ := a.registerAndApprove(t, "branchteacherother", "branchteacherother@test.so", "Other Branch Teacher School")
+	code, res := a.do(t, "POST", "/api/v1/school/branches", token, branchBody("North", "north-1"))
+	if code != 201 {
+		t.Fatalf("create branch: %d %v", code, res)
+	}
+	branchID := data(t, res)["branch"].(map[string]interface{})["id"].(float64)
+	code, _ = a.do(t, "POST", "/api/v1/school/teachers", otherToken, map[string]interface{}{
+		"fullName": "Foreign Branch Teacher", "username": "foreignbranchteacher", "email": "foreignbranchteacher@test.so",
+		"password": "Passw0rd123", "branchId": branchID,
+	})
+	if code != 422 {
+		t.Fatalf("teacher assigned to another school's branch: want 422 got %d", code)
+	}
+
+	code, res = a.do(t, "POST", "/api/v1/school/teachers", token, map[string]interface{}{
+		"fullName": "Branch Teacher", "username": "branchteacher1", "email": "branchteacher1@test.so",
+		"phoneNumber": "+252610000001", "password": "Passw0rd123", "subject": "Quran", "branchId": branchID,
+	})
+	if code != 201 {
+		t.Fatalf("create teacher: %d %v", code, res)
+	}
+	teacherID := data(t, res)["teacher"].(map[string]interface{})["id"].(float64)
+
+	code, _ = a.do(t, "DELETE", fmt.Sprintf("/api/v1/school/branches/%.0f", branchID), token, nil)
+	if code != 422 {
+		t.Fatalf("delete branch assigned to teacher: want 422 got %d", code)
+	}
+
+	code, res = a.do(t, "PUT", fmt.Sprintf("/api/v1/school/teachers/%.0f", teacherID), token, map[string]interface{}{
+		"fullName": "Branch Teacher Updated", "email": "branchteacher1@test.so", "phoneNumber": "+252610000002", "subject": "Hifdh", "branchId": nil,
+	})
+	if code != 200 {
+		t.Fatalf("update teacher assignment: %d %v", code, res)
+	}
+
+	code, _ = a.do(t, "DELETE", fmt.Sprintf("/api/v1/school/branches/%.0f", branchID), token, nil)
+	if code != 200 {
+		t.Fatalf("delete unassigned branch: want 200 got %d", code)
+	}
+}
+
+func TestBranchValidationAndCodeNormalization(t *testing.T) {
+	a := setup(t)
+	token, _ := a.registerAndApprove(t, "branchvalidate", "branchvalidate@test.so", "Branch Validation School")
+
+	code, res := a.do(t, "POST", "/api/v1/school/branches", token, branchBody("North", " north-1 "))
+	if code != 201 {
+		t.Fatalf("create normalized branch: %d %v", code, res)
+	}
+	branchID := data(t, res)["branch"].(map[string]interface{})["id"].(float64)
+	if got := data(t, res)["branch"].(map[string]interface{})["code"]; got != "NORTH-1" {
+		t.Fatalf("expected normalized code NORTH-1, got %v", got)
+	}
+	code, res = a.do(t, "POST", "/api/v1/school/branches", token, branchBody("South", "SOUTH"))
+	if code != 201 {
+		t.Fatalf("create second branch: %d %v", code, res)
+	}
+
+	code, _ = a.do(t, "POST", "/api/v1/school/branches", token, branchBody("Invalid", "bad code"))
+	if code != 422 {
+		t.Fatalf("invalid code: want 422 got %d", code)
+	}
+	code, _ = a.do(t, "PUT", fmt.Sprintf("/api/v1/school/branches/%.0f", branchID), token, branchBody(" ", "VALID"))
+	if code != 422 {
+		t.Fatalf("blank name update: want 422 got %d", code)
+	}
+	code, _ = a.do(t, "PUT", fmt.Sprintf("/api/v1/school/branches/%.0f", branchID), token, branchBody("North", "south"))
+	if code != 422 {
+		t.Fatalf("duplicate code update: want 422 got %d", code)
+	}
+}
+
 func TestHistoricalBranchSnapshot(t *testing.T) {
 	a := setup(t)
 	tokenA, _ := a.registerAndApprove(t, "ownerD", "ownerd@test.so", "School D")

@@ -172,29 +172,36 @@ func migrateBranches(db *gorm.DB) error {
 		return err
 	}
 	for _, sch := range schools {
-		var count int64
-		db.Model(&models.Branch{}).Where("school_id = ?", sch.ID).Count(&count)
-		if count > 0 {
-			continue
-		}
-		code := "MAIN"
-		for i := 1; i <= 10; i++ {
-			var n int64
-			db.Model(&models.Branch{}).Where("school_id = ? AND code = ?", sch.ID, code).Count(&n)
-			if n == 0 {
-				break
+		var b models.Branch
+		err := db.Where("school_id = ?", sch.ID).
+			Order("CASE WHEN code = 'MAIN' THEN 0 ELSE 1 END").Order("id ASC").First(&b).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			code := "MAIN"
+			for i := 1; i <= 10; i++ {
+				var n int64
+				if err := db.Model(&models.Branch{}).Where("school_id = ? AND code = ?", sch.ID, code).Count(&n).Error; err != nil {
+					return err
+				}
+				if n == 0 {
+					break
+				}
+				code = fmt.Sprintf("MAIN%d", i)
 			}
-			code = fmt.Sprintf("MAIN%d", i)
-		}
-		b := models.Branch{SchoolID: sch.ID, Code: code, Name: "Main Branch",
-			Description: "Default branch created during multi-branch migration. Pre-existing classes, teachers and academic records of this school were assigned here.", IsActive: true}
-		if err := db.Create(&b).Error; err != nil {
+			b = models.Branch{SchoolID: sch.ID, Code: code, Name: "Main Branch",
+				Description: "Default branch created during multi-branch migration. Pre-existing classes, teachers and academic records of this school were assigned here.", IsActive: true}
+			if err := db.Create(&b).Error; err != nil {
+				return err
+			}
+		} else if err != nil {
 			return err
 		}
 		if err := db.Exec("UPDATE classes SET branch_id = ? WHERE school_id = ? AND branch_id IS NULL", b.ID, sch.ID).Error; err != nil {
 			return err
 		}
 		if err := db.Exec("UPDATE teachers SET branch_id = ? WHERE school_id = ? AND branch_id IS NULL", b.ID, sch.ID).Error; err != nil {
+			return err
+		}
+		if err := db.Exec("UPDATE users SET branch_id = ? WHERE school_id = ? AND branch_id IS NULL AND EXISTS (SELECT 1 FROM teachers WHERE teachers.user_id = users.id AND teachers.school_id = ? AND teachers.branch_id = ?)", b.ID, sch.ID, sch.ID, b.ID).Error; err != nil {
 			return err
 		}
 	}

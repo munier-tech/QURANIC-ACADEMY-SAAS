@@ -54,20 +54,36 @@ export default function HolidayWarningHost() {
   };
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="w-full max-w-md rounded-2xl border border-[#E9E4F2] bg-white p-6 shadow-2xl"
+      >
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-amber-600">
-            <FiAlertTriangle className="h-5 w-5" />
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+            <FiAlertTriangle className="h-6 w-6" />
           </span>
           <div className="flex-1">
-            <h3 className="text-lg font-bold text-gray-900">{t.title}{detail.name ? ` · ${detail.name}` : ''}</h3>
-            <p className="mt-1 text-sm text-gray-600">{messageFor(t, detail)}</p>
+            <h3 className="text-xl font-bold text-[#1F1B2E]">
+              {t.title}{detail.name ? ` · ${detail.name}` : ''}
+            </h3>
+            <p className="mt-2 text-base font-medium text-[#6E6782]">{messageFor(t, detail)}</p>
           </div>
         </div>
-        <div className="mt-5 flex justify-end gap-3">
-          <button onClick={() => close(false)} className="rounded-xl bg-rose-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-rose-700">{t.stop}</button>
-          <button onClick={() => close(true)} className="rounded-xl border-2 border-stone-300 px-5 py-2.5 text-sm font-bold text-stone-700 hover:bg-stone-100">{t.ignore}</button>
+        <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <button
+            onClick={() => close(true)}
+            className="min-h-[52px] rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8]"
+          >
+            {t.ignore}
+          </button>
+          <button
+            onClick={() => close(false)}
+            className="min-h-[52px] rounded-xl bg-rose-600 px-6 text-base font-bold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-700"
+          >
+            {t.stop}
+          </button>
         </div>
       </div>
     </div>

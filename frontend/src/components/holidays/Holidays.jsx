@@ -89,6 +89,17 @@ const fmtDate = (v) => {
   return Number.isNaN(d.getTime()) ? '—' : `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 };
 
+/* ----------------------------- shared styles ----------------------------- */
+const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
+const inputCls =
+  'w-full min-h-[52px] rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition placeholder:font-normal placeholder:text-[#6E6782] focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15 disabled:cursor-not-allowed disabled:bg-[#F7F5FA] disabled:opacity-60';
+const thCls = 'px-4 py-3.5 text-left text-sm font-bold uppercase tracking-wide text-[#6E6782]';
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
+
 const Holidays = () => {
   const { language } = useTeacherLanguage();
   const t = DICT[language] || DICT.so;
@@ -219,68 +230,71 @@ const Holidays = () => {
   }));
 
   return (
-    <div dir={dir} className="min-h-screen bg-gradient-to-b from-emerald-50/60 via-white to-white">
-      <div className="container mx-auto max-w-7xl px-4 py-8">
+    <div dir={dir} className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <FiCalendar className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{t.title}</h1>
+                <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">{t.weekdaysNote}</p>
+              </div>
+            </div>
 
-        {/* Header */}
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-lg shadow-emerald-700/30">
-              <FiCalendar className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-emerald-950">{t.title}</h1>
-              <p className="text-sm font-medium text-emerald-800">{t.weekdaysNote}</p>
-            </div>
+            <button
+              onClick={openCreate}
+              className={primaryBtnCls}
+            >
+              <FiPlus className="h-5 w-5" />
+              {t.add}
+            </button>
           </div>
-
-          <button
-            onClick={openCreate}
-            className="group inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-emerald-700/30 transition hover:from-emerald-800 hover:to-emerald-900 hover:shadow-emerald-800/40 active:scale-[0.98]"
-          >
-            <FiPlus className="h-4 w-4 transition group-hover:rotate-90" />
-            {t.add}
-          </button>
         </div>
+      </header>
 
-        {/* Decorative ayah-style banner */}
-        <div className="mb-5 overflow-hidden rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-700 via-emerald-800 to-emerald-900 px-5 py-4 shadow-sm">
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        {/* Weekdays note */}
+        <div className="rounded-2xl border border-[#E9E4F2] bg-[#F3EFFA] px-5 py-4">
           <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-medium text-white">
+            <p className="text-base font-medium text-[#6D4AA8]">
               ✦ &nbsp;{t.weekdaysNote}&nbsp; ✦
             </p>
             <div className="hidden gap-1 sm:flex">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300/80" />
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300/60" />
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-300/40" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6D4AA8]/80" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6D4AA8]/60" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#6D4AA8]/40" />
             </div>
           </div>
         </div>
 
         {/* Table card */}
-        <div className="overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm shadow-emerald-900/10">
+        <div className={`${cardCls} overflow-hidden`}>
           <div className="overflow-x-auto">
-            <table className="qa-table min-w-full divide-y divide-emerald-200 text-sm">
+            <table className="qa-table min-w-full divide-y divide-[#E9E4F2] text-base">
               <thead>
-                <tr className="bg-emerald-100/70 text-left text-[11px] font-bold uppercase tracking-wider text-emerald-950">
-                  <th className="px-4 py-3.5">{t.colReg}</th>
-                  <th className="px-4 py-3.5">{t.colType}</th>
-                  <th className="px-4 py-3.5">{t.colYear}</th>
-                  <th className="px-4 py-3.5">{t.colDuration}</th>
-                  <th className="px-4 py-3.5">{t.colStart}</th>
-                  <th className="px-4 py-3.5">{t.colReturn}</th>
-                  <th className="px-4 py-3.5">{t.colScope}</th>
-                  <th className="px-4 py-3.5 text-center">{t.active}</th>
-                  <th className="px-4 py-3.5 text-right"> </th>
+                <tr className="bg-[#F3EFFA] text-left">
+                  <th className={thCls}>{t.colReg}</th>
+                  <th className={thCls}>{t.colType}</th>
+                  <th className={thCls}>{t.colYear}</th>
+                  <th className={thCls}>{t.colDuration}</th>
+                  <th className={thCls}>{t.colStart}</th>
+                  <th className={thCls}>{t.colReturn}</th>
+                  <th className={thCls}>{t.colScope}</th>
+                  <th className={`${thCls} text-center`}>{t.active}</th>
+                  <th className={`${thCls} text-right`}> </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-emerald-100">
+              <tbody className="divide-y divide-[#E9E4F2]">
                 {loading && holidays.length === 0 ? (
                   <tr>
                     <td colSpan="9" className="px-4 py-14 text-center">
-                      <div className="mx-auto flex max-w-xs flex-col items-center gap-3 text-emerald-800">
-                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700" />
-                        <span className="text-sm font-medium">{t.loadError}</span>
+                      <div className="mx-auto flex max-w-xs flex-col items-center gap-3 text-[#6E6782]">
+                        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#E9E4F2] border-t-[#6D4AA8]" />
+                        <span className="text-base font-medium">{t.loadError}</span>
                       </div>
                     </td>
                   </tr>
@@ -288,31 +302,31 @@ const Holidays = () => {
                   <tr>
                     <td colSpan="9" className="px-4 py-14 text-center">
                       <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8]">
                           <FiCalendar className="h-7 w-7" />
                         </div>
-                        <p className="text-sm font-medium text-emerald-900">{t.noData}</p>
+                        <p className="text-base font-medium text-[#6E6782]">{t.noData}</p>
                       </div>
                     </td>
                   </tr>
                 ) : holidays.map((h) => (
-                  <tr key={h._id} className="group transition hover:bg-emerald-50/70">
-                    <td className="px-4 py-3.5 text-emerald-900">{fmtDate(h.registrationDate)}</td>
+                  <tr key={h._id} className="group transition hover:bg-[#F3EFFA]/60">
+                    <td className="px-4 py-3.5 text-base text-[#6E6782]">{fmtDate(h.registrationDate)}</td>
                     <td className="px-4 py-3.5">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-950">
-                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+                      <span className="inline-flex items-center gap-1.5 text-base font-semibold text-[#1F1B2E]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[#6D4AA8]" />
                         {h.name || h.type}
                       </span>
                     </td>
-                    <td className="px-4 py-3.5 text-emerald-900">{h.academicYear?.name || '—'}</td>
-                    <td className="px-4 py-3.5 text-emerald-900">{h.duration}</td>
-                    <td className="px-4 py-3.5 font-semibold text-emerald-950">{fmtDate(h.startDate)}</td>
-                    <td className="px-4 py-3.5 font-semibold text-emerald-950">{fmtDate(h.returnDate)}</td>
+                    <td className="px-4 py-3.5 text-base text-[#6E6782]">{h.academicYear?.name || '—'}</td>
+                    <td className="px-4 py-3.5 text-base text-[#6E6782]">{h.duration}</td>
+                    <td className="px-4 py-3.5 text-base font-semibold text-[#1F1B2E]">{fmtDate(h.startDate)}</td>
+                    <td className="px-4 py-3.5 text-base font-semibold text-[#1F1B2E]">{fmtDate(h.returnDate)}</td>
                     <td className="px-4 py-3.5">
                       {h.scope === 'madarasa'
-                        ? <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">{t.madarasa}</span>
+                        ? <span className="rounded-full bg-[#F3EFFA] px-2.5 py-1 text-sm font-semibold text-[#6D4AA8]">{t.madarasa}</span>
                         : (
-                          <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">
+                          <span className="rounded-full bg-[#F3EFFA] px-2.5 py-1 text-sm font-semibold text-[#6D4AA8]">
                             {t.fasallo}{(h.classes || []).length ? ` (${(h.classes || []).map((c) => c.name).join(', ')})` : ''}
                           </span>
                         )}
@@ -320,20 +334,20 @@ const Holidays = () => {
                     <td className="px-4 py-3.5 text-center">
                       <button
                         onClick={() => toggleActive(h)}
-                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold transition ${
                           h.isActive
-                            ? 'bg-emerald-100 text-emerald-900 hover:bg-emerald-200'
+                            ? 'bg-[#F3EFFA] text-[#6D4AA8] hover:bg-[#EDE7F8]'
                             : 'bg-rose-100 text-rose-800 hover:bg-rose-200'
                         }`}
                       >
-                        <span className={`h-1.5 w-1.5 rounded-full ${h.isActive ? 'bg-emerald-600' : 'bg-rose-600'}`} />
+                        <span className={`h-1.5 w-1.5 rounded-full ${h.isActive ? 'bg-[#6D4AA8]' : 'bg-rose-600'}`} />
                         {h.isActive ? t.active : t.inactive}
                       </button>
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <button
                         onClick={() => openEdit(h)}
-                        className="rounded-lg p-2 text-emerald-700 opacity-0 transition hover:bg-emerald-100 hover:text-emerald-900 group-hover:opacity-100"
+                        className="rounded-lg p-2 text-[#6D4AA8] opacity-0 transition hover:bg-[#F3EFFA] hover:text-[#5A3C8E] group-hover:opacity-100"
                         aria-label={t.edit}
                       >
                         <FiEdit2 className="h-4 w-4" />
@@ -345,30 +359,30 @@ const Holidays = () => {
             </table>
           </div>
         </div>
-      </div>
+      </main>
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-emerald-950/50 p-4 backdrop-blur-sm" dir={dir}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" dir={dir}>
           <form
             onSubmit={save}
-            className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-2xl border border-emerald-200 bg-white p-6 shadow-2xl shadow-emerald-950/30"
+            className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-2xl border border-[#E9E4F2] bg-white p-6 shadow-2xl"
           >
             {/* Modal header */}
-            <div className="flex items-start justify-between gap-3 border-b border-emerald-200 pb-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E9E4F2] pb-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md shadow-emerald-700/25">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                   <FiCalendar className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-emerald-950">{t.registration}</h3>
-                  <p className="text-xs font-medium text-emerald-800">{t.title}</p>
+                  <h3 className="text-xl font-bold text-[#1F1B2E]">{t.registration}</h3>
+                  <p className="text-sm font-medium text-[#6E6782]">{t.title}</p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-emerald-700 transition hover:bg-emerald-100 hover:text-emerald-900"
+                className="rounded-lg p-1.5 text-[#6E6782] transition hover:bg-[#F3EFFA] hover:text-[#6D4AA8]"
               >
                 <FiX className="h-5 w-5" />
               </button>
@@ -376,13 +390,13 @@ const Holidays = () => {
 
             {/* Type */}
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
+              <label className={labelCls}>
                 {t.type} <span className="text-rose-600">*</span>
               </label>
               <select
                 value={form.type}
                 onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))}
-                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 p-2.5 text-sm font-medium text-emerald-950 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25"
+                className={inputCls}
               >
                 {TYPES.map((ty) => <option key={ty} value={ty}>{ty}</option>)}
               </select>
@@ -390,26 +404,24 @@ const Holidays = () => {
 
             {/* Custom name */}
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
-                {t.customName}
-              </label>
+              <label className={labelCls}>{t.customName}</label>
               <input
                 value={form.name}
                 onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
                 placeholder={t.namePh}
-                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 p-2.5 text-sm font-medium text-emerald-950 placeholder:text-emerald-700/70 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25"
+                className={inputCls}
               />
             </div>
 
             {/* Academic year */}
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
+              <label className={labelCls}>
                 {t.academicYear} <span className="text-rose-600">*</span>
               </label>
               <select
                 value={form.academicYear}
                 onChange={(e) => setForm((p) => ({ ...p, academicYear: e.target.value }))}
-                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 p-2.5 text-sm font-medium text-emerald-950 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25"
+                className={inputCls}
               >
                 <option value="">—</option>
                 {years.map((y) => <option key={y._id} value={y._id}>{y.name}{y.isActive ? ' ✓' : ''}</option>)}
@@ -419,56 +431,54 @@ const Holidays = () => {
             {/* Duration + start */}
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
+                <label className={labelCls}>
                   {t.duration} <span className="text-rose-600">*</span>
                 </label>
                 <select
                   value={form.duration}
                   onChange={(e) => setForm((p) => ({ ...p, duration: e.target.value }))}
-                  className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 p-2.5 text-sm font-medium text-emerald-950 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25"
+                  className={inputCls}
                 >
                   {DURATIONS.map((d) => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
+                <label className={labelCls}>
                   {t.startDate} <span className="text-rose-600">*</span>
                 </label>
                 <input
                   type="date"
                   value={form.startDate}
                   onChange={(e) => setForm((p) => ({ ...p, startDate: e.target.value }))}
-                  className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 p-2.5 text-sm font-medium text-emerald-950 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25"
+                  className={inputCls}
                 />
               </div>
             </div>
 
             {/* Return date */}
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
-                {t.colReturn}
-              </label>
+              <label className={labelCls}>{t.colReturn}</label>
               <input
                 type="date"
                 value={returnPreview}
                 onChange={(e) => setForm((p) => ({ ...p, returnDate: e.target.value, returnOverride: true }))}
-                className="w-full rounded-xl border border-emerald-300 bg-emerald-50/40 p-2.5 text-sm font-medium text-emerald-950 outline-none transition focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25"
+                className={inputCls}
               />
             </div>
 
             {/* Scope */}
             <div>
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
+              <label className={labelCls}>
                 {t.scope} <span className="text-rose-600">*</span>
               </label>
               <div className="flex gap-3">
                 {['madarasa', 'fasallo'].map((s) => (
                   <label
                     key={s}
-                    className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border p-2.5 text-sm font-semibold transition ${
+                    className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border p-3 text-base font-semibold transition ${
                       form.scope === s
-                        ? 'border-emerald-600 bg-emerald-100 text-emerald-950 ring-1 ring-emerald-600/30'
-                        : 'border-emerald-300 text-emerald-800 hover:border-emerald-400 hover:bg-emerald-50'
+                        ? 'border-[#6D4AA8] bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#6D4AA8]/30'
+                        : 'border-[#E9E4F2] text-[#1F1B2E] hover:border-[#6D4AA8]/40 hover:bg-[#F3EFFA]'
                     }`}
                   >
                     <input
@@ -476,7 +486,7 @@ const Holidays = () => {
                       name="scope"
                       checked={form.scope === s}
                       onChange={() => setForm((p) => ({ ...p, scope: s }))}
-                      className="accent-emerald-700"
+                      className="accent-[#6D4AA8]"
                     />
                     {t[s]}
                   </label>
@@ -487,24 +497,22 @@ const Holidays = () => {
             {/* Classes */}
             {form.scope === 'fasallo' && (
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900">
-                  {t.selectClasses}
-                </label>
-                <div className="grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto rounded-xl border border-emerald-300 bg-emerald-50/30 p-2.5">
+                <label className={labelCls}>{t.selectClasses}</label>
+                <div className="grid max-h-40 grid-cols-2 gap-1.5 overflow-y-auto rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-2.5">
                   {classes.map((c) => (
                     <label
                       key={c._id}
-                      className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium transition ${
+                      className={`flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-base font-medium transition ${
                         form.classes.includes(c._id)
-                          ? 'bg-emerald-200 text-emerald-950'
-                          : 'text-emerald-800 hover:bg-emerald-100'
+                          ? 'bg-[#F3EFFA] text-[#6D4AA8]'
+                          : 'text-[#1F1B2E] hover:bg-[#F3EFFA]'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={form.classes.includes(c._id)}
                         onChange={() => toggleClass(c._id)}
-                        className="accent-emerald-700"
+                        className="accent-[#6D4AA8]"
                       />
                       {c.name}
                     </label>
@@ -514,14 +522,14 @@ const Holidays = () => {
             )}
 
             {/* Footer */}
-            <div className="flex items-center justify-between gap-3 border-t border-emerald-200 pt-4">
+            <div className="flex items-center justify-between gap-3 border-t border-[#E9E4F2] pt-4">
               <div className="flex gap-2">
                 {editing && (
                   <>
                     <button
                       type="button"
                       onClick={handleToggleActiveFromModal}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-[#F3EFFA] px-3 text-sm font-bold text-[#6D4AA8] transition hover:bg-[#EDE7F8]"
                     >
                       <FiPower className="h-3.5 w-3.5" />
                       {editing.isActive ? t.deactivate : t.activate}
@@ -529,7 +537,7 @@ const Holidays = () => {
                     <button
                       type="button"
                       onClick={handleDelete}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 px-3 py-2 text-xs font-bold text-rose-700 transition hover:bg-rose-50"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-rose-100 px-3 text-sm font-bold text-rose-700 transition hover:bg-rose-200"
                     >
                       <FiTrash2 className="h-3.5 w-3.5" />
                       {t.delete}
@@ -541,14 +549,14 @@ const Holidays = () => {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="rounded-xl border border-emerald-300 px-4 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100"
+                  className={secondaryBtnCls}
                 >
                   {t.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
-                  className="rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 px-5 py-2 text-sm font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300"
+                  className={primaryBtnCls}
                 >
                   {saving ? '...' : t.save}
                 </button>

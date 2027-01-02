@@ -81,23 +81,33 @@ export default function HolidayBanner() {
       : `${t.fasallo}: ${(h.classes || []).join(', ')}`;
 
   return (
-    <div className="fixed inset-0 z-[95] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl ring-1 ring-black/5">
+    <div className="fixed inset-0 z-[95] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+      <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl border border-[#E9E4F2] bg-white p-6 shadow-2xl">
         <div className="flex flex-col items-center text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-100 text-amber-600">
+          <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
             <FiAlertTriangle className="h-8 w-8" />
           </span>
-          <h2 className="mt-3 text-xl font-extrabold text-stone-900">{h.name}</h2>
-          <p className="mt-1 text-base font-bold text-amber-800">{message}</p>
-          <div className="mt-3 w-full rounded-2xl bg-stone-50 px-4 py-3 text-sm text-stone-600 ring-1 ring-stone-200">
-            <p><span className="font-semibold">{t.nooca}:</span> {h.type}</p>
-            <p><span className="font-semibold">{t.taariikhda}:</span> {fmt(h.startDate)}{h.endDate && h.endDate !== h.startDate ? ` → ${fmt(h.endDate)}` : ''}</p>
-            <p><span className="font-semibold">{t.scope}:</span> {scopeLabel}{!isMadrasa && !isWeekly && (h.classes || []).length ? ` (${(h.classes || []).join(', ')})` : ''}</p>
+          <h2 className="mt-3 text-2xl font-extrabold text-[#1F1B2E]">{h.name}</h2>
+          <p className="mt-2 text-base font-bold text-[#6D4AA8]">{message}</p>
+          <div className="mt-4 w-full rounded-2xl bg-[#F7F5FA] px-4 py-3 text-base text-[#6E6782] ring-1 ring-[#E9E4F2]">
+            <p><span className="font-semibold text-[#1F1B2E]">{t.nooca}:</span> {h.type}</p>
+            <p><span className="font-semibold text-[#1F1B2E]">{t.taariikhda}:</span> {fmt(h.startDate)}{h.endDate && h.endDate !== h.startDate ? ` → ${fmt(h.endDate)}` : ''}</p>
+            <p><span className="font-semibold text-[#1F1B2E]">{t.scope}:</span> {scopeLabel}{!isMadrasa && !isWeekly && (h.classes || []).length ? ` (${(h.classes || []).join(', ')})` : ''}</p>
           </div>
         </div>
         <div className="mt-5 flex gap-3">
-          <button onClick={handleIgnore} className="flex-1 rounded-xl border-2 border-stone-300 px-4 py-3 text-sm font-bold text-stone-700 hover:bg-stone-100">{t.ignore}</button>
-          <button onClick={handleOk} className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-rose-600/20 hover:bg-rose-700">{t.ok}</button>
+          <button
+            onClick={handleIgnore}
+            className="flex-1 rounded-xl bg-[#F3EFFA] px-4 py-3 text-base font-bold text-[#1F1B2E] transition hover:bg-[#EDE7F8]"
+          >
+            {t.ignore}
+          </button>
+          <button
+            onClick={handleOk}
+            className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-base font-bold text-white shadow-lg shadow-rose-600/20 transition hover:bg-rose-700"
+          >
+            {t.ok}
+          </button>
         </div>
       </div>
     </div>

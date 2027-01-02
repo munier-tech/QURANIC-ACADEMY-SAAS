@@ -37,7 +37,8 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
   const { classes, fetchClasses } = useClassesStore();
   const { students, fetchStudents } = useStudentsStore();
   const { t } = useTeacherLanguage();
-  const [selectedId, setSelectedId] = useState('');
+  const [selectedClassId, setSelectedClassId] = useState('');
+  const [selectedStudentId, setSelectedStudentId] = useState('');
   const [range, setRange] = useState(null);
   const [records, setRecords] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -55,27 +56,41 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
   }, [fetchClasses, fetchStudents]);
 
   const selectedStudent = useMemo(
-    () => students.find((student) => student._id === selectedId),
-    [students, selectedId]
+    () => students.find((student) => student._id === selectedStudentId),
+    [students, selectedStudentId]
   );
   const selectedClass = useMemo(
-    () => classes.find((item) => item._id === selectedId),
-    [classes, selectedId]
+    () => classes.find((item) => item._id === selectedClassId),
+    [classes, selectedClassId]
   );
+
+  const classStudents = useMemo(
+    () => students.filter(
+      (student) => student.isActive !== false
+        && String(student.class?._id || student.class) === String(selectedClassId)
+    ),
+    [students, selectedClassId]
+  );
+
+  const targetId = isClassReport ? selectedClassId : selectedStudentId;
 
   const applyRange = async (dateRange) => {
     setRange(dateRange);
     setError('');
     setRecords([]);
-    if (!selectedId) {
-      setError(isClassReport ? t('selectClassFirst') : t('selectStudentFirst'));
+    if (!targetId) {
+      setError(
+        isClassReport
+          ? t('selectClassFirst')
+          : (!selectedClassId ? t('selectClassFirst') : t('selectStudentFirst'))
+      );
       return;
     }
     setLoading(true);
     try {
       const url = moduleType === 'discipline'
-        ? `/discipline/report/${reportMode}/${selectedId}`
-        : `/lesson-records/report/${module.endpoint}/${reportMode}/${selectedId}`;
+        ? `/discipline/report/${reportMode}/${targetId}`
+        : `/lesson-records/report/${module.endpoint}/${reportMode}/${targetId}`;
       const response = await axios.get(url, {
         params: { startDate: dateRange.startDate, endDate: dateRange.endDate },
       });
@@ -117,6 +132,7 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
   );
 
   const reportTitle = `${t(moduleType)} — ${isClassReport ? t('classReport') : t('studentReport')}`;
+
   const getSubcisExportTable = (record) => ({
     headers: ['Magaca Ardayga', 'Xaaladda'],
     rows: (record.studentPerformances || []).map((performance) => {
@@ -128,6 +144,25 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
           : performance.studentStatus || '—';
       return [performance.student?.fullname || '—', status];
     }),
+  });
+
+  const getAllStudentsExportTable = () => ({
+    headers: [
+      t('date'),
+      t('student'),
+      t('classOrHalaqa'),
+      t('details'),
+      t('ayahs'),
+      t('remarks'),
+    ],
+    rows: rows.map((row) => [
+      dayjs(row.record.date).format('YYYY-MM-DD'),
+      row.student?.fullname || '—',
+      row.record.class?.name || row.record.halaqa?.name || row.student?.class?.name || '—',
+      row.reason || row.type || '—',
+      row.verses || '—',
+      row.notes || '—',
+    ]),
   });
 
   const getSurahNumber = (value) => {
@@ -143,6 +178,58 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
   const getSurahName = (value) => {
     const number = getSurahNumber(value);
     return QURAN_SURAHS.find((surah) => String(surah.number) === number)?.name || value || '';
+  };
+
+  // Look up the surah object by its number (as stored in editForm for subcis).
+  const surahByNumber = (num) => QURAN_SURAHS.find((item) => String(item.number) === String(num));
+
+  // Clamp/sanitize ayah input: strips non-digits and caps to the surah's ayahCount.
+  const sanitizeAyahInput = (raw, surah) => {
+    const digits = String(raw || '').replace(/[^\d]/g, '');
+    if (!digits) return '';
+    if (!surah) return digits;
+    const n = Number(digits);
+    if (!Number.isFinite(n) || n < 1) return '';
+    if (n > surah.ayahCount) return String(surah.ayahCount);
+    return String(n);
+  };
+
+  // Validation for the whole form before save. Returns error string or null.
+  const validateEditForm = () => {
+    if (!editForm) return null;
+
+    if (moduleType === 'tahdiid') {
+      for (const perf of editForm.studentPerformances) {
+        const hasAny = perf.currentSurah || perf.fromVerse || perf.endingSurah || perf.endingAyah;
+        if (!hasAny) continue;
+        const startSurah = QURAN_SURAHS.find((s) => s.name.toLowerCase() === String(perf.currentSurah || '').toLowerCase());
+        const endSurah = QURAN_SURAHS.find((s) => s.name.toLowerCase() === String(perf.endingSurah || '').toLowerCase());
+        if (!startSurah || !endSurah) return 'Hubi suuradda iyo aayadaha arday kasta.';
+        const from = Number(perf.fromVerse);
+        const to = Number(perf.endingAyah);
+        if (!Number.isInteger(from) || from < 1 || from > startSurah.ayahCount) {
+          return `Aayadda bilowga waa inay u dhexeeyso 1–${startSurah.ayahCount} (suuradda ${startSurah.name}).`;
+        }
+        if (!Number.isInteger(to) || to < 1 || to > endSurah.ayahCount) {
+          return `Aayadda dhammaadka waa inay u dhexeeyso 1–${endSurah.ayahCount} (suuradda ${endSurah.name}).`;
+        }
+      }
+      return null;
+    }
+
+    // subcis
+    const startSurah = surahByNumber(editForm.startingSurah);
+    const endSurah = surahByNumber(editForm.endingSurah);
+    if (!startSurah || !endSurah) return 'Dooro suuradda laga bilaabay iyo tan lagu joojiyey.';
+    const from = Number(editForm.fromVerse);
+    const to = Number(editForm.toVerse);
+    if (!Number.isInteger(from) || from < 1 || from > startSurah.ayahCount) {
+      return `Aayadda bilowga waa inay u dhexeeyso 1–${startSurah.ayahCount} (suuradda ${startSurah.name}).`;
+    }
+    if (!Number.isInteger(to) || to < 1 || to > endSurah.ayahCount) {
+      return `Aayadda dhammaadka waa inay u dhexeeyso 1–${endSurah.ayahCount} (suuradda ${endSurah.name}).`;
+    }
+    return null;
   };
 
   const openEdit = (record) => {
@@ -167,7 +254,7 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
     const normalizeStatus = (status) => {
       const normalized = String(status || '').trim().toLowerCase();
       if (normalized === 'gartay') return 'Gartay';
-      if (['garanwaayay', 'garan waayay', 'garanwaaye'].includes(normalized)) return 'Garanwaayay';
+      if (['garanwaayay', 'garan waayay', 'garan waaye'].includes(normalized)) return 'Garanwaayay';
       return '';
     };
     setEditForm({
@@ -211,29 +298,14 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
 
   const saveEdit = async () => {
     if (!editRecord || !editForm) return;
-    if (moduleType === 'tahdiid') {
-      const invalidPerformance = editForm.studentPerformances.find((performance) => {
-        if (!performance.currentSurah && !performance.fromVerse
-          && !performance.endingSurah && !performance.endingAyah) return false;
-        const startSurah = QURAN_SURAHS.find((surah) => (
-          surah.name.toLowerCase() === performance.currentSurah.toLowerCase()
-        ));
-        const endSurah = QURAN_SURAHS.find((surah) => (
-          surah.name.toLowerCase() === performance.endingSurah.toLowerCase()
-        ));
-        return !startSurah || !endSurah
-          || !Number.isInteger(Number(performance.fromVerse))
-          || !Number.isInteger(Number(performance.endingAyah))
-          || Number(performance.fromVerse) < 1
-          || Number(performance.fromVerse) > startSurah.ayahCount
-          || Number(performance.endingAyah) < 1
-          || Number(performance.endingAyah) > endSurah.ayahCount;
-      });
-      if (invalidPerformance) {
-        setError('Hubi suuradda iyo aayadaha arday kasta.');
-        return;
-      }
 
+    const validationError = validateEditForm();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    if (moduleType === 'tahdiid') {
       setSavingEdit(true);
       setError('');
       try {
@@ -253,19 +325,10 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
       return;
     }
 
-    const startSurah = QURAN_SURAHS.find((item) => String(item.number) === editForm.startingSurah);
-    const endSurah = QURAN_SURAHS.find((item) => String(item.number) === editForm.endingSurah);
+    const startSurah = surahByNumber(editForm.startingSurah);
+    const endSurah = surahByNumber(editForm.endingSurah);
     const from = Number(editForm.fromVerse);
     const to = Number(editForm.toVerse);
-    if (!startSurah || !endSurah) {
-      setError('Dooro suuradda laga bilaabay iyo tan lagu joojiyey.');
-      return;
-    }
-    if (!Number.isInteger(from) || from < 1 || from > startSurah.ayahCount
-      || !Number.isInteger(to) || to < 1 || to > endSurah.ayahCount) {
-      setError('Dooro aayado sax ah oo ku dhex jira suuradaha la doortay.');
-      return;
-    }
 
     setSavingEdit(true);
     setError('');
@@ -305,7 +368,7 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
       setEditRecord(null);
       setEditForm(null);
     } catch (requestError) {
-      setError(apiErr(requestError, 'Diiwaanka lama cusboonaysiin karin.'));
+      setError(apiErr(requestError, 'Diiwaanka lama cusboonsiin karin.'));
     } finally {
       setSavingEdit(false);
     }
@@ -342,35 +405,71 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
       <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
         {/* Filter card */}
         <section className={`${cardCls} p-4 sm:p-6`}>
-          <label className={labelCls}>
-            {isClassReport ? t('selectClass') : t('selectStudent')}
-          </label>
-          <select
-            value={selectedId}
-            onChange={(event) => {
-              setSelectedId(event.target.value);
-              setRange(null);
-              setRecords([]);
-              setError('');
-            }}
-            className={`${inputCls} mb-4 max-w-xl`}
-          >
-            <option value="">{isClassReport ? t('selectClass') : t('selectStudent')}</option>
-            {(isClassReport ? classes : students.filter((student) => student.isActive !== false)).map((item) => (
-              <option key={item._id} value={item._id}>
-                {isClassReport ? item.name : `${item.fullname}${item.class?.name ? ` — ${item.class.name}` : ''}`}
-              </option>
-            ))}
-          </select>
-          <DateRangeFilter
-            title={t('reportingPeriod')}
-            onApply={applyRange}
-            disabled={loading}
-            languageAware
-          />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <label htmlFor="report-class" className={labelCls}>
+                {t('selectClass')}
+              </label>
+              <select
+                id="report-class"
+                value={selectedClassId}
+                onChange={(event) => {
+                  setSelectedClassId(event.target.value);
+                  setSelectedStudentId('');
+                  setRange(null);
+                  setRecords([]);
+                  setError('');
+                }}
+                className={inputCls}
+              >
+                <option value="">{t('selectClass')}</option>
+                {classes.map((cls) => (
+                  <option key={cls._id} value={cls._id}>{cls.name}</option>
+                ))}
+              </select>
+            </div>
+
+            {!isClassReport && (
+              <div>
+                <label htmlFor="report-student" className={labelCls}>
+                  {t('selectStudent')}
+                </label>
+                <select
+                  id="report-student"
+                  value={selectedStudentId}
+                  onChange={(event) => {
+                    setSelectedStudentId(event.target.value);
+                    setRange(null);
+                    setRecords([]);
+                    setError('');
+                  }}
+                  disabled={!selectedClassId}
+                  className={inputCls}
+                >
+                  <option value="">{t('selectStudent')}</option>
+                  {classStudents.map((student) => (
+                    <option key={student._id} value={student._id}>{student.fullname}</option>
+                  ))}
+                </select>
+                {selectedClassId && classStudents.length === 0 && (
+                  <p className="mt-2 text-sm font-medium text-[#6E6782]">
+                    {t('noStudentsInClass') || 'No students in this class.'}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="mt-4">
+            <DateRangeFilter
+              title={t('reportingPeriod')}
+              onApply={applyRange}
+              disabled={loading}
+              languageAware
+            />
+          </div>
         </section>
 
-        {/* Loading */}
         {loading && (
           <div className={`${cardCls} flex items-center justify-center gap-3 py-14 text-[#6E6782]`} role="status">
             <LoaderCircle className="h-5 w-5 animate-spin text-[#6D4AA8]" aria-hidden="true" />
@@ -378,21 +477,36 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
           </div>
         )}
 
-        {/* Error */}
         {error && !editRecord && (
           <p className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-base font-medium text-rose-700" role="alert">
             {error}
           </p>
         )}
 
-        {/* Results table */}
-        {range && selectedId && !loading && !error && (
+        {range && targetId && !loading && !error && (
           <section className={`${cardCls} overflow-hidden`}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9E4F2] px-5 py-4">
-              <h2 className="text-xl font-bold text-[#1F1B2E]">{reportTitle}</h2>
-              <span className="rounded-full bg-[#F3EFFA] px-3 py-1 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
-                {range.label} · {records.length} {t('records')}
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E9E4F2] px-5 py-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl font-bold text-[#1F1B2E]">{reportTitle}</h2>
+                <span className="rounded-full bg-[#F3EFFA] px-3 py-1 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                  {range.label} · {records.length} {t('records')}
+                </span>
+              </div>
+              {rows.length > 0 && (
+                <RecordExportActions
+                  title={`${reportTitle} — ${t('allStudents') || 'All Students'}`}
+                  subtitle={`${selectedClass?.name || ''} · ${range.label}`}
+                  fileName={`${moduleType}-all-students-${range.startDate}-${range.endDate}`}
+                  fields={[
+                    { label: t('class'), value: selectedClass?.name || '—' },
+                    { label: t('student'), value: isClassReport ? (t('allStudents') || 'All Students') : (selectedStudent?.fullname || '—') },
+                    { label: t('reportingPeriod'), value: range.label },
+                    { label: t('records'), value: String(records.length) },
+                    { label: t('rows'), value: String(rows.length) },
+                  ]}
+                  dataTable={getAllStudentsExportTable()}
+                />
+              )}
             </div>
             {rows.length === 0 ? (
               <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
@@ -605,7 +719,8 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                     { title: 'Halka Laga Bilaabay', surahKey: 'startingSurah', ayahKey: 'fromVerse' },
                     { title: 'Halka Lagu Joojiyey', surahKey: 'endingSurah', ayahKey: 'toVerse' },
                   ].map((position) => {
-                    const surah = QURAN_SURAHS.find((item) => String(item.number) === editForm[position.surahKey]);
+                    const surah = surahByNumber(editForm[position.surahKey]);
+                    const ayahValue = editForm[position.ayahKey] || '';
                     return (
                       <div key={position.surahKey} className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
                         <h3 className="mb-3 text-base font-bold text-[#1F1B2E]">{position.title}</h3>
@@ -629,17 +744,26 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                           </label>
                           <label className="block text-base font-semibold text-[#1F1B2E]">
                             Aayadda
-                            <select
-                              value={editForm[position.ayahKey]}
-                              onChange={(event) => setEditForm((current) => ({ ...current, [position.ayahKey]: event.target.value }))}
+                            <input
+                              type="number"
+                              inputMode="numeric"
+                              min={1}
+                              max={surah ? surah.ayahCount : undefined}
+                              step={1}
+                              value={ayahValue}
                               disabled={!surah}
+                              placeholder={surah ? `1 – ${surah.ayahCount}` : '-- Dooro suuradda --'}
+                              onChange={(event) => {
+                                const clean = sanitizeAyahInput(event.target.value, surah);
+                                setEditForm((current) => ({ ...current, [position.ayahKey]: clean }));
+                              }}
                               className={`${inputCls} mt-2`}
-                            >
-                              <option value="">-- Dooro --</option>
-                              {surah && Array.from({ length: surah.ayahCount }, (_, index) => (
-                                <option key={index + 1} value={index + 1}>{index + 1}</option>
-                              ))}
-                            </select>
+                            />
+                            {surah && (
+                              <span className="mt-1.5 block text-sm text-[#6E6782]">
+                                Suuradda {surah.name} waxay leedahay {surah.ayahCount} aayadood (1–{surah.ayahCount}).
+                              </span>
+                            )}
                           </label>
                         </div>
                       </div>
@@ -725,17 +849,26 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                               </label>
                               <label className="mt-3 block text-base font-semibold text-[#1F1B2E]">
                                 Aayadda
-                                <select
+                                <input
+                                  type="number"
+                                  inputMode="numeric"
+                                  min={1}
+                                  max={position.surahData ? position.surahData.ayahCount : undefined}
+                                  step={1}
                                   value={edited?.[position.ayahKey] || ''}
-                                  onChange={(event) => updateTahdiidPerformance(studentId, position.ayahKey, event.target.value)}
                                   disabled={!position.surahData}
+                                  placeholder={position.surahData ? `1 – ${position.surahData.ayahCount}` : '-- Dooro suuradda --'}
+                                  onChange={(event) => {
+                                    const clean = sanitizeAyahInput(event.target.value, position.surahData);
+                                    updateTahdiidPerformance(studentId, position.ayahKey, clean);
+                                  }}
                                   className={`${inputCls} mt-2`}
-                                >
-                                  <option value="">-- Dooro --</option>
-                                  {position.surahData && Array.from({ length: position.surahData.ayahCount }, (_, index) => (
-                                    <option key={index + 1} value={index + 1}>{index + 1}</option>
-                                  ))}
-                                </select>
+                                />
+                                {position.surahData && (
+                                  <span className="mt-1.5 block text-sm text-[#6E6782]">
+                                    Suuradda {position.surahData.name} waxay leedahay {position.surahData.ayahCount} aayadood (1–{position.surahData.ayahCount}).
+                                  </span>
+                                )}
                               </label>
                             </div>
                           ))}
