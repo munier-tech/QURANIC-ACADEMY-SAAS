@@ -107,7 +107,7 @@ var subscriptionSeedPlans = []models.SubscriptionPlan{
 	{
 		Code: "pro", Name: "Pro", PriceMinor: 0, Currency: "USD",
 		MaxStudents: 500, MaxTeachers: 10, MaxAdmins: 5,
-		Features: "student_records,attendance,quran_subcis,basic_reports,advanced_reports,bulk_student_import",
+		Features: "student_records,attendance,quran_subcis,basic_reports,advanced_reports,bulk_student_import,branches",
 		IsActive: true,
 	},
 }
