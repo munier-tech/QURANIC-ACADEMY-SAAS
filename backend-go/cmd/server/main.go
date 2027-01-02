@@ -52,6 +52,7 @@ func main() {
 
 	subs := &services.SubscriptionService{DB: db, Schools: schools, Audit: audit}
 	h := &handlers.Handler{
+		DB:           db,
 		Cfg: cfg, Users: users, Schools: schools, Apps: apps, Audit: audit, Tenant: tenant,
 		Auth:          &services.AuthService{DB: db, Users: users, Apps: apps, Audit: audit, Cfg: cfg, Notif: notif},
 		Platform:      &services.PlatformService{Cfg: cfg, DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif, Subscriptions: subs},

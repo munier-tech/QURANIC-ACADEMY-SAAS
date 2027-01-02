@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 
 	"quranic-academy/config"
 	"quranic-academy/locations"
@@ -18,6 +19,7 @@ import (
 )
 
 type Handler struct {
+	DB            *gorm.DB
 	Cfg           config.Config
 	Users         *repositories.UserRepo
 	Schools       *repositories.SchoolRepo

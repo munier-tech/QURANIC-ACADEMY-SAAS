@@ -74,6 +74,7 @@ func setup(t *testing.T) *testApp {
 	notif := &services.NotificationService{DB: db, Sender: services.LogSender{}}
 	subs := &services.SubscriptionService{DB: db, Schools: schools, Audit: audit}
 	h := &handlers.Handler{
+		DB: db,
 		Cfg: cfg, Users: users, Schools: schools, Apps: apps, Audit: audit, Tenant: tenant,
 		Auth:          &services.AuthService{DB: db, Users: users, Apps: apps, Audit: audit, Cfg: cfg, Notif: notif},
 		Platform:      &services.PlatformService{DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif, Subscriptions: subs},
