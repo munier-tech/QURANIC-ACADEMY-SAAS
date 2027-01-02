@@ -33,7 +33,7 @@ function schoolNav(base) {
     { to: `${base}/students`, key: 'students', icon: Users },
     ...(base === '/school' ? [{ to: '/school/teachers', key: 'teachers', icon: GraduationCap }] : []),
     { to: `${base}/classes`, key: 'classes', icon: BookOpen },
-    { to: `${base}/branches`, key: 'branches', icon: Building2 },
+    { to: '/branches', key: 'branches', icon: Building2 },
     { to: `${base}/attendance`, key: 'attendance', icon: CalendarCheck },
     { to: `${base}/quran`, key: 'quran', icon: BookMarked },
     { to: `${base}/reports`, key: 'reports', icon: FileText },
