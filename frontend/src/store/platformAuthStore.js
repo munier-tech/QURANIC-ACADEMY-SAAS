@@ -63,6 +63,12 @@ const usePlatformAuthStore = create((set) => ({
         const legacyOk = await useAuthStore.getState().checkAuth()
         if (legacyOk) {
           const u = useAuthStore.getState().user
+          // Exchange the legacy session for a platform access token so /api/v1 calls are authenticated.
+          try {
+            const refreshRes = await platformApi.post('/auth/refresh', {}, { _skipAuthRetry: true })
+            const token = refreshRes.data?.data?.token || refreshRes.data?.token
+            if (token) setAccessToken(token)
+          } catch { /* ignore; token may already be absent */ }
           set({ user: u, application: null, isAuthChecked: true })
           return true
         }
