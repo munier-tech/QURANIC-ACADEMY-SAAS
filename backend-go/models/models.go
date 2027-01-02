@@ -151,6 +151,20 @@ type SchoolSetting struct {
 // (tenant). Classes, teachers and academic records are scoped to a branch so a
 // school can never see another school's branches and records never leak across
 // branches of the same school except through explicit, validated reassignment.
+type WhatsAppMessage struct {
+	ID             uint      `gorm:"primaryKey" json:"id"`
+	SchoolID       *uint     `json:"school_id"`
+	RecipientPhone string    `gorm:"size:32;not null" json:"recipient_phone"`
+	NotificationType string  `gorm:"size:64;not null" json:"notification_type"`
+	RelatedID      string    `gorm:"size:64" json:"related_id"`
+	Content        string    `gorm:"type:text" json:"content"`
+	MessageID      string    `gorm:"size:128" json:"message_id"`
+	Status         string    `gorm:"size:32;default:pending" json:"status"`
+	Error          string    `gorm:"type:text" json:"error"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
 type Branch struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
 	SchoolID    uint      `gorm:"not null;index:idx_branch_school_code,priority:1" json:"schoolId"`

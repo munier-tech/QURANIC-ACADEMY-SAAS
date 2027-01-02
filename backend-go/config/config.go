@@ -61,6 +61,14 @@ type Config struct {
 	// UploadDir is where legacy file uploads (teacher pictures/certificates)
 	// are stored on disk and served at /uploads. Default: ./uploads
 	UploadDir string
+	// WhatsApp / Meta Cloud API (outbound notifications only)
+	WhatsAppEnabled             bool
+	WhatsAppAccessToken        string
+	WhatsAppPhoneNumberID      string
+	WhatsAppBusinessAccountID  string
+	WhatsAppAPIVersion         string
+	WhatsAppSupportPhoneNumber  string
+	WhatsAppSupportDisplayNumber string
 }
 
 func Load() Config {
@@ -138,6 +146,13 @@ func Load() Config {
 		SMTPPassword:       get("SMTP_PASSWORD", ""),
 		SMTPFrom:           get("SMTP_FROM", "no-reply@quranicacademy.so"),
 		SMTPUseTLS:         boolEnv("SMTP_TLS", true),
-		UploadDir:          get("UPLOAD_DIR", "uploads"),
+		UploadDir:                   get("UPLOAD_DIR", "uploads"),
+		WhatsAppEnabled:             boolEnv("WHATSAPP_ENABLED", false),
+		WhatsAppAccessToken:        get("WHATSAPP_ACCESS_TOKEN", ""),
+		WhatsAppPhoneNumberID:      get("WHATSAPP_PHONE_NUMBER_ID", ""),
+		WhatsAppBusinessAccountID:  get("WHATSAPP_BUSINESS_ACCOUNT_ID", ""),
+		WhatsAppAPIVersion:         get("WHATSAPP_API_VERSION", "v20.0"),
+		WhatsAppSupportPhoneNumber: get("WHATSAPP_SUPPORT_PHONE_NUMBER", ""),
+		WhatsAppSupportDisplayNumber: get("WHATSAPP_SUPPORT_DISPLAY_NUMBER", ""),
 	}
 }
