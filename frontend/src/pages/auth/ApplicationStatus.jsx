@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams, Link } from 'react-router-dom'
-import { Clock3, CheckCircle2, XCircle, Ban, RefreshCw, Loader2, LogOut } from 'lucide-react'
+import { Clock3, CheckCircle2, XCircle, Ban, RefreshCw, Loader2, LogOut, Phone, MessageCircle } from 'lucide-react'
 import platformApi from '../../services/platformApi'
 import usePlatformAuthStore, { homePathFor } from '../../store/platformAuthStore'
 import { useT } from '../../store/langStore'
@@ -21,6 +21,28 @@ function StatusCard({ icon: Icon, tone, title, desc, reference, extra }) {
         </div>
       )}
       {extra}
+    </div>
+  )
+}
+
+const SUPPORT_WA = (import.meta.env.VITE_SUPPORT_WA_NUMBER || '').replace(/^\+|[\s-]/g, '')
+const SUPPORT_TEL = (import.meta.env.VITE_SUPPORT_PHONE || '').replace(/^\+/, '')
+
+function SupportContacts() {
+  const t = useT()
+  const hasWa = SUPPORT_WA.length > 0
+  const hasTel = SUPPORT_TEL.length > 0
+  if (!hasWa && !hasTel) return null
+  const waUrl = hasWa ? `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent(t('support_wa_message') || '')}` : null
+  const telUrl = hasTel ? `tel:${SUPPORT_TEL}` : null
+  return (
+    <div className="mt-6 rounded-2xl bg-amber-50 p-4 text-start ring-1 ring-amber-200">
+      <p className="flex items-center gap-2 text-sm font-semibold text-amber-900"><Phone className="h-4 w-4" /> {t('support_title') || 'Support'}</p>
+      <p className="mt-1 text-sm text-amber-800">{t('support_desc') || 'Need help? Contact Quranic Academy support.'}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {waUrl && <a href={waUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700"><MessageCircle className="h-4 w-4" /> WhatsApp</a>}
+        {telUrl && <a href={telUrl} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-900"><Phone className="h-4 w-4" /> {t('call_support') || 'Call Support'}</a>}
+      </div>
     </div>
   )
 }
@@ -94,7 +116,7 @@ export default function ApplicationStatusPage() {
   } else {
     const desc = app?.schoolName ? `${t('status_pending_d')} (${app.schoolName})` : t('status_pending_d')
     body = (
-      <StatusCard icon={Clock3} tone="bg-gradient-to-br from-amber-300 to-orange-500" title={t('status_pending_t')} desc={desc} reference={app?.reference || lookupRef} />
+      <StatusCard icon={Clock3} tone="bg-gradient-to-br from-amber-300 to-orange-500" title={t('status_pending_t')} desc={desc} reference={app?.reference || lookupRef} extra={<SupportContacts />} />
     )
   }
 
