@@ -397,6 +397,8 @@ func Setup(cfg config.Config, h *handlers.Handler, users *repositories.UserRepo,
 	// Public
 	v1.GET("/public/locations", h.Locations)
 	v1.GET("/public/features", h.Features)
+	v1.GET("/whatsapp/webhook", h.WhatsAppWebhook)
+	v1.POST("/whatsapp/webhook", h.WhatsAppWebhook)
 	v1.GET("/public/application-status/:reference", h.ApplicationStatus)
 
 	// Auth (rate-limited)

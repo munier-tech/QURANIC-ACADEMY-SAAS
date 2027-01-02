@@ -72,7 +72,7 @@ func Migrate(db *gorm.DB) error {
 		&models.AuditLog{},
 		&models.RefreshSession{}, &models.OutboxEmail{},
 		&models.RevokedAccessToken{},
-		&models.SubscriptionPlan{}, &models.SchoolSubscription{},
+		&models.SubscriptionPlan{}, &models.SchoolSubscription{}, &models.WhatsAppMessage{},
 	); err != nil {
 		return err
 	}

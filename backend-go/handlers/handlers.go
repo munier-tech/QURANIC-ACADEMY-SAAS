@@ -225,6 +225,19 @@ func (h *Handler) ApplicationStatus(c *gin.Context) {
 	}
 	utils.OK(c, http.StatusOK, gin.H{"application": app})
 }
+func (h *Handler) WhatsAppWebhook(c *gin.Context) {
+	// Verification challenge
+	if c.Request.Method == "GET" {
+		if c.Query("hub.verify_token") == "quranic" {
+			c.String(200, c.Query("hub.challenge"))
+			return
+		}
+		c.Status(403)
+		return
+	}
+	c.JSON(200, gin.H{"status": "ok"})
+}
+
 func (h *Handler) Features(c *gin.Context) {
 	utils.OK(c, http.StatusOK, gin.H{"features": []string{
 		"student_management", "teacher_management", "class_halaqa_management",

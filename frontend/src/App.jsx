@@ -14,6 +14,7 @@ import LoginPage from './pages/auth/LoginPage';
 import ApplicationStatusPage, { ApplicationSubmittedPage } from './pages/auth/ApplicationStatus';
 import { PlatformDashboardPage, PlatformApplicationsPage, PlatformSchoolsPage, PlatformUsersPage, PlatformSubscriptionsPage, PlatformPlansPage, PlatformAuditPage } from './pages/platform/PlatformPages';
 import { DashboardFor, StudentsFor, TeachersPage, ClassesFor, AttendanceFor, QuranFor, ReportsFor, BranchesFor, SchoolSettingsPage, SchoolUsersPage, SchoolSubscriptionPage } from './pages/school/SchoolPages';
+import PendingApproval from './pages/PendingApproval';
 
 // Pages
 import ResetPassword from './pages/ResetPassword';
@@ -371,6 +372,7 @@ function App() {
         <Route path="/application-submitted" element={<ApplicationSubmittedPage />} />
         <Route path="/application-status" element={<ApplicationStatusPage />} />
         <Route path="/login" element={<PlatformPublicGuard><LoginPage /></PlatformPublicGuard>} />
+        <Route path="/pending-approval" element={<PendingApproval />} />
 
         {/* Platform Super Admin */}
         <Route path="/platform" element={<PlatformAdminGuard><Navigate to="/platform/dashboard" replace /></PlatformAdminGuard>} />
