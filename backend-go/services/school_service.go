@@ -17,11 +17,12 @@ import (
 )
 
 type SchoolService struct {
-	DB    *gorm.DB
-	Tenant *repositories.TenantRepo
-	Users *repositories.UserRepo
-	Schools *repositories.SchoolRepo
-	Audit *repositories.AuditRepo
+	DB            *gorm.DB
+	Tenant        *repositories.TenantRepo
+	Users         *repositories.UserRepo
+	Schools       *repositories.SchoolRepo
+	Audit         *repositories.AuditRepo
+	Subscriptions *SubscriptionService
 }
 
 // actor context resolved from the authenticated user row (never from request body)
@@ -30,8 +31,16 @@ type Actor struct {
 	SchoolID  uint
 	TeacherID *uint // teacher profile id if role=teacher
 	IsTeacher bool
-	IsAdmin   bool // owner or school_admin
+	IsAdmin   bool // owner, additional administrator, or legacy school_admin
 	IsOwner   bool // the school's single school_owner account
+}
+
+func (a Actor) CanManageUsers() bool {
+	return a.User != nil && (a.IsOwner || a.User.Role.Name == models.RoleSchoolAdministrator)
+}
+
+func (a Actor) CanManageTeachers() bool {
+	return a.CanManageUsers()
 }
 
 func (s *SchoolService) ResolveActor(u *models.User) Actor {
@@ -39,7 +48,7 @@ func (s *SchoolService) ResolveActor(u *models.User) Actor {
 	if u != nil && u.SchoolID != nil {
 		a.SchoolID = *u.SchoolID
 	}
-	a.IsAdmin = u.Role.Name == models.RoleSchoolOwner || u.Role.Name == models.RoleSchoolAdmin
+	a.IsAdmin = u.Role.Name == models.RoleSchoolOwner || u.Role.Name == models.RoleSchoolAdmin || u.Role.Name == models.RoleSchoolAdministrator
 	a.IsOwner = u.Role.Name == models.RoleSchoolOwner
 	a.IsTeacher = u.Role.Name == models.RoleTeacher
 	if a.IsTeacher && u.SchoolID != nil {
@@ -121,8 +130,8 @@ func (s *SchoolService) Dashboard(a Actor) (map[string]interface{}, error) {
 	}
 	return map[string]interface{}{
 		"totalStudents": students, "totalTeachers": teachers, "totalClasses": classes,
-		"attendanceToday": attToday,
-		"quranRecordsToday": quranToday,
+		"attendanceToday":     attToday,
+		"quranRecordsToday":   quranToday,
 		"attendanceLast7Days": series, "quranBySurah": surahSeries,
 		"recentStudents": recentOut,
 	}, nil
@@ -155,7 +164,7 @@ func (s *SchoolService) UpdateProfile(a Actor, fields map[string]interface{}) er
 	return s.DB.Model(&models.School{}).Where("id = ?", a.SchoolID).Updates(clean).Error
 }
 
-// ---- teachers (owner/admin creates teacher login accounts) -----------------
+// ---- teachers / administrators (owner or additional administrator) -----------------
 type CreateTeacherInput struct {
 	FullName    string `json:"fullName"`
 	Username    string `json:"username"`
@@ -166,30 +175,58 @@ type CreateTeacherInput struct {
 	BranchID    *uint  `json:"branchId"`
 }
 
-func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.Teacher, *models.User, error) {
-	if !a.IsOwner {
+type CreateSchoolUserInput struct {
+	FullName    string `json:"fullName"`
+	Username    string `json:"username"`
+	Email       string `json:"email"`
+	PhoneNumber string `json:"phoneNumber"`
+	Password    string `json:"password"`
+	Role        string `json:"role"`
+	Subject     string `json:"subject"`
+	BranchID    *uint  `json:"branchId"`
+}
+
+// CreateSchoolUser creates a teacher or an additional school administrator.
+// The role, school and quota are all derived server-side; the client cannot
+// choose school_owner, a platform role, or another tenant.
+func (s *SchoolService) CreateSchoolUser(a Actor, in CreateSchoolUserInput) (*models.User, *models.Teacher, error) {
+	if !a.CanManageUsers() {
 		return nil, nil, ErrForbidden
 	}
+	role := strings.ToLower(strings.TrimSpace(in.Role))
+	if role == "" {
+		role = models.RoleTeacher
+	}
+	if role != models.RoleTeacher && role != models.RoleSchoolAdministrator {
+		return nil, nil, FieldErrors{"role": "role must be teacher or school_administrator"}
+	}
+	if role == models.RoleSchoolAdministrator && !a.IsOwner {
+		return nil, nil, ErrForbidden
+	}
+
 	fe := FieldErrors{}
-	if strings.TrimSpace(in.FullName) == "" {
+	fullName := strings.TrimSpace(in.FullName)
+	username := strings.TrimSpace(in.Username)
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if fullName == "" {
 		fe["fullName"] = "required"
 	}
-	if !utils.ValidUsername(in.Username) {
+	if !utils.ValidUsername(username) {
 		fe["username"] = "invalid username"
 	}
-	if !utils.ValidEmail(in.Email) {
+	if !utils.ValidEmail(email) {
 		fe["email"] = "invalid email"
 	}
 	if ok, msg := utils.ValidPassword(in.Password); !ok {
 		fe["password"] = msg
 	}
-	if s.Users.ExistsUsername(in.Username) {
+	if s.Users.ExistsUsername(username) {
 		fe["username"] = "username already taken"
 	}
-	if s.Users.ExistsEmail(strings.ToLower(in.Email)) {
+	if s.Users.ExistsEmail(email) {
 		fe["email"] = "email already registered"
 	}
-	if in.BranchID != nil {
+	if role == models.RoleTeacher && in.BranchID != nil {
 		if _, err := s.Tenant.GetBranch(a.SchoolID, *in.BranchID); err != nil {
 			fe["branchId"] = "branch not found in this school"
 		}
@@ -197,7 +234,18 @@ func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.T
 	if len(fe) > 0 {
 		return nil, nil, fe
 	}
-	teacherRoleID, err := database.RoleIDByName(s.DB, models.RoleTeacher)
+
+	kind := "teacher"
+	if role == models.RoleSchoolAdministrator {
+		kind = "administrator"
+	}
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(a, kind, 1); err != nil {
+			return nil, nil, err
+		}
+	}
+
+	roleID, err := database.RoleIDByName(s.DB, role)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -206,24 +254,192 @@ func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.T
 		return nil, nil, err
 	}
 	var user models.User
-	var prof models.Teacher
+	var prof *models.Teacher
 	err = s.DB.Transaction(func(tx *gorm.DB) error {
 		user = models.User{
-			FullName: in.FullName, Username: in.Username, Email: strings.ToLower(in.Email),
+			FullName: fullName, Username: username, Email: email,
 			PhoneNumber: in.PhoneNumber, PasswordHash: hash, SchoolID: &a.SchoolID,
-			RoleID: teacherRoleID, AccountStatus: models.AccountActive,
+			RoleID: roleID, AccountStatus: models.AccountActive,
 		}
 		if err := tx.Create(&user).Error; err != nil {
 			return err
 		}
-		prof = models.Teacher{SchoolID: a.SchoolID, UserID: &user.ID, Name: in.FullName, Phone: in.PhoneNumber, Email: strings.ToLower(in.Email), Subject: in.Subject, BranchID: in.BranchID}
-		return tx.Create(&prof).Error
+		if role == models.RoleTeacher {
+			prof = &models.Teacher{
+				SchoolID: a.SchoolID, UserID: &user.ID, Name: fullName,
+				Phone: in.PhoneNumber, Email: email, Subject: in.Subject, BranchID: in.BranchID,
+			}
+			return tx.Create(prof).Error
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, nil, err
 	}
-	s.Audit.Log(&a.User.ID, &a.SchoolID, "teacher.created", "teacher", fmt.Sprint(prof.ID), in.FullName, "")
-	return &prof, &user, nil
+	action := "school.user.create"
+	if role == models.RoleTeacher {
+		action = "teacher.create"
+	}
+	s.Audit.Log(&a.User.ID, &a.SchoolID, action, "user", fmt.Sprint(user.ID), fullName, "")
+	return &user, prof, nil
+}
+
+func (s *SchoolService) CreateTeacher(a Actor, in CreateTeacherInput) (*models.Teacher, *models.User, error) {
+	u, t, err := s.CreateSchoolUser(a, CreateSchoolUserInput{
+		FullName: in.FullName, Username: in.Username, Email: in.Email,
+		PhoneNumber: in.PhoneNumber, Password: in.Password, Role: models.RoleTeacher,
+		Subject: in.Subject, BranchID: in.BranchID,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return t, u, nil
+}
+
+type UpdateSchoolUserInput struct {
+	FullName      string `json:"fullName"`
+	Username      string `json:"username"`
+	Email         string `json:"email"`
+	PhoneNumber   string `json:"phoneNumber"`
+	AccountStatus string `json:"accountStatus"`
+	Role          string `json:"role"`
+}
+
+// UpdateSchoolUser lets the owner (and an additional administrator for their own
+// account or a teacher) edit profile data, role (owner only) or account status.
+// The school, tenant and protected roles are derived server-side.
+func (s *SchoolService) UpdateSchoolUser(a Actor, id uint, in UpdateSchoolUserInput) (*models.User, error) {
+	if !a.CanManageUsers() {
+		return nil, ErrForbidden
+	}
+	target, err := s.Users.ByID(id)
+	if err != nil {
+		return nil, ErrNotFound
+	}
+	if target.SchoolID == nil || *target.SchoolID != a.SchoolID {
+		return nil, ErrNotFound
+	}
+	if target.Role.Name == models.RoleSchoolOwner && !a.IsOwner {
+		return nil, ErrForbidden
+	}
+	if !a.IsOwner && target.ID != a.User.ID && (target.Role.Name == models.RoleSchoolAdministrator || target.Role.Name == models.RoleSchoolAdmin) {
+		return nil, ErrForbidden
+	}
+	if !a.IsOwner && strings.TrimSpace(in.Role) != "" {
+		return nil, ErrForbidden
+	}
+	if !a.IsOwner && target.ID == a.User.ID && strings.TrimSpace(in.AccountStatus) != "" {
+		return nil, ErrForbidden
+	}
+	if a.IsOwner && target.ID == a.User.ID && (strings.TrimSpace(in.Role) != "" || strings.TrimSpace(in.AccountStatus) != "") {
+		return nil, ErrForbidden
+	}
+	if a.IsOwner && target.Role.Name == models.RoleSchoolOwner && (strings.TrimSpace(in.Role) != "" || strings.ToLower(strings.TrimSpace(in.AccountStatus)) == "suspended") {
+		return nil, ErrForbidden
+	}
+
+	fe := FieldErrors{}
+	fullName := strings.TrimSpace(in.FullName)
+	username := strings.TrimSpace(in.Username)
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if fullName != "" {
+		target.FullName = fullName
+	}
+	if username != "" {
+		if !utils.ValidUsername(username) {
+			fe["username"] = "invalid username"
+		} else if username != target.Username && s.Users.ExistsUsername(username) {
+			fe["username"] = "username already taken"
+		}
+		target.Username = username
+	}
+	if email != "" {
+		if !utils.ValidEmail(email) {
+			fe["email"] = "invalid email"
+		} else if email != target.Email && s.Users.ExistsEmail(email) {
+			fe["email"] = "email already registered"
+		}
+		target.Email = email
+	}
+	if in.PhoneNumber != "" {
+		target.PhoneNumber = strings.TrimSpace(in.PhoneNumber)
+	}
+	status := strings.ToLower(strings.TrimSpace(in.AccountStatus))
+	switch status {
+	case "":
+	case models.AccountActive, "suspended":
+		target.AccountStatus = status
+	default:
+		fe["accountStatus"] = "account status must be active or suspended"
+	}
+	newRole := target.Role.Name
+	if strings.TrimSpace(in.Role) != "" {
+		requested := strings.ToLower(strings.TrimSpace(in.Role))
+		if requested != models.RoleTeacher && requested != models.RoleSchoolAdministrator {
+			fe["role"] = "role must be teacher or school_administrator"
+		} else if roleID, err := database.RoleIDByName(s.DB, requested); err == nil {
+			target.RoleID = roleID
+			newRole = requested
+		} else {
+			fe["role"] = "unknown role"
+		}
+	}
+	if len(fe) > 0 {
+		return nil, fe
+	}
+
+	// Clear the stale role association before Save; otherwise GORM can write
+	// the old role_id back when persisting the user.
+	target.Role = models.Role{}
+	if err := s.DB.Save(target).Error; err != nil {
+		return nil, err
+	}
+	if newRole == models.RoleTeacher {
+		_ = s.DB.Model(&models.Teacher{}).Where("user_id = ? AND school_id = ?", target.ID, a.SchoolID).Updates(map[string]interface{}{
+			"name": target.FullName, "email": target.Email, "phone": target.PhoneNumber,
+		})
+	}
+	updated, err := s.Users.ByID(target.ID)
+	if err != nil {
+		return nil, err
+	}
+	s.Audit.Log(&a.User.ID, &a.SchoolID, "school.user.update", "user", fmt.Sprint(updated.ID), updated.FullName, "")
+	return updated, nil
+}
+
+// DeactivateSchoolUser suspends a user without deleting records. The owner and
+// an additional administrator may deactivate teachers; the owner may deactivate
+// any account except themselves. Existing student/teacher records are preserved.
+func (s *SchoolService) DeactivateSchoolUser(a Actor, id uint) error {
+	if !a.CanManageUsers() {
+		return ErrForbidden
+	}
+	target, err := s.Users.ByID(id)
+	if err != nil {
+		return ErrNotFound
+	}
+	if target.SchoolID == nil || *target.SchoolID != a.SchoolID {
+		return ErrNotFound
+	}
+	if target.Role.Name == models.RoleSchoolOwner {
+		return ErrForbidden
+	}
+	if !a.IsOwner && (target.Role.Name == models.RoleSchoolAdministrator || target.Role.Name == models.RoleSchoolAdmin) {
+		return ErrForbidden
+	}
+	if target.ID == a.User.ID && !a.IsOwner {
+		return ErrForbidden
+	}
+	target.AccountStatus = "suspended"
+	if err := s.DB.Save(target).Error; err != nil {
+		return err
+	}
+	now := time.Now()
+	_ = s.DB.Model(&models.RefreshSession{}).
+		Where("user_id = ? AND revoked_at IS NULL", id).
+		Update("revoked_at", now).Error
+	s.Audit.Log(&a.User.ID, &a.SchoolID, "school.user.deactivate", "user", fmt.Sprint(target.ID), target.FullName, "")
+	return nil
 }
 
 // ---- students / classes (teacher restricted to assigned classes) -----------
@@ -262,6 +478,11 @@ func (s *SchoolService) CreateStudent(a Actor, in models.Student) (*models.Stude
 	if in.ClassID != nil {
 		if _, err := s.Tenant.GetClass(a.SchoolID, *in.ClassID); err != nil {
 			return nil, FieldErrors{"classId": "class not found in this school"}
+		}
+	}
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(a, "student", 1); err != nil {
+			return nil, err
 		}
 	}
 	// Generate student code if not already set
@@ -484,6 +705,11 @@ func (s *SchoolService) ListAttendancePaginated(a Actor, date string, branchID *
 	return s.Tenant.ListAttendancePaginated(a.SchoolID, date, nil, false, branchID, p)
 }
 func (s *SchoolService) CreateQuranRecord(a Actor, rec models.QuranRecord) error {
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureFeature(a, "quran_subcis"); err != nil {
+			return err
+		}
+	}
 	rec.SchoolID = a.SchoolID
 	if rec.TeacherID == nil {
 		rec.TeacherID = a.TeacherID

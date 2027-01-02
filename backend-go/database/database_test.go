@@ -8,8 +8,60 @@ import (
 	"quranic-academy/models"
 )
 
+func TestSeedSubscriptionPlansCorrectsFreeTeacherLimitOnly(t *testing.T) {
+	dbName := strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())
+	cfg := config.Config{
+		DBDriver: "sqlite", SQLitePath: "file:" + dbName + "?mode=memory&cache=shared",
+	}
+	db, err := Connect(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sqlDB, err := db.DB(); err == nil {
+		sqlDB.SetMaxOpenConns(1)
+		t.Cleanup(func() { _ = sqlDB.Close() })
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+
+	// Simulate a pre-existing Free plan that already had Super Admin edits, and
+	// a Pro plan with custom settings. Seeding must correct only Free.MaxTeachers.
+	if err := db.Model(&models.SubscriptionPlan{}).Where("code = ?", "free").Updates(map[string]interface{}{
+		"max_students": 120, "max_teachers": 5, "max_admins": 2,
+		"features": "custom_free", "is_active": false,
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Model(&models.SubscriptionPlan{}).Where("code = ?", "pro").Updates(map[string]interface{}{
+		"name": "Custom Pro", "max_teachers": 7, "features": "custom_pro",
+	}).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := seedSubscriptionPlans(db); err != nil {
+		t.Fatal(err)
+	}
+
+	var free, pro models.SubscriptionPlan
+	if err := db.Where("code = ?", "free").First(&free).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Where("code = ?", "pro").First(&pro).Error; err != nil {
+		t.Fatal(err)
+	}
+	if free.MaxTeachers != 1 {
+		t.Fatalf("free maxTeachers = %d, want 1", free.MaxTeachers)
+	}
+	if free.MaxStudents != 120 || free.MaxAdmins != 2 || free.Features != "custom_free" || free.IsActive {
+		t.Fatalf("seed overwrote other Free plan settings: %+v", free)
+	}
+	if pro.MaxTeachers != 7 || pro.Name != "Custom Pro" || pro.Features != "custom_pro" {
+		t.Fatalf("seed overwrote Pro plan settings: %+v", pro)
+	}
+}
+
 // Regression test for the users.legacy_id UNIQUE failure: records created by
-// the Go API carry legacy_id='', and a plain UNIQUE index rejects the second
+// the Go API carry legacy_id=”, and a plain UNIQUE index rejects the second
 // such row. Uniqueness must apply only to migrated (non-empty) legacy ids.
 func TestLegacyIDPartialUniqueIndex(t *testing.T) {
 	dbName := strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())

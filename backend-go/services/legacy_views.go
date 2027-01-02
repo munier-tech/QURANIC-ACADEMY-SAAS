@@ -19,11 +19,12 @@ import (
 // Canonical Go roles stay in the database; the mapping to legacy names lives
 // only in these views so the original frontend works unchanged.
 type LegacyNodeService struct {
-	DB        *gorm.DB
-	Users     *repositories.UserRepo
-	Audit     *repositories.AuditRepo
-	Cfg       config.Config
-	UploadDir string
+	DB            *gorm.DB
+	Users         *repositories.UserRepo
+	Audit         *repositories.AuditRepo
+	Cfg           config.Config
+	UploadDir     string
+	Subscriptions *SubscriptionService
 }
 
 // idStr renders a numeric id the way Mongo rendered ObjectIds: a string.

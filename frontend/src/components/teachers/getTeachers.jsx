@@ -5,7 +5,7 @@ import useClassesStore from '../../store/classesStore';
 import {
   GraduationCap, Mail, Phone, BookOpen, FileText, User,
   Search, Edit, Trash2, Save, X, Loader2, ChevronLeft, ChevronRight,
-  CheckCircle2, Users,
+  CheckCircle2, Users, Building,
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import CertificateViewer from '../CertificateViewer';
@@ -13,10 +13,15 @@ import { useTeacherLanguage } from '../../context/TeacherLanguageContext';
 
 const TOAST_IDS = { remove: 'teacher-delete', update: 'teacher-edit' };
 
-const cardCls = 'rounded-2xl border border-emerald-200 bg-white shadow-sm shadow-emerald-900/10';
-const labelCls = 'mb-1.5 block text-xs font-bold uppercase tracking-wide text-emerald-900';
+/* ----------------------------- shared styles ----------------------------- */
+const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white shadow-sm';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
-  'w-full rounded-xl border border-emerald-300 bg-emerald-50/40 px-3 py-2 text-sm font-medium text-emerald-950 outline-none transition hover:border-emerald-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-600/25';
+  'w-full min-h-[52px] min-w-0 rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15';
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 const GetAllTeachers = () => {
   const { t } = useTeacherLanguage();
@@ -151,13 +156,8 @@ const GetAllTeachers = () => {
   /* ============== LOADING ============== */
   if (loading && teachers.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-emerald-50/60 via-white to-white p-6">
-        <div className={`${cardCls} mx-auto max-w-7xl px-6 py-14 text-center`}>
-          <div className="mx-auto flex max-w-xs flex-col items-center gap-3">
-            <div className="h-10 w-10 animate-spin rounded-full border-2 border-emerald-300 border-t-emerald-700" />
-            <span className="text-sm font-medium text-emerald-900">{t('loading') || 'Loading...'}</span>
-          </div>
-        </div>
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F5FA]" role="status">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#6D4AA8]" />
       </div>
     );
   }
@@ -165,56 +165,67 @@ const GetAllTeachers = () => {
   /* ============== EMPTY (no teachers at all) ============== */
   if (teachers.length === 0 && !loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-emerald-50/60 via-white to-white p-6">
-        <div className={`${cardCls} mx-auto max-w-4xl px-6 py-16 text-center`}>
-          <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-              <GraduationCap className="h-8 w-8" />
+      <div className="min-h-screen w-full bg-[#F7F5FA]">
+        <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+              <GraduationCap className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{t('teachersTitle')}</h1>
+              <p className="mt-1 text-base text-[#6E6782] sm:text-lg">{t('teachersSubtitle')}</p>
             </div>
-            <h3 className="text-lg font-bold text-emerald-950">{t('noTeachersFound')}</h3>
-            <p className="text-sm font-medium text-emerald-800">{t('noTeachersYet')}</p>
           </div>
-        </div>
+        </header>
+        <main className="w-full bg-white py-16 text-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+              <GraduationCap className="h-8 w-8" aria-hidden="true" />
+            </div>
+            <h3 className="text-lg font-bold text-[#1F1B2E]">{t('noTeachersFound')}</h3>
+            <p className="text-base text-[#6E6782]">{t('noTeachersYet')}</p>
+          </div>
+        </main>
       </div>
     );
   }
 
   /* ============== MAIN ============== */
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/60 via-white to-white">
-      <div className="mx-auto w-full max-w-7xl px-3 py-6 sm:px-6">
-
-        {/* Header */}
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+    <div className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, no side margin */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-lg shadow-emerald-700/30">
-              <GraduationCap className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-emerald-950">{t('teachersTitle')}</h1>
-              <p className="text-sm font-medium text-emerald-800">{t('teachersSubtitle')}</p>
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+              <GraduationCap className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{t('teachersTitle')}</h1>
+              <p className="mt-1 text-base text-[#6E6782] sm:text-lg">{t('teachersSubtitle')}</p>
             </div>
           </div>
-          <div className="relative w-full md:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-700" />
+          <div className="relative w-full sm:w-80">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6D4AA8]" aria-hidden="true" />
             <input
               type="text"
               placeholder={t('searchTeachers')}
-              className={`${inputCls} pl-10`}
+              className={`${inputCls} pl-12`}
               value={searchQuery}
               onChange={handleSearch}
             />
           </div>
         </div>
+      </header>
 
-        {/* Grid */}
+      <main className="w-full bg-white py-6">
         {filteredTeachers.length === 0 ? (
-          <div className={`${cardCls} px-6 py-14 text-center`}>
-            <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700">
-                <Search className="h-7 w-7" />
+          <div className="py-16 text-center">
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <Search className="h-7 w-7" aria-hidden="true" />
               </div>
-              <p className="text-sm font-medium text-emerald-900">{t('noTeachersMatch')}</p>
+              <p className="text-base font-semibold text-[#1F1B2E]">{t('noTeachersMatch')}</p>
             </div>
           </div>
         ) : (
@@ -227,11 +238,11 @@ const GetAllTeachers = () => {
                 if (isEditing) {
                   return (
                     <div key={teacher._id} className={`${cardCls} overflow-hidden`}>
-                      <div className="flex items-center gap-2 border-b border-emerald-200 bg-emerald-50/60 px-4 py-3">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-600 to-emerald-800 text-white shadow-md">
-                          <Edit className="h-4 w-4" />
+                      <div className="flex items-center gap-2 border-b border-[#E9E4F2] bg-[#F3EFFA] py-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#6D4AA8] text-white shadow-md">
+                          <Edit className="h-4 w-4" aria-hidden="true" />
                         </div>
-                        <h3 className="text-sm font-bold text-emerald-950">{t('edit')}</h3>
+                        <h3 className="text-base font-bold text-[#1F1B2E]">{t('edit')}</h3>
                       </div>
 
                       <div className="space-y-3 p-4">
@@ -270,7 +281,7 @@ const GetAllTeachers = () => {
                         {/* Classes */}
                         <div>
                           <label className={labelCls}>{t('selectedClasses')}</label>
-                          <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-emerald-300 bg-white p-2 sm:grid-cols-2">
+                          <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-[#E9E4F2] bg-white p-2 sm:grid-cols-2">
                             {classes.length > 0 ? classes.map((cls) => {
                               const isSelected = editForm.assignedClasses?.includes(cls._id);
                               return (
@@ -280,23 +291,23 @@ const GetAllTeachers = () => {
                                   onClick={() => handleClassToggle(cls._id)}
                                   className={`flex items-start gap-2 rounded-lg border p-2 text-left transition ${
                                     isSelected
-                                      ? 'border-emerald-500 bg-emerald-100 text-emerald-950'
-                                      : 'border-emerald-200 bg-emerald-50/30 text-emerald-900 hover:bg-emerald-50'
+                                      ? 'border-[#6D4AA8] bg-[#F3EFFA] text-[#1F1B2E]'
+                                      : 'border-[#E9E4F2] bg-[#F7F5FA] text-[#1F1B2E] hover:bg-[#F3EFFA]'
                                   }`}
                                 >
                                   <span className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border-2 ${
-                                    isSelected ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-emerald-300 bg-white'
+                                    isSelected ? 'border-[#6D4AA8] bg-[#6D4AA8] text-white' : 'border-[#E9E4F2] bg-white'
                                   }`}>
                                     {isSelected && <CheckCircle2 className="h-3 w-3" />}
                                   </span>
                                   <span className="min-w-0">
                                     <span className="block text-xs font-bold">{cls.name}</span>
-                                    {cls.level && <span className="block text-[10px] font-medium text-emerald-700">{cls.level}</span>}
+                                    {cls.level && <span className="block text-[10px] font-medium text-[#6E6782]">{cls.level}</span>}
                                   </span>
                                 </button>
                               );
                             }) : (
-                              <div className="col-span-full rounded-lg border border-dashed border-emerald-300 px-3 py-4 text-center text-xs font-medium text-emerald-800">
+                              <div className="col-span-full rounded-lg border border-dashed border-[#E9E4F2] px-3 py-4 text-center text-xs font-medium text-[#6E6782]">
                                 {t('noClassesAvailable')}
                               </div>
                             )}
@@ -308,14 +319,14 @@ const GetAllTeachers = () => {
                           <label className={labelCls}>{t('pictureLabel')}</label>
                           <div className="flex items-center gap-3">
                             {editForm.previewImage && editForm.previewImage !== 'no profile picture' ? (
-                              <img src={editForm.previewImage} alt={t('pictureLabel')} className="h-12 w-12 rounded-full object-cover ring-2 ring-emerald-200" />
+                              <img src={editForm.previewImage} alt={t('pictureLabel')} className="h-12 w-12 rounded-full object-cover ring-2 ring-[#F3EFFA]" />
                             ) : (
-                              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100">
-                                <User className="h-6 w-6 text-emerald-600" />
+                              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F3EFFA]">
+                                <User className="h-6 w-6 text-[#6D4AA8]" aria-hidden="true" />
                               </div>
                             )}
                             <input type="file" accept="image/*" onChange={handleFileChange} className="hidden" id={`profile-${teacher._id}`} />
-                            <label htmlFor={`profile-${teacher._id}`} className="cursor-pointer rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50">
+                            <label htmlFor={`profile-${teacher._id}`} className="cursor-pointer rounded-lg border border-[#E9E4F2] bg-white px-3 py-1.5 text-xs font-bold text-[#6D4AA8] transition hover:bg-[#F3EFFA]">
                               {t('changeLabel')}
                             </label>
                           </div>
@@ -328,7 +339,7 @@ const GetAllTeachers = () => {
                             type="file"
                             accept=".pdf,.doc,.docx"
                             onChange={handleCertificateChange}
-                            className="block w-full cursor-pointer rounded-lg border border-emerald-300 bg-white text-xs font-medium text-emerald-800 file:mr-3 file:rounded-l-lg file:border-0 file:bg-emerald-100 file:px-3 file:py-2 file:text-xs file:font-bold file:text-emerald-900 hover:file:bg-emerald-200"
+                            className="block w-full cursor-pointer rounded-lg border border-[#E9E4F2] bg-white text-xs font-medium text-[#6E6782] file:mr-3 file:rounded-l-lg file:border-0 file:bg-[#F3EFFA] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#6D4AA8] hover:file:bg-[#EDE7F8]"
                           />
                         </div>
 
@@ -337,15 +348,15 @@ const GetAllTeachers = () => {
                           <button
                             onClick={() => handleEditSubmit(teacher._id)}
                             disabled={updating}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-emerald-700 to-emerald-800 py-2 text-xs font-bold text-white shadow-md shadow-emerald-700/25 transition hover:from-emerald-800 hover:to-emerald-900 disabled:from-emerald-300 disabled:to-emerald-300"
+                            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#6D4AA8] py-2.5 text-sm font-bold text-white shadow-md shadow-[#6D4AA8]/25 transition hover:bg-[#5A3C8E] disabled:opacity-50"
                           >
-                            {updating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} {t('save')}
+                            {updating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" aria-hidden="true" />} {t('save')}
                           </button>
                           <button
                             onClick={cancelEdit}
-                            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-emerald-300 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100"
+                            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E9E4F2] py-2.5 text-sm font-bold text-[#1F1B2E] transition hover:bg-[#F3EFFA]"
                           >
-                            <X className="h-3.5 w-3.5" /> {t('cancel')}
+                            <X className="h-4 w-4" aria-hidden="true" /> {t('cancel')}
                           </button>
                         </div>
                       </div>
@@ -357,53 +368,53 @@ const GetAllTeachers = () => {
                 return (
                   <div key={teacher._id} className={`${cardCls} overflow-hidden`}>
                     {/* Header banner */}
-                    <div className="relative bg-gradient-to-br from-emerald-600 via-emerald-700 to-emerald-800 p-4 text-center">
+                    <div className="relative bg-[#6D4AA8] p-4 text-center">
                       {teacher.profilePicture && teacher.profilePicture !== 'no profile picture' ? (
                         <img src={teacher.profilePicture} alt={teacher.name} className="mx-auto h-20 w-20 rounded-full border-4 border-white object-cover shadow-md" />
                       ) : (
-                        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-white/20 shadow-md">
-                          <User className="h-8 w-8 text-white" />
+                        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-white/15 shadow-md">
+                          <User className="h-8 w-8 text-white" aria-hidden="true" />
                         </div>
                       )}
                       <h2 className="mt-2 text-lg font-bold text-white">{teacher.name}</h2>
-                      <p className="text-xs font-medium text-emerald-100">{t('teacherSubjectPrefix', { subject: teacher.subject })}</p>
+                      <p className="text-xs font-medium text-white/80">{t('teacherSubjectPrefix', { subject: teacher.subject })}</p>
                     </div>
 
                     {/* Body */}
                     <div className="space-y-3 p-4">
                       <div className="flex items-start gap-3">
-                        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('emailLabel')}</p>
-                          <p className="break-all text-sm font-semibold text-emerald-950">{teacher.email}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#6E6782]">{t('emailLabel')}</p>
+                          <p className="break-all text-sm font-semibold text-[#1F1B2E]">{teacher.email}</p>
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
-                        <Phone className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <Phone className="mt-0.5 h-4 w-4 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('phoneLabel')}</p>
-                          <p className="text-sm font-semibold text-emerald-950">{teacher.number || t('notProvided')}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#6E6782]">{t('phoneLabel')}</p>
+                          <p className="text-sm font-semibold text-[#1F1B2E]">{teacher.number || t('notProvided')}</p>
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
-                        <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('subjectLabel')}</p>
-                          <p className="text-sm font-semibold text-emerald-950">{teacher.subject}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#6E6782]">{t('subjectLabel')}</p>
+                          <p className="text-sm font-semibold text-[#1F1B2E]">{teacher.subject}</p>
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
-                        <Building className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <Building className="mt-0.5 h-4 w-4 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('classBranch')}</p>
-                          <p className="text-sm font-semibold text-emerald-950">{teacher.branch?.name || t('notAssigned')}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#6E6782]">{t('classBranch')}</p>
+                          <p className="text-sm font-semibold text-[#1F1B2E]">{teacher.branch?.name || t('notAssigned')}</p>
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
-                        <Users className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <Users className="mt-0.5 h-4 w-4 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('selectedClasses')}</p>
-                          <p className="text-sm font-semibold text-emerald-950">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#6E6782]">{t('selectedClasses')}</p>
+                          <p className="text-sm font-semibold text-[#1F1B2E]">
                             {teacher.assignedClasses && teacher.assignedClasses.length > 0
                               ? teacher.assignedClasses.map((cls) => cls.name).join(', ')
                               : t('notAssigned')}
@@ -411,37 +422,37 @@ const GetAllTeachers = () => {
                         </div>
                       </div>
                       <div className="flex items-start gap-3">
-                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+                        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#6D4AA8]" aria-hidden="true" />
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-800">{t('certificateLabel')}</p>
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#6E6782]">{t('certificateLabel')}</p>
                           {teacher.certificate && teacher.certificate !== 'no certificate' ? (
                             <button
                               onClick={() => handleViewCertificate(teacher.certificate, teacher.name)}
-                              className="text-sm font-bold text-emerald-800 underline-offset-2 hover:text-emerald-950 hover:underline"
+                              className="text-sm font-bold text-[#6D4AA8] underline-offset-2 hover:text-[#5A3C8E] hover:underline"
                             >
                               {t('viewCertificate')}
                             </button>
                           ) : (
-                            <p className="text-sm font-medium italic text-emerald-700/80">{t('notFoundShort')}</p>
+                            <p className="text-sm font-medium italic text-[#6E6782]">{t('notFoundShort')}</p>
                           )}
                         </div>
                       </div>
                     </div>
 
                     {/* Actions */}
-                    <div className="flex gap-2 border-t border-emerald-200 p-3">
+                    <div className="flex gap-2 border-t border-[#E9E4F2] p-3">
                       <button
                         onClick={() => handleEdit(teacher)}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-100 py-2 text-xs font-bold text-emerald-900 ring-1 ring-emerald-300 transition hover:bg-emerald-200"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#F3EFFA] py-2.5 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2] transition hover:bg-[#EDE7F8]"
                       >
-                        <Edit className="h-3.5 w-3.5" /> {t('edit')}
+                        <Edit className="h-4 w-4" aria-hidden="true" /> {t('edit')}
                       </button>
                       <button
                         onClick={() => handleDelete(teacher._id)}
                         disabled={deleting}
-                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-100 py-2 text-xs font-bold text-rose-800 ring-1 ring-rose-300 transition hover:bg-rose-200 disabled:opacity-50"
+                        className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-rose-50 py-2.5 text-sm font-bold text-rose-700 ring-1 ring-rose-200 transition hover:bg-rose-100 disabled:opacity-50"
                       >
-                        {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />} {t('delete')}
+                        {deleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" aria-hidden="true" />} {t('delete')}
                       </button>
                     </div>
                   </div>
@@ -449,29 +460,29 @@ const GetAllTeachers = () => {
               })}
             </div>
 
-            {/* Pagination */}
+            {/* Pagination — flat band */}
             {totalPages > 1 && (
-              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 shadow-sm">
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E9E4F2] pt-4">
                 <button
                   onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
-                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  className={secondaryBtnCls}
                 >
-                  <ChevronLeft className="h-4 w-4" /> {t('previous')}
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" /> {t('previous')}
                 </button>
-                <span className="text-sm font-bold text-emerald-900">{t('pageOf', { page: currentPage, total: totalPages })}</span>
+                <span className="text-sm font-bold text-[#6E6782]">{t('pageOf', { page: currentPage, total: totalPages })}</span>
                 <button
                   onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className="inline-flex items-center gap-1 rounded-xl border border-emerald-300 px-3 py-2 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-40"
+                  className={secondaryBtnCls}
                 >
-                  {t('next')} <ChevronRight className="h-4 w-4" />
+                  {t('next')} <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             )}
           </>
         )}
-      </div>
+      </main>
 
       {/* Certificate viewer */}
       {showCertificateViewer && selectedCertificate && (

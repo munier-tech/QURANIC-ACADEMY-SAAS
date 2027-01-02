@@ -23,15 +23,16 @@ import (
 // LegacySchoolService handles all Node-shaped school management endpoints
 // under /api/... with the same request/response shapes as the Node backend.
 type LegacySchoolService struct {
-	DB        *gorm.DB
-	Users     *repositories.UserRepo
-	Teachers  *repositories.TeacherRepo
-	Students  *repositories.StudentRepo
-	Classes   *repositories.ClassRepo
-	Subjects  *repositories.SubjectRepo
-	Audit     *repositories.AuditRepo
-	Cfg       config.Config
-	UploadDir string
+	DB            *gorm.DB
+	Users         *repositories.UserRepo
+	Teachers      *repositories.TeacherRepo
+	Students      *repositories.StudentRepo
+	Classes       *repositories.ClassRepo
+	Subjects      *repositories.SubjectRepo
+	Audit         *repositories.AuditRepo
+	Cfg           config.Config
+	UploadDir     string
+	Subscriptions *SubscriptionService
 }
 
 type LegacyActor struct {
@@ -62,6 +63,12 @@ func (s *LegacySchoolService) LegacyTeacherCreate(actor LegacyActor, r *http.Req
 
 	if s.Teachers.ExistsByEmail(actor.SchoolID, email) {
 		return nil, ErrConflict
+	}
+
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(Actor{User: actor.User, SchoolID: actor.SchoolID}, "teacher", 1); err != nil {
+			return nil, err
+		}
 	}
 
 	var assignedClassIDs []uint
@@ -293,6 +300,12 @@ func (s *LegacySchoolService) LegacyStudentCreate(actor LegacyActor, fullName, a
 		return nil, ErrConflict
 	}
 
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(Actor{User: actor.User, SchoolID: actor.SchoolID}, "student", 1); err != nil {
+			return nil, err
+		}
+	}
+
 	var age *int
 	if ageStr != "" {
 		a := parseInt(ageStr)
@@ -358,6 +371,12 @@ func (s *LegacySchoolService) LegacyStudentCreateMultiple(actor LegacyActor, stu
 
 	var created []models.Student
 	var errors []string
+
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(Actor{User: actor.User, SchoolID: actor.SchoolID}, "student", len(parsed)); err != nil {
+			return nil, nil, err
+		}
+	}
 
 	for _, rec := range parsed {
 		if rec.FullName == "" || rec.MotherNumber == "" || rec.FatherNumber == "" {
@@ -446,6 +465,12 @@ func (s *LegacySchoolService) ConfirmStudentImport(actor LegacyActor, rows []uti
 	}
 	if len(rows) == 0 {
 		return nil, nil, ErrValidation
+	}
+
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(Actor{User: actor.User, SchoolID: actor.SchoolID}, "student", len(rows)); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	tx := s.DB.Begin()
@@ -565,22 +590,22 @@ func (s *LegacySchoolService) ConfirmStudentImport(actor LegacyActor, rows []uti
 		}
 
 		st := models.Student{
-			SchoolID:           actor.SchoolID,
-			StudentCode:        studentCode,
-			FullName:           strings.TrimSpace(rec.FullName),
-			Age:                age,
-			Gender:             g,
-			ClassID:            &classID,
-			EducationCategory:  eduCat,
-			GuardianName:       strings.TrimSpace(rec.GuardianName),
-			GuardianType:       gt,
-			GuardianPhone:      strings.TrimSpace(rec.GuardianPhone),
-			MotherNumber:       strings.TrimSpace(rec.MotherPhone),
-			FatherNumber:       strings.TrimSpace(rec.FatherPhone),
-			MonthlyFeeAmount:   monthlyFee,
-			MonthlyFeeExempt:   monthlyExempt,
-			Status:             "active",
-			IsActive:           true,
+			SchoolID:          actor.SchoolID,
+			StudentCode:       studentCode,
+			FullName:          strings.TrimSpace(rec.FullName),
+			Age:               age,
+			Gender:            g,
+			ClassID:           &classID,
+			EducationCategory: eduCat,
+			GuardianName:      strings.TrimSpace(rec.GuardianName),
+			GuardianType:      gt,
+			GuardianPhone:     strings.TrimSpace(rec.GuardianPhone),
+			MotherNumber:      strings.TrimSpace(rec.MotherPhone),
+			FatherNumber:      strings.TrimSpace(rec.FatherPhone),
+			MonthlyFeeAmount:  monthlyFee,
+			MonthlyFeeExempt:  monthlyExempt,
+			Status:            "active",
+			IsActive:          true,
 		}
 		if err := tx.Create(&st).Error; err != nil {
 			errs = append(errs, fmt.Sprintf("Row %d: database error for %q: %v", rec.RowNumber, rec.FullName, err))

@@ -12,8 +12,8 @@ import { FeaturesPage, HowItWorksPage, AboutPage, ContactPage } from './pages/pu
 import RegisterPage from './pages/auth/Register';
 import LoginPage from './pages/auth/LoginPage';
 import ApplicationStatusPage, { ApplicationSubmittedPage } from './pages/auth/ApplicationStatus';
-import { PlatformDashboardPage, PlatformApplicationsPage, PlatformSchoolsPage, PlatformUsersPage, PlatformAuditPage } from './pages/platform/PlatformPages';
-import { DashboardFor, StudentsFor, TeachersPage, ClassesFor, AttendanceFor, QuranFor, ReportsFor, BranchesFor, SchoolSettingsPage } from './pages/school/SchoolPages';
+import { PlatformDashboardPage, PlatformApplicationsPage, PlatformSchoolsPage, PlatformUsersPage, PlatformSubscriptionsPage, PlatformPlansPage, PlatformAuditPage } from './pages/platform/PlatformPages';
+import { DashboardFor, StudentsFor, TeachersPage, ClassesFor, AttendanceFor, QuranFor, ReportsFor, BranchesFor, SchoolSettingsPage, SchoolUsersPage, SchoolSubscriptionPage } from './pages/school/SchoolPages';
 
 // Pages
 import ResetPassword from './pages/ResetPassword';
@@ -378,6 +378,8 @@ function App() {
         <Route path="/platform/applications" element={<PlatformAdminGuard><PlatformApplicationsPage /></PlatformAdminGuard>} />
         <Route path="/platform/schools" element={<PlatformAdminGuard><PlatformSchoolsPage /></PlatformAdminGuard>} />
         <Route path="/platform/users" element={<PlatformAdminGuard><PlatformUsersPage /></PlatformAdminGuard>} />
+        <Route path="/platform/subscriptions" element={<PlatformAdminGuard><PlatformSubscriptionsPage /></PlatformAdminGuard>} />
+        <Route path="/platform/plans" element={<PlatformAdminGuard><PlatformPlansPage /></PlatformAdminGuard>} />
         <Route path="/platform/audit-logs" element={<PlatformAdminGuard><PlatformAuditPage /></PlatformAdminGuard>} />
 
         {/* School tenant (owner/admin) */}
@@ -385,6 +387,8 @@ function App() {
         <Route path="/school/dashboard" element={<SchoolAdminGuard><DashboardFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/students" element={<SchoolAdminGuard><StudentsFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/school/teachers" element={<SchoolAdminGuard><TeachersPage /></SchoolAdminGuard>} />
+        <Route path="/school/users" element={<SchoolAdminGuard><SchoolUsersPage /></SchoolAdminGuard>} />
+        <Route path="/school/subscription" element={<SchoolAdminGuard><SchoolSubscriptionPage /></SchoolAdminGuard>} />
         <Route path="/school/classes" element={<SchoolAdminGuard><ClassesFor base="/school" /></SchoolAdminGuard>} />
         <Route path="/dashboard/branches" element={<SchoolAdminGuard><DashboardLayout><BranchesFor /></DashboardLayout></SchoolAdminGuard>} />
 <Route path="/school/branches" element={<Navigate to="/dashboard/branches" replace />} />

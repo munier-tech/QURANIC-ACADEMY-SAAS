@@ -6,6 +6,7 @@ export const legacyRoleFor = (goRole) => {
   switch (goRole) {
     case 'school_owner': return 'school_owner'
     case 'school_admin': return 'admin'
+    case 'school_administrator': return 'admin'
     default: return goRole
   }
 }
@@ -175,7 +176,7 @@ const usePlatformAuthStore = create((set) => ({
 }))
 
 export const isPlatformAdmin = (user) => user?.role === 'platform_super_admin'
-export const isSchoolAdmin = (user) => user?.role === 'super_admin' || user?.role === 'admin' || user?.role === 'school_owner'
+export const isSchoolAdmin = (user) => user?.role === 'super_admin' || user?.role === 'admin' || user?.role === 'school_owner' || user?.role === 'school_administrator'
 export const isTeacher = (user) => user?.role === 'teacher'
 export const isPendingOwner = (user) =>
   user && !isPlatformAdmin(user) && (user.accountStatus === 'pending' || user.accountStatus === 'rejected' || user.accountStatus === 'suspended')

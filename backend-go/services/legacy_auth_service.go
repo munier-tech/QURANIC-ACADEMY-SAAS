@@ -46,6 +46,8 @@ func mapLegacyRole(legacy string) (goRole string, ok bool) {
 		return models.RoleSchoolOwner, true
 	case "school_admin":
 		return models.RoleSchoolAdmin, true
+	case "school_administrator":
+		return models.RoleSchoolAdministrator, true
 	default:
 		return "", false
 	}
@@ -55,23 +57,24 @@ func mapLegacyRole(legacy string) (goRole string, ok bool) {
 // signUp, login, WhoAmI, logout, forgot-password, reset-password,
 // list users, update user, delete user.
 type LegacyAuthService struct {
-	DB        *gorm.DB
-	Users     *repositories.UserRepo
-	Teachers  *repositories.TeacherRepo
-	Apps      *repositories.ApplicationRepo
-	Audit     *repositories.AuditRepo
-	Cfg       config.Config
+	DB            *gorm.DB
+	Users         *repositories.UserRepo
+	Teachers      *repositories.TeacherRepo
+	Apps          *repositories.ApplicationRepo
+	Audit         *repositories.AuditRepo
+	Cfg           config.Config
+	Subscriptions *SubscriptionService
 }
 
 // LegacyRegisterInput mirrors the Node signUp body (email/username/password/role
 // plus optional profilePicture as a base64 data URL).
 type LegacyRegisterInput struct {
-	Username        string `json:"username"`
-	Password        string `json:"password"`
-	Email           string `json:"email"`
-	FullName        string `json:"fullName"`
-	ProfilePicture  string `json:"profilePicture"`
-	Role            string `json:"role"`
+	Username       string `json:"username"`
+	Password       string `json:"password"`
+	Email          string `json:"email"`
+	FullName       string `json:"fullName"`
+	ProfilePicture string `json:"profilePicture"`
+	Role           string `json:"role"`
 }
 
 func (s *LegacyAuthService) validateRegister(in LegacyRegisterInput) FieldErrors {
@@ -133,19 +136,18 @@ func (s *LegacyAuthService) IssueLegacySession(user *models.User, ip, ua string)
 	return accessToken, rawRefresh, err
 }
 
-// LegacySignUpAs creates a teacher account on behalf of the school owner.
-// One school has exactly one school_owner (established only through the
-// platform-approved registration flow); this endpoint can never create
-// another owner/admin. Only the authenticated school_owner may call it, the
-// new user always receives the teacher role, and the school always comes
-// from the owner's record — client-supplied role/school values cannot
-// override this. The User and its Teacher profile are created in one
-// transaction (an existing profile for the email is linked, not duplicated).
+// LegacySignUpAs creates a teacher or additional school administrator account
+// on behalf of the school owner. The school is derived from the authenticated
+// actor's record; the API forces the school and never creates another owner.
+// Teacher and administrator quotas are enforced by the active subscription.
 func (s *LegacyAuthService) LegacySignUpAs(actor *models.User, in LegacyRegisterInput, ip string) (*models.User, error) {
 	if actor == nil {
 		return s.LegacySignUp(in, ip)
 	}
-	if actor.Role.Name != models.RoleSchoolOwner || actor.SchoolID == nil {
+	if actor.Role.Name != models.RoleSchoolOwner && actor.Role.Name != models.RoleSchoolAdministrator {
+		return nil, ErrForbidden
+	}
+	if actor.SchoolID == nil {
 		return nil, ErrForbidden
 	}
 	if strings.TrimSpace(in.Role) == "" {
@@ -155,13 +157,31 @@ func (s *LegacyAuthService) LegacySignUpAs(actor *models.User, in LegacyRegister
 	if !roleOK {
 		return nil, FieldErrors{"role": "unsupported role"}
 	}
-	if goRole != models.RoleTeacher {
-		return nil, FieldErrors{"role": "only teacher accounts can be created here"}
+	if goRole != models.RoleTeacher && goRole != models.RoleSchoolAdministrator {
+		return nil, FieldErrors{"role": "only teacher or school_administrator accounts can be created here"}
+	}
+	if goRole == models.RoleSchoolAdministrator && actor.Role.Name != models.RoleSchoolOwner {
+		return nil, ErrForbidden
 	}
 	if fe := s.validateRegister(in); len(fe) > 0 {
 		return nil, fe
 	}
-	teacherRoleID, err := database.RoleIDByName(s.DB, models.RoleTeacher)
+	kind := "teacher"
+	if goRole == models.RoleSchoolAdministrator {
+		kind = "administrator"
+	}
+	if s.Subscriptions != nil {
+		act := Actor{
+			User:     actor,
+			SchoolID: *actor.SchoolID,
+			IsAdmin:  actor.Role.Name == models.RoleSchoolOwner || actor.Role.Name == models.RoleSchoolAdministrator,
+			IsOwner:  actor.Role.Name == models.RoleSchoolOwner,
+		}
+		if err := s.Subscriptions.EnsureCapacity(act, kind, 1); err != nil {
+			return nil, err
+		}
+	}
+	roleID, err := database.RoleIDByName(s.DB, goRole)
 	if err != nil {
 		return nil, err
 	}
@@ -178,12 +198,15 @@ func (s *LegacyAuthService) LegacySignUpAs(actor *models.User, in LegacyRegister
 	err = s.DB.Transaction(func(tx *gorm.DB) error {
 		user = models.User{
 			FullName: fullName, Username: in.Username, PasswordHash: hash,
-			Email: email,
-			RoleID: teacherRoleID, AccountStatus: models.AccountActive,
+			Email:  email,
+			RoleID: roleID, AccountStatus: models.AccountActive,
 			ProfilePicture: in.ProfilePicture, SchoolID: actor.SchoolID,
 		}
 		if err := tx.Create(&user).Error; err != nil {
 			return err
+		}
+		if goRole != models.RoleTeacher {
+			return nil
 		}
 		var prof models.Teacher
 		err := tx.Where("school_id = ? AND email = ?", *actor.SchoolID, email).First(&prof).Error
@@ -194,7 +217,11 @@ func (s *LegacyAuthService) LegacySignUpAs(actor *models.User, in LegacyRegister
 			}
 			return tx.Create(&prof).Error
 		}
-		return err
+		if prof.UserID == nil {
+			prof.UserID = &user.ID
+			return tx.Save(&prof).Error
+		}
+		return nil
 	})
 	if err != nil {
 		return nil, err
@@ -231,6 +258,9 @@ func (s *LegacyAuthService) LegacyLogin(login, password, ip, ua string) (*models
 		return nil, "", "", ErrForbidden
 	}
 	if !user.LoginEnabled {
+		return nil, "", "", ErrForbidden
+	}
+	if user.AccountStatus == models.AccountSuspended || user.AccountStatus == models.AccountRejected {
 		return nil, "", "", ErrForbidden
 	}
 
@@ -428,7 +458,7 @@ func (s *LegacyAuthService) createSessionOn(db *gorm.DB, userID uint, family, ip
 	sess := models.RefreshSession{
 		UserID: userID, FamilyID: family, TokenHash: utils.HashToken(raw),
 		ExpiresAt: time.Now().Add(time.Duration(s.Cfg.RefreshTokenDays) * 24 * time.Hour),
-		IP: ip, UserAgent: ua,
+		IP:        ip, UserAgent: ua,
 	}
 	if err := db.Create(&sess).Error; err != nil {
 		return "", nil, err

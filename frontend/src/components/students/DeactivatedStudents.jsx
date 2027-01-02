@@ -18,18 +18,17 @@ const TOAST_IDS = {
 };
 
 /* ----------------------------- shared styles ----------------------------- */
-const STAR_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fcd34d' stroke-opacity='.25' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
-
-const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6';
-const labelCls = 'mb-1.5 block text-sm font-semibold text-slate-700';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
-  'w-full min-h-[48px] min-w-0 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 sm:text-sm';
+  'w-full min-h-[52px] min-w-0 rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15';
 const secondaryBtnCls =
-  'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-slate-200 px-6 text-sm font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400';
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 const ACTION_TONES = {
-  sky: 'text-teal-600 hover:bg-teal-50 hover:text-teal-800',
-  emerald: 'text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900',
+  sky: 'text-[#6D4AA8] hover:bg-[#F3EFFA] hover:text-[#5A3C8E]',
+  emerald: 'text-[#6D4AA8] hover:bg-[#F3EFFA] hover:text-[#5A3C8E]',
   rose: 'text-rose-600 hover:bg-rose-50 hover:text-rose-800',
 };
 
@@ -39,7 +38,7 @@ const ActionButton = ({ icon: Icon, label, tone = 'emerald', onClick }) => (
     title={label}
     aria-label={label}
     onClick={(e) => { e.stopPropagation(); onClick(); }}
-    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${ACTION_TONES[tone]}`}
+    className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40 ${ACTION_TONES[tone]}`}
   >
     <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
   </button>
@@ -47,8 +46,8 @@ const ActionButton = ({ icon: Icon, label, tone = 'emerald', onClick }) => (
 
 const Chip = ({ children, tone = 'emerald' }) => {
   const tones = {
-    emerald: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-    stone: 'bg-slate-100 text-slate-600 ring-slate-200',
+    emerald: 'bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]',
+    stone: 'bg-[#F7F5FA] text-[#6E6782] ring-[#E9E4F2]',
   };
   return (
     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ${tones[tone]}`}>{children}</span>
@@ -56,7 +55,7 @@ const Chip = ({ children, tone = 'emerald' }) => {
 };
 
 const CONFIRM_TONES = {
-  emerald: { icon: 'bg-emerald-100 text-emerald-700', btn: 'from-emerald-700 to-amber-600 shadow-emerald-500/30' },
+  emerald: { icon: 'bg-[#F3EFFA] text-[#6D4AA8]', btn: 'from-[#6D4AA8] to-[#5A3C8E] shadow-[#6D4AA8]/30' },
   rose: { icon: 'bg-rose-100 text-rose-700', btn: 'from-rose-600 to-rose-700 shadow-rose-500/30' },
 };
 
@@ -69,7 +68,7 @@ const ConfirmDialog = ({ title, message, confirmLabel, cancelLabel, tone = 'emer
     aria-label={title}
   >
     <div
-      className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-slate-200"
+      className="w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-[#E9E4F2]"
       onClick={(e) => e.stopPropagation()}
     >
       <div className="flex items-start gap-4 p-6">
@@ -77,17 +76,17 @@ const ConfirmDialog = ({ title, message, confirmLabel, cancelLabel, tone = 'emer
           <Icon className="h-6 w-6" aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
-          <p className="mt-2 break-words text-sm leading-6 text-slate-600">{message}</p>
+          <h3 className="text-lg font-semibold text-[#1F1B2E]">{title}</h3>
+          <p className="mt-2 break-words text-sm leading-6 text-[#6E6782]">{message}</p>
         </div>
       </div>
-      <div className="flex flex-col-reverse gap-3 bg-slate-50 px-6 py-4 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 bg-[#F7F5FA] px-6 py-4 sm:flex-row sm:justify-end">
         <button type="button" onClick={onCancel} disabled={disabled} className={secondaryBtnCls}>{cancelLabel}</button>
         <button
           type="button"
           onClick={(e) => { if (!disabled) onConfirm(); }}
           disabled={disabled}
-          className={`inline-flex min-h-[48px] items-center justify-center rounded-2xl bg-gradient-to-r px-6 text-sm font-bold text-white shadow-lg transition hover:brightness-110 ${CONFIRM_TONES[tone].btn} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+          className={`inline-flex min-h-[52px] items-center justify-center rounded-xl bg-gradient-to-r px-6 text-base font-bold text-white shadow-lg transition hover:brightness-110 ${CONFIRM_TONES[tone].btn} ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
         >
           {confirmLabel}
         </button>
@@ -190,43 +189,41 @@ const DeactivatedStudents = () => {
 
   if (loading && students.length === 0) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50" role="status">
-        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-emerald-600" />
+      <div className="flex min-h-screen items-center justify-center bg-[#F7F5FA]" role="status">
+        <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-t-2 border-[#6D4AA8]" />
       </div>
     );
   }
 
   return (
-    <div dir={language === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen w-full bg-slate-50">
-      {/* Full-bleed hero */}
-      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: STAR_PATTERN }} aria-hidden="true" />
-
-        <div className="relative flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
-            <FiUserX className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="truncate text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
-              {t('deactivatedStudentsTitle')}
-            </h1>
-            <p className="mt-2 text-sm text-emerald-100 sm:text-base">
-              {t('deactivatedStudentsSubtitle', { count: filteredStudents.length })}
-            </p>
+    <div dir={language === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Flat white header band — full-bleed, no side margin */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+              <FiUserX className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">
+                {t('deactivatedStudentsTitle')}
+              </h1>
+              <p className="mt-1 text-base text-[#6E6782] sm:text-lg">
+                {t('deactivatedStudentsSubtitle', { count: filteredStudents.length })}
+              </p>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
-        {/* Search — floating card overlapping the hero */}
-        <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
+      <main className="w-full space-y-6 pb-10 pt-6">
+        {/* Search — flat white band */}
+        <section className="w-full border-b border-[#E9E4F2] bg-white py-6">
           <div className="md:max-w-md">
             <label className={labelCls}>{t('deactivatedStudentsSearch')}</label>
             <div className="relative">
               <FiSearch
-                className={`pointer-events-none absolute ${language === 'ar' ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-emerald-500`}
+                className={`pointer-events-none absolute ${language === 'ar' ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 text-[#6D4AA8]`}
                 aria-hidden="true"
               />
               <input
@@ -240,36 +237,36 @@ const DeactivatedStudents = () => {
           </div>
         </section>
 
-        {/* Table */}
-        <section className={`${cardCls} overflow-hidden p-0 sm:p-0`}>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
-            <h2 className="text-base font-semibold text-slate-900">{t('deactivatedStudentsList')}</h2>
+        {/* Table — flat white band */}
+        <section className="w-full bg-white py-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-[#1F1B2E]">{t('deactivatedStudentsList')}</h2>
             <Chip>{t('deactivatedStudentsCount', { count: filteredStudents.length })}</Chip>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="qa-table w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+          <div className="overflow-x-auto rounded-2xl border border-[#E9E4F2]">
+            <table className="qa-table w-full text-base">
+              <thead className="bg-[#F3EFFA] text-left text-sm uppercase tracking-wide text-[#6E6782]">
                 <tr>
-                  <th className="px-4 py-3">{t('no')}</th>
-                  <th className="px-4 py-3">{t('studentCode')}</th>
-                  <th className="px-4 py-3">{t('studentName')}</th>
-                  <th className="px-4 py-3">{t('studentClass')}</th>
-                  <th className="px-4 py-3">{t('guardian')}</th>
-                  <th className="px-4 py-3">{t('status')}</th>
-                  <th className="px-4 py-3 text-right">{t('actions')}</th>
+                  <th className="px-4 py-3 font-bold">{t('no')}</th>
+                  <th className="px-4 py-3 font-bold">{t('studentCode')}</th>
+                  <th className="px-4 py-3 font-bold">{t('studentName')}</th>
+                  <th className="px-4 py-3 font-bold">{t('studentClass')}</th>
+                  <th className="px-4 py-3 font-bold">{t('guardian')}</th>
+                  <th className="px-4 py-3 font-bold">{t('status')}</th>
+                  <th className="px-4 py-3 text-right font-bold">{t('actions')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E9E4F2]">
                 {filteredStudents.length === 0 ? (
                   <tr>
                     <td colSpan="7" className="px-4 py-14 text-center">
                       <div className="flex flex-col items-center gap-2">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
                           <FiUserX className="h-6 w-6" aria-hidden="true" />
                         </span>
-                        <p className="text-sm font-semibold text-slate-700">{t('deactivatedStudentsNoRows')}</p>
-                        <p className="text-xs text-slate-500">{t('deactivatedStudentsNoRowsHint')}</p>
+                        <p className="text-base font-semibold text-[#1F1B2E]">{t('deactivatedStudentsNoRows')}</p>
+                        <p className="text-sm text-[#6E6782]">{t('deactivatedStudentsNoRowsHint')}</p>
                       </div>
                     </td>
                   </tr>
@@ -277,12 +274,12 @@ const DeactivatedStudents = () => {
                   filteredStudents.map((student, index) => {
                     const guardian = getGuardianInfo(student);
                     return (
-                      <tr key={student._id} className="transition hover:bg-emerald-50/40">
-                        <td className="px-4 py-3 text-sm text-slate-500">{index + 1}</td>
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-600">{student.studentId || t('noValue')}</td>
+                      <tr key={student._id} className="transition hover:bg-[#F3EFFA]/60">
+                        <td className="px-4 py-3 text-sm text-[#6E6782]">{index + 1}</td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-[#6E6782]">{student.studentId || t('noValue')}</td>
                         <td className="px-4 py-3">
                           <div className="max-w-[15rem]">
-                            <p className="truncate font-semibold text-slate-900" title={student.fullname}>{student.fullname}</p>
+                            <p className="truncate font-semibold text-[#1F1B2E]" title={student.fullname}>{student.fullname}</p>
                             {student.educationCategory && (
                               <span className="mt-1 inline-block">
                                 <Chip tone="stone">
@@ -293,12 +290,12 @@ const DeactivatedStudents = () => {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <span className="block max-w-[10rem] truncate text-slate-700">{student.class?.name || t('noClass')}</span>
+                          <span className="block max-w-[10rem] truncate text-[#6E6782]">{student.class?.name || t('noClass')}</span>
                         </td>
                         <td className="px-4 py-3">
                           <div className="max-w-[11rem]">
-                            <p className="truncate text-slate-700" title={guardian.name}>{guardian.name}</p>
-                            <p className="truncate text-xs text-slate-400">{guardian.phone}</p>
+                            <p className="truncate text-[#1F1B2E]" title={guardian.name}>{guardian.name}</p>
+                            <p className="truncate text-xs text-[#6E6782]">{guardian.phone}</p>
                           </div>
                         </td>
                         <td className="px-4 py-3">

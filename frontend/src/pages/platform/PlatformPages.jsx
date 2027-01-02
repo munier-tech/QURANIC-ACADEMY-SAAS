@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { LayoutDashboard, ClipboardList, School, Users, ScrollText, Search, CheckCircle2, XCircle, Ban, Eye } from 'lucide-react'
+import { LayoutDashboard, ClipboardList, School, Users, ScrollText, Search, CheckCircle2, XCircle, Ban, Eye, CreditCard, BadgePercent, Edit3, Loader2, Plus } from 'lucide-react'
 import DashboardShell from '../../layouts/DashboardShell'
 import platformApi from '../../services/platformApi'
 import { useT } from '../../store/langStore'
@@ -20,6 +20,7 @@ import {
   Field,
   inputCls,
   errMessage,
+  errFields,
 } from '../../components/dashboard/shared'
 
 const NAV = [
@@ -27,6 +28,8 @@ const NAV = [
   { to: '/platform/applications', key: 'applications', icon: ClipboardList },
   { to: '/platform/schools', key: 'schools', icon: School },
   { to: '/platform/users', key: 'platform_users', icon: Users },
+  { to: '/platform/subscriptions', key: 'subscription', icon: CreditCard },
+  { to: '/platform/plans', key: 'plans', icon: BadgePercent },
   { to: '/platform/audit-logs', key: 'audit_logs', icon: ScrollText },
 ]
 
@@ -239,6 +242,162 @@ export function PlatformUsersPage() {
           </>
         )}
       </Card>
+    </Layout>
+  )
+}
+
+export function PlatformSubscriptionsPage() {
+  const t = useT()
+  const subs = useApiData(() => platformApi.get('/platform/subscriptions'))
+  const plans = useApiData(() => platformApi.get('/platform/plans'))
+  const [selections, setSelections] = useState({})
+  const [msg, setMsg] = useState('')
+  const items = subs.data?.subscriptions || []
+  const planList = plans.data?.plans || []
+  const active = items.filter((s) => s.status === 'active').length
+
+  const changePlan = async (s) => {
+    const planId = Number(selections[s.schoolId] ?? s.planId)
+    if (!planId || planId === s.planId) return
+    setMsg('')
+    try {
+      await platformApi.put(`/platform/schools/${s.schoolId}/subscription`, { planId })
+      setSelections((prev) => ({ ...prev, [s.schoolId]: planId }))
+      setMsg('✓')
+      subs.reload(); plans.reload()
+    } catch (e) { setMsg(errMessage(e)) }
+  }
+
+  return (
+    <Layout titleKey="subscription">
+      <div className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label={t('total_schools')} value={items.length} icon={School} />
+          <StatCard label={t('active_schools')} value={active} icon={CheckCircle2} tone="from-emerald-400 to-teal-600 shadow-emerald-500/30" />
+          <StatCard label={t('suspended_schools')} value={items.filter((s) => s.status !== 'active').length} icon={Ban} tone="from-rose-400 to-pink-500 shadow-rose-500/30" />
+          <StatCard label={t('plans')} value={planList.length} icon={BadgePercent} tone="from-amber-400 to-orange-500 shadow-amber-500/30" />
+        </div>
+        <Card title={t('subscriptions')} actions={msg && <span className={`text-sm ${msg === '✓' ? 'text-emerald-600' : 'text-rose-600'}`}>{msg}</span>}>
+          {subs.loading ? <LoadingState /> : subs.error ? <ErrorState message={subs.error} onRetry={subs.reload} /> : !items.length ? <EmptyState /> : (
+            <>
+              <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('f_schoolName')}</th><th className="px-5 py-3">{t('owner')}</th><th className="px-5 py-3">{t('current_plan')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('usage')}</th><th className="px-5 py-3">{t('dates') || t('start_date')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{items.map((s) => {
+                  const plan = planList.find((p) => p.id === s.planId)
+                  return (
+                    <tr key={s.schoolId} className="hover:bg-emerald-50/50 align-top">
+                      <td className="px-5 py-3 font-medium text-slate-900">{s.schoolName}<span className="block text-xs font-normal text-slate-400" dir="ltr">{s.schoolSlug}</span></td>
+                      <td className="px-5 py-3 text-slate-600">{s.owner || '—'}</td>
+                      <td className="px-5 py-3 text-slate-700">{plan?.name || s.planName || '—'}<span className="block text-xs text-slate-400" dir="ltr">{s.planCode || '—'}</span></td>
+                      <td className="px-5 py-3"><StatusBadge status={s.status} /></td>
+                      <td className="px-5 py-3 text-slate-600">
+                        <div>{t('total_students')}: {s.students}/{s.maxStudents}</div>
+                        <div>{t('total_teachers')}: {s.teachers}/{s.maxTeachers}</div>
+                        <div>{t('additional_admin')}: {s.additionalAdmins}/{s.maxAdmins}</div>
+                      </td>
+                      <td className="px-5 py-3 text-slate-500">{fmtDate(s.startDate)}<br />{s.endDate ? `${t('to_date')}: ${fmtDate(s.endDate)}` : '—'}</td>
+                      <td className="px-5 py-3">
+                        <div className="flex flex-col gap-2">
+                          <select value={selections[s.schoolId] ?? s.planId} onChange={(e) => setSelections((prev) => ({ ...prev, [s.schoolId]: e.target.value }))} className={`${inputCls()} h-9 text-xs`}>
+                            {planList.filter((p) => p.isActive).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                          </select>
+                          <GhostButton disabled={Number(selections[s.schoolId] ?? s.planId) === s.planId} onClick={() => changePlan(s)}>{t('change_plan')}</GhostButton>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}</tbody></table></div>
+            </>
+          )}
+        </Card>
+      </div>
+    </Layout>
+  )
+}
+
+export function PlatformPlansPage() {
+  const t = useT()
+  const { data, loading, error, reload } = useApiData(() => platformApi.get('/platform/plans'))
+  const [form, setForm] = useState({ code: '', name: '', description: '', priceMinor: '0', currency: 'USD', maxStudents: '0', maxTeachers: '0', maxAdmins: '0', features: '', isActive: true })
+  const [editing, setEditing] = useState(null)
+  const [fe, setFe] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const plans = data?.plans || []
+
+  const resetForm = () => setForm({ code: '', name: '', description: '', priceMinor: '0', currency: 'USD', maxStudents: '0', maxTeachers: '0', maxAdmins: '0', features: '', isActive: true })
+  const cancelEdit = () => { setEditing(null); resetForm(); setFe({}); setMsg('') }
+  const startEdit = (p) => {
+    setEditing(p)
+    setForm({ code: p.code || '', name: p.name || '', description: p.description || '', priceMinor: String(p.priceMinor ?? 0), currency: p.currency || 'USD', maxStudents: String(p.maxStudents ?? 0), maxTeachers: String(p.maxTeachers ?? 0), maxAdmins: String(p.maxAdmins ?? 0), features: Array.isArray(p.features) ? p.features.join(', ') : (p.features || ''), isActive: !!p.isActive })
+    setFe({}); setMsg('')
+  }
+
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setFe({}); setMsg('')
+    try {
+      const payload = {
+        name: form.name, description: form.description, priceMinor: Number(form.priceMinor), currency: form.currency,
+        maxStudents: Number(form.maxStudents), maxTeachers: Number(form.maxTeachers), maxAdmins: Number(form.maxAdmins),
+        features: form.features.split(',').map((f) => f.trim()).filter(Boolean), isActive: form.isActive,
+      }
+      if (editing) await platformApi.put(`/platform/plans/${editing.id}`, payload)
+      else await platformApi.post('/platform/plans', { ...payload, code: form.code })
+      cancelEdit(); reload()
+    } catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
+  }
+
+  const deactivate = async (p) => {
+    if (!window.confirm(t('deactivate_plan_confirm'))) return
+    try { await platformApi.post(`/platform/plans/${p.id}/deactivate`, {}); reload() }
+    catch (e) { setMsg(errMessage(e)) }
+  }
+
+  return (
+    <Layout titleKey="plans">
+      <div className="space-y-6">
+        <Card title={editing ? t('edit_plan') : t('create_plan')}>
+          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
+            {!editing && <Field label={t('plan_code')} error={fe.code}><input required className={inputCls(fe.code)} value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} /></Field>}
+            <Field label={t('plan_name')} error={fe.name}><input required className={inputCls(fe.name)} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+            <Field label={t('plan_price')} error={fe.priceMinor}><input type="number" min="0" className={inputCls(fe.priceMinor)} value={form.priceMinor} onChange={(e) => setForm({ ...form, priceMinor: e.target.value })} /></Field>
+            <Field label={t('plan_currency')} error={fe.currency}><input className={inputCls(fe.currency)} value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} /></Field>
+            <Field label={t('max_students')} error={fe.maxStudents}><input type="number" min="0" className={inputCls(fe.maxStudents)} value={form.maxStudents} onChange={(e) => setForm({ ...form, maxStudents: e.target.value })} /></Field>
+            <Field label={t('max_teachers')} error={fe.maxTeachers}><input type="number" min="0" className={inputCls(fe.maxTeachers)} value={form.maxTeachers} onChange={(e) => setForm({ ...form, maxTeachers: e.target.value })} /></Field>
+            <Field label={t('max_admins')} error={fe.maxAdmins}><input type="number" min="0" className={inputCls(fe.maxAdmins)} value={form.maxAdmins} onChange={(e) => setForm({ ...form, maxAdmins: e.target.value })} /></Field>
+            <div className="sm:col-span-2"><Field label={t('plan_description')} error={fe.description}><textarea rows={2} className={inputCls(fe.description)} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></Field></div>
+            <Field label={t('plan_features')} error={fe.features}><input className={inputCls(fe.features)} value={form.features} placeholder="quran_subcis,reports.view" onChange={(e) => setForm({ ...form, features: e.target.value })} /></Field>
+            <Field label={t('status')}>
+              <select className={inputCls()} value={form.isActive ? 'true' : 'false'} onChange={(e) => setForm({ ...form, isActive: e.target.value === 'true' })}>
+                <option value="true">{t('active')}</option><option value="false">{t('inactive')}</option>
+              </select>
+            </Field>
+            <div className="flex items-end gap-3 sm:col-span-3">
+              <PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />} {editing ? t('save') : t('create_plan')}</PrimaryButton>
+              {editing && <GhostButton type="button" onClick={cancelEdit}>{t('cancel')}</GhostButton>}
+              {msg && <span className={`text-sm ${msg.startsWith('✓') ? 'text-emerald-600' : 'text-rose-600'}`}>{msg}</span>}
+            </div>
+          </form>
+        </Card>
+
+        <Card title={t('plans')}>
+          {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !plans.length ? <EmptyState /> : (
+            <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('plan_code')}</th><th className="px-5 py-3">{t('plan_name')}</th><th className="px-5 py-3">{t('plan_price')}</th><th className="px-5 py-3">{t('limits')}</th><th className="px-5 py-3">{t('plan_features')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
+              <tbody className="divide-y divide-slate-100">{plans.map((p) => (
+                <tr key={p.id} className={p.isActive ? '' : 'opacity-60'}>
+                  <td className="px-5 py-3 font-medium text-slate-900" dir="ltr">{p.code}</td>
+                  <td className="px-5 py-3 text-slate-700">{p.name}<span className="block text-xs text-slate-400">{p.description || '—'}</span></td>
+                  <td className="px-5 py-3 text-slate-600">{((p.priceMinor || 0) / 100).toFixed(2)} {p.currency || 'USD'}</td>
+                  <td className="px-5 py-3 text-slate-600">{t('total_students')}: {p.maxStudents}<br />{t('total_teachers')}: {p.maxTeachers}<br />{t('additional_admin')}: {p.maxAdmins}</td>
+                  <td className="px-5 py-3 text-slate-500">{Array.isArray(p.features) ? p.features.join(', ') : (p.features || '—')}</td>
+                  <td className="px-5 py-3"><StatusBadge status={p.isActive ? 'active' : 'inactive'} /></td>
+                  <td className="px-5 py-3"><div className="flex gap-2"><GhostButton onClick={() => startEdit(p)}><Edit3 className="h-4 w-4" /></GhostButton>{p.isActive && <GhostButton onClick={() => deactivate(p)}><Ban className="h-4 w-4 text-rose-500" /></GhostButton>}</div></td>
+                </tr>
+              ))}</tbody></table></div>
+          )}
+        </Card>
+      </div>
     </Layout>
   )
 }

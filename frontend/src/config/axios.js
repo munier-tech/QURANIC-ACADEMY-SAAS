@@ -1,4 +1,5 @@
 import axios from "axios";
+import { getAccessToken } from "../services/platformApi";
 
 const envBaseURL = import.meta.env.VITE_REACT_APP_API_URL;
 const baseURL = envBaseURL || "/api";
@@ -11,6 +12,11 @@ const axiosInstance = axios.create({
 });
 
 axiosInstance.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token && !config.headers?.Authorization) {
+    config.headers = config.headers || {};
+    config.headers.Authorization = `Bearer ${token}`;
+  }
   console.debug('[Axios] Request:', config.method?.toUpperCase(), config.baseURL + config.url, config);
   return config;
 }, (error) => {
@@ -34,7 +40,7 @@ axiosInstance.interceptors.response.use((response) => {
   const url = error.config?.url || '';
   const isAuthCall = ['/auth/login', '/auth/WhoAmI', '/auth/logout', '/auth/forgot-password', '/auth/forgotPassword', '/auth/reset-password', '/auth/resetPassword', '/auth/signUp'].some((p) => url.includes(p));
   if (error.response?.status === 401 && !isAuthCall) {
-    window.dispatchEvent(new CustomEvent('qa-session-expired'));
+    console.warn('[Axios] 401 from', url, '— not triggering global logout; legacy session may be missing.');
   }
   return Promise.reject(error);
 });

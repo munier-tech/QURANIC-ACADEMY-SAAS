@@ -37,7 +37,7 @@ func setup(t *testing.T) *testApp {
 	cfg := config.Config{
 		Port: "0", DBDriver: "sqlite", SQLitePath: "file:" + dbName + "?mode=memory&cache=shared",
 		JWTSecret: "test-secret", JWTExpiryHours: 24,
-		CORSOrigins:   "http://localhost:5173",
+		CORSOrigins:     "http://localhost:5173",
 		SuperAdminEmail: "admin@test.so", SuperAdminUser: "superadmin",
 		SuperAdminPass: "AdminPass123", SuperAdminName: "Platform Super Admin",
 	}
@@ -72,15 +72,17 @@ func setup(t *testing.T) *testApp {
 	classRepo := &repositories.ClassRepo{DB: db}
 	subjectRepo := &repositories.SubjectRepo{DB: db}
 	notif := &services.NotificationService{DB: db, Sender: services.LogSender{}}
+	subs := &services.SubscriptionService{DB: db, Schools: schools, Audit: audit}
 	h := &handlers.Handler{
 		Cfg: cfg, Users: users, Schools: schools, Apps: apps, Audit: audit, Tenant: tenant,
-		Auth:       &services.AuthService{DB: db, Users: users, Apps: apps, Audit: audit, Cfg: cfg, Notif: notif},
-		Platform:   &services.PlatformService{DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif},
-		School:     &services.SchoolService{DB: db, Tenant: tenant, Users: users, Schools: schools, Audit: audit},
-		LegacyAuth: &services.LegacyAuthService{DB: db, Users: users, Teachers: teacherRepo, Apps: apps, Audit: audit, Cfg: cfg},
-		LegacySchool: &services.LegacySchoolService{DB: db, Users: users, Teachers: teacherRepo, Students: studentRepo, Classes: classRepo, Subjects: subjectRepo, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir},
-		LegacyNode:   &services.LegacyNodeService{DB: db, Users: users, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir},
-		Sessions:     &repositories.SessionRepo{DB: db},
+		Auth:          &services.AuthService{DB: db, Users: users, Apps: apps, Audit: audit, Cfg: cfg, Notif: notif},
+		Platform:      &services.PlatformService{DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif, Subscriptions: subs},
+		School:        &services.SchoolService{DB: db, Tenant: tenant, Users: users, Schools: schools, Audit: audit, Subscriptions: subs},
+		Subscriptions: subs,
+		LegacyAuth:    &services.LegacyAuthService{DB: db, Users: users, Teachers: teacherRepo, Apps: apps, Audit: audit, Cfg: cfg, Subscriptions: subs},
+		LegacySchool:  &services.LegacySchoolService{DB: db, Users: users, Teachers: teacherRepo, Students: studentRepo, Classes: classRepo, Subjects: subjectRepo, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir, Subscriptions: subs},
+		LegacyNode:    &services.LegacyNodeService{DB: db, Users: users, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir, Subscriptions: subs},
+		Sessions:      &repositories.SessionRepo{DB: db},
 	}
 	app := &testApp{cfg: cfg, db: db, notif: notif}
 	app.srv = httptest.NewServer(routes.Setup(cfg, h, users, h.LegacyAuth, &repositories.SessionRepo{DB: db}))

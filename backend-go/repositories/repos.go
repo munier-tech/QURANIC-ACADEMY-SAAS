@@ -12,13 +12,13 @@ import (
 
 // Concrete repositories. Every tenant-owned query is scoped by school_id.
 
-func NewUserRepo(db *gorm.DB) *UserRepo { return &UserRepo{DB: db} }
-func NewTeacherRepo(db *gorm.DB) *TeacherRepo { return &TeacherRepo{DB: db} }
-func NewStudentRepo(db *gorm.DB) *StudentRepo { return &StudentRepo{DB: db} }
-func NewClassRepo(db *gorm.DB) *ClassRepo { return &ClassRepo{DB: db} }
-func NewSubjectRepo(db *gorm.DB) *SubjectRepo { return &SubjectRepo{DB: db} }
+func NewUserRepo(db *gorm.DB) *UserRepo               { return &UserRepo{DB: db} }
+func NewTeacherRepo(db *gorm.DB) *TeacherRepo         { return &TeacherRepo{DB: db} }
+func NewStudentRepo(db *gorm.DB) *StudentRepo         { return &StudentRepo{DB: db} }
+func NewClassRepo(db *gorm.DB) *ClassRepo             { return &ClassRepo{DB: db} }
+func NewSubjectRepo(db *gorm.DB) *SubjectRepo         { return &SubjectRepo{DB: db} }
 func NewApplicationRepo(db *gorm.DB) *ApplicationRepo { return &ApplicationRepo{DB: db} }
-func NewAuditRepo(db *gorm.DB) *AuditRepo { return &AuditRepo{DB: db} }
+func NewAuditRepo(db *gorm.DB) *AuditRepo             { return &AuditRepo{DB: db} }
 
 type UserRepo struct{ DB *gorm.DB }
 
@@ -330,11 +330,11 @@ func (r *SessionRepo) IsAccessTokenRevoked(jti string) bool {
 // RevokeAccessToken records an access-token JTI as revoked before its expiry.
 func (r *SessionRepo) RevokeAccessToken(jti string, userID uint, expiresAt time.Time) error {
 	row := models.RevokedAccessToken{
-		JTI:        jti,
-		UserID:     userID,
-		RevokedAt:  time.Now(),
-		ExpiresAt:  expiresAt,
-		CreatedAt:  time.Now(),
+		JTI:       jti,
+		UserID:    userID,
+		RevokedAt: time.Now(),
+		ExpiresAt: expiresAt,
+		CreatedAt: time.Now(),
 	}
 	return r.DB.Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "jti"}},

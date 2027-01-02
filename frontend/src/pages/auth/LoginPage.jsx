@@ -1,13 +1,12 @@
-import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
-  Eye,
-  EyeOff,
-  Loader2,
+  ArrowLeft,
   ArrowRight,
+  Globe,
+  Loader2,
   Lock,
   ShieldCheck,
-  Globe,
 } from 'lucide-react'
 
 import usePlatformAuthStore, {
@@ -15,11 +14,16 @@ import usePlatformAuthStore, {
 } from '../../store/platformAuthStore'
 
 import useLangStore, { useT } from '../../store/langStore'
+import {
+  clearRememberedLoginIdentifier,
+  getRememberedLoginIdentifier,
+  saveRememberedLoginIdentifier,
+} from '../../utils/rememberedLogin'
 import { LanguageSelector } from '../../components/landing/PublicLayout'
 
 const TRUST_LINES = {
   so: [
-    'Xogta ardaydaada waxay ahaanaysaa mid gaar u ah madarasadaada',
+    'Xogta ardaydaada waxay ahaanaysa mid gaar u ah madarasadaada',
     'Maamul ku salaysan doorka (Maamule, Macallin, Xisaabiye)',
     'Loogu talagalay madaariista Soomaaliya iyo Somaliland',
   ],
@@ -38,15 +42,28 @@ const TRUST_LINES = {
 export default function LoginPage() {
   const t = useT()
   const lang = useLangStore((s) => s.lang)
-  const navigate = useNavigate()
 
   const login = usePlatformAuthStore((s) => s.login)
 
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
-  const [showPw, setShowPw] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
+
+  useEffect(() => {
+    const remembered = getRememberedLoginIdentifier()
+    if (remembered) {
+      setId(remembered)
+      setRememberMe(true)
+    }
+  }, [])
+
+  const handleRememberMeChange = (event) => {
+    const next = event.target.checked
+    setRememberMe(next)
+    if (!next) clearRememberedLoginIdentifier()
+  }
 
   const submit = async (e) => {
     e.preventDefault()
@@ -64,9 +81,14 @@ export default function LoginPage() {
         return
       }
 
-      navigate(homePathFor(result.user, result.application), {
-        replace: true,
-      })
+      if (rememberMe) saveRememberedLoginIdentifier(id)
+      else clearRememberedLoginIdentifier()
+
+      // Give the browser a brief moment to capture the submitted credentials
+      // from the form before the page unloads.
+      setTimeout(() => {
+        window.location.assign(homePathFor(result.user, result.application))
+      }, 150)
     } catch (err) {
       setError(err?.message || t('login_error_generic') || 'Something went wrong. Please try again.')
     } finally {
@@ -126,11 +148,18 @@ export default function LoginPage() {
           <div className="flex min-h-0 min-w-0 flex-col justify-center bg-white">
             <div className="flex h-full w-full flex-col justify-between px-5 py-6 sm:px-8 sm:py-8 lg:px-10 xl:px-12">
 
-              <div className="mb-4 flex justify-end">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <Link
+                  to="/"
+                  className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[#064e3b] transition hover:bg-[#064e3b]/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]/30"
+                >
+                  <ArrowLeft className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+                  {t('back_home') || 'Back to home'}
+                </Link>
                 <LanguageSelector />
               </div>
 
-              <form onSubmit={submit} className="my-auto flex flex-col">
+              <form onSubmit={submit} method="post" className="my-auto flex flex-col">
 
                 <h1 className="text-xl font-bold text-[#022c22] sm:text-2xl">
                   {t('login_title')}
@@ -156,6 +185,7 @@ export default function LoginPage() {
                     </label>
                     <input
                       id="login-id"
+                      name="username"
                       required
                       value={id}
                       onChange={(e) => setId(e.target.value)}
@@ -174,23 +204,38 @@ export default function LoginPage() {
                     <div className="relative">
                       <input
                         id="login-pw"
-                        type={showPw ? 'text' : 'password'}
+                        name="password"
+                        type="password"
                         required
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className={`${inputCls} pe-12`}
+                        className={inputCls}
                         autoComplete="current-password"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowPw((v) => !v)}
-                        className="absolute end-2.5 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-500 transition hover:bg-neutral-100 hover:text-slate-700"
-                        aria-pressed={showPw}
-                        aria-label={showPw ? t('hide_password') : t('show_password')}
-                      >
-                        {showPw ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                      </button>
                     </div>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex items-start gap-2.5">
+                  <input
+                    id="remember-me"
+                    name="rememberMe"
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={handleRememberMeChange}
+                    aria-describedby="remember-me-hint"
+                    className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-[#064e3b] focus:ring-2 focus:ring-[#064e3b]/30"
+                  />
+                  <div>
+                    <label
+                      htmlFor="remember-me"
+                      className="cursor-pointer text-sm font-medium text-slate-700"
+                    >
+                      {t('remember_me')}
+                    </label>
+                    <p id="remember-me-hint" className="mt-1 text-xs leading-relaxed text-slate-500">
+                      {t('remember_me_hint')}
+                    </p>
                   </div>
                 </div>
 

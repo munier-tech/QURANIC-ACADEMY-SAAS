@@ -1,10 +1,12 @@
 package database
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"reflect"
 	"strings"
+	"time"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/driver/postgres"
@@ -56,7 +58,7 @@ func Migrate(db *gorm.DB) error {
 		&models.FeeRecord{}, &models.FamilyFee{}, &models.FamilyFeeStudent{},
 		&models.Salary{}, &models.FinanceRecord{},
 		&models.Halaqa{}, &models.HalaqaStudent{},
-		&models.DailyQuranRecord{}, 		&models.LessonRecord{},
+		&models.DailyQuranRecord{}, &models.LessonRecord{},
 		&models.AcademicYear{}, &models.PaymentAccount{}, &models.ExchangeRate{},
 		&models.CurrencyConfig{}, &models.Expense{}, &models.SystemSetting{},
 		&models.ActivityCategory{}, &models.Activity{}, &models.Term{},
@@ -70,6 +72,7 @@ func Migrate(db *gorm.DB) error {
 		&models.AuditLog{},
 		&models.RefreshSession{}, &models.OutboxEmail{},
 		&models.RevokedAccessToken{},
+		&models.SubscriptionPlan{}, &models.SchoolSubscription{},
 	); err != nil {
 		return err
 	}
@@ -79,7 +82,83 @@ func Migrate(db *gorm.DB) error {
 	if err := migrateBranches(db); err != nil {
 		return err
 	}
-	return ensureStudentCodeIndex(db)
+	if err := ensureStudentCodeIndex(db); err != nil {
+		return err
+	}
+	if err := seedSubscriptionPlans(db); err != nil {
+		return err
+	}
+	if err := backfillSchoolSubscriptions(db); err != nil {
+		return err
+	}
+	return nil
+}
+
+// subscriptionSeedPlans defines the built-in Free/Pro catalogue. Existing rows
+// with the same code are never overwritten, except that the Free plan's teacher
+// default is corrected to 1 without touching any other field or plan.
+var subscriptionSeedPlans = []models.SubscriptionPlan{
+	{
+		Code: "free", Name: "Free", PriceMinor: 0, Currency: "USD",
+		MaxStudents: 100, MaxTeachers: 1, MaxAdmins: 1,
+		Features: "student_records,attendance,quran_subcis,basic_reports",
+		IsActive: true,
+	},
+	{
+		Code: "pro", Name: "Pro", PriceMinor: 0, Currency: "USD",
+		MaxStudents: 500, MaxTeachers: 10, MaxAdmins: 5,
+		Features: "student_records,attendance,quran_subcis,basic_reports,advanced_reports,bulk_student_import",
+		IsActive: true,
+	},
+}
+
+func seedSubscriptionPlans(db *gorm.DB) error {
+	for _, p := range subscriptionSeedPlans {
+		plan := p
+		if err := db.Where("code = ?", plan.Code).FirstOrCreate(&plan).Error; err != nil {
+			return err
+		}
+	}
+	// FirstOrCreate cannot correct a pre-existing Free plan. Correct only the
+	// teacher default, and only when it differs, leaving every other column and
+	// every other plan untouched.
+	return db.Model(&models.SubscriptionPlan{}).
+		Where("code = ? AND max_teachers <> ?", "free", 1).
+		Updates(map[string]interface{}{"max_teachers": 1}).Error
+}
+
+// backfillSchoolSubscriptions gives every existing school an active Free
+// subscription. It only inserts missing rows and never modifies existing
+// subscriptions or assigns a paid plan.
+func backfillSchoolSubscriptions(db *gorm.DB) error {
+	var free models.SubscriptionPlan
+	if err := db.Where("code = ?", "free").First(&free).Error; err != nil {
+		return err
+	}
+	var schools []models.School
+	if err := db.Find(&schools).Error; err != nil {
+		return err
+	}
+	for _, school := range schools {
+		var sub models.SchoolSubscription
+		err := db.Where("school_id = ?", school.ID).First(&sub).Error
+		if err == nil {
+			continue
+		}
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return err
+		}
+		now := time.Now()
+		if err := db.Create(&models.SchoolSubscription{
+			SchoolID:  school.ID,
+			PlanID:    free.ID,
+			Status:    models.SubscriptionActive,
+			StartDate: now,
+		}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // migrateBranches ensures every school has at least one branch (a "Main Branch"
@@ -341,7 +420,7 @@ func studentClassMap(db *gorm.DB) map[uint]*uint {
 }
 
 // legacyIDTables lists every table carrying a LegacyID column (the old Mongo
-// ObjectId, set only by cmd/migrate-legacy; Go-created rows leave it '').
+// ObjectId, set only by cmd/migrate-legacy; Go-created rows leave it ”).
 // Table names are GORM's defaults (plural snake_case) — no model overrides
 // TableName(). Identifiers here are a hardcoded allowlist, safe to interpolate.
 var legacyIDTables = []string{
@@ -353,9 +432,9 @@ var legacyIDTables = []string{
 
 // ensureLegacyIDIndexes enforces uniqueness of legacy_id only among migrated
 // rows. A plain UNIQUE index would reject the second Go-created row in any
-// table (all have legacy_id=''), so the index is partial: WHERE legacy_id <> ''.
+// table (all have legacy_id=”), so the index is partial: WHERE legacy_id <> ”.
 // It also drops the old full unique index (idx_<table>_legacy_id) left behind
-// by earlier AutoMigrate runs, which would otherwise keep rejecting '' rows
+// by earlier AutoMigrate runs, which would otherwise keep rejecting ” rows
 // and, on PostgreSQL, may require DROP INDEX CONCURRENTLY in production if
 // the table is large. Idempotent; supported by both PostgreSQL and SQLite.
 func ensureLegacyIDIndexes(db *gorm.DB) error {
@@ -392,13 +471,13 @@ var roleDefs = []struct {
 	Name, Scope, Desc string
 	Perms             []string
 }{
-	// Exactly three primary roles: platform_super_admin, school_owner, teacher.
-	// school_admin is a school-scoped legacy compatibility alias (see models.go);
-	// note it intentionally lacks users.manage/settings.manage and, in the legacy
-	// routes, is excluded from owner-only Finance/Salary endpoints.
+	// Three primary roles: platform_super_admin, school_owner, teacher.
+	// school_administrator is the additional school administrator role; school_admin
+	// is a school-scoped legacy compatibility alias (see models.go).
 	{models.RolePlatformSuperAdmin, "platform", "Platform administrator", []string{"platform.dashboard", "applications.view", "applications.review", "schools.manage", "audit.view", "platform.users.view"}},
 	{models.RoleSchoolOwner, "school", "School owner", []string{"school.dashboard", "school.profile", "school.users.manage", "students.manage", "teachers.manage", "classes.manage", "attendance.manage", "quran.manage", "reports.view", "settings.manage"}},
 	{models.RoleSchoolAdmin, "school", "School admin", []string{"school.dashboard", "school.profile", "students.manage", "teachers.manage", "classes.manage", "attendance.manage", "quran.manage", "reports.view"}},
+	{models.RoleSchoolAdministrator, "school", "Additional school administrator", []string{"school.dashboard", "school.profile", "school.users.manage", "students.manage", "teachers.manage", "classes.manage", "attendance.manage", "quran.manage", "reports.view", "settings.manage"}},
 	{models.RoleTeacher, "school", "Teacher", []string{"teacher.dashboard", "attendance.manage", "quran.manage", "reports.view"}},
 }
 
@@ -435,10 +514,12 @@ func SeedRoles(db *gorm.DB) error {
 // BootstrapSuperAdmin ensures exactly one platform Super Admin exists.
 //
 // Configuration (environment, never hardcoded):
-//   SUPERADMIN_NAME (default "Platform Super Admin")
-//   SUPERADMIN_EMAIL (default admin@quranicacademy.so)
-//   SUPERADMIN_USERNAME (default "superadmin")
-//   SUPERADMIN_PASSWORD (required to create or rotate; never logged/returned)
+//
+//	SUPERADMIN_NAME (default "Platform Super Admin")
+//	SUPERADMIN_EMAIL (default admin@quranicacademy.so)
+//	SUPERADMIN_USERNAME (default "superadmin")
+//	SUPERADMIN_PASSWORD (required to create or rotate; never logged/returned)
+//
 // Legacy SUPER_ADMIN_* names are accepted as fallbacks.
 //
 // Idempotent: if a Super Admin already exists it is returned unchanged and

@@ -16,10 +16,10 @@ import (
 )
 
 var (
-	ErrValidation          = errors.New("validation_error")
-	ErrConflict            = errors.New("conflict")
-	ErrNotFound            = errors.New("not_found")
-	ErrForbidden           = errors.New("forbidden")
+	ErrValidation           = errors.New("validation_error")
+	ErrConflict             = errors.New("conflict")
+	ErrNotFound             = errors.New("not_found")
+	ErrForbidden            = errors.New("forbidden")
 	ErrStudentAlreadyExists = errors.New("student_already_exists")
 	ErrStudentInactive      = errors.New("student_inactive")
 )
@@ -29,12 +29,12 @@ type FieldErrors map[string]string
 func (f FieldErrors) Error() string { return "validation_error" }
 
 type AuthService struct {
-	DB      *gorm.DB
-	Users   *repositories.UserRepo
-	Apps    *repositories.ApplicationRepo
-	Audit   *repositories.AuditRepo
-	Cfg     config.Config
-	Notif   *NotificationService
+	DB    *gorm.DB
+	Users *repositories.UserRepo
+	Apps  *repositories.ApplicationRepo
+	Audit *repositories.AuditRepo
+	Cfg   config.Config
+	Notif *NotificationService
 }
 
 type RegisterInput struct {
@@ -169,6 +169,9 @@ func (s *AuthService) Login(login, password string) (*models.User, string, error
 	if !u.LoginEnabled {
 		return nil, "", ErrForbidden
 	}
+	if u.AccountStatus == models.AccountSuspended || u.AccountStatus == models.AccountRejected {
+		return nil, "", ErrForbidden
+	}
 	token, err := s.IssueToken(u)
 	if err != nil {
 		return nil, "", err
@@ -203,7 +206,7 @@ func (s *AuthService) createSessionOn(db *gorm.DB, userID uint, family, ip, ua s
 	sess := models.RefreshSession{
 		UserID: userID, FamilyID: family, TokenHash: utils.HashToken(raw),
 		ExpiresAt: time.Now().Add(time.Duration(s.refreshDays()) * 24 * time.Hour),
-		IP: ip, UserAgent: ua,
+		IP:        ip, UserAgent: ua,
 	}
 	if err := db.Create(&sess).Error; err != nil {
 		return "", nil, err
@@ -230,6 +233,9 @@ func (s *AuthService) LoginSession(login, password, ip, ua string) (*models.User
 		return nil, "", "", ErrForbidden
 	}
 	if !u.LoginEnabled {
+		return nil, "", "", ErrForbidden
+	}
+	if u.AccountStatus == models.AccountSuspended || u.AccountStatus == models.AccountRejected {
 		return nil, "", "", ErrForbidden
 	}
 	family, err := utils.NewFamilyID()
@@ -274,7 +280,7 @@ func (s *AuthService) Refresh(raw, ip, ua string) (*models.User, string, string,
 	if err != nil {
 		return nil, "", "", ErrForbidden
 	}
-	if u.AccountStatus == models.AccountSuspended || (u.School != nil && u.School.Status != models.SchoolActive) {
+	if u.AccountStatus == models.AccountSuspended || u.AccountStatus == models.AccountRejected || (u.School != nil && u.School.Status != models.SchoolActive) {
 		_ = revokeSessionsOn(s.DB, "user_id = ?", u.ID)
 		return nil, "", "", ErrForbidden
 	}

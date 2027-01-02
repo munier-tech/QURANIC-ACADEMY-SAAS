@@ -29,8 +29,7 @@ const STEP_FIELDS = {
 
 const TOTAL_STEPS = WIZARD_STEPS.length;
 
-/* ----------------------------- shared styles (from CreateMultipleStudents) ----------------------------- */
-const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white p-5';
+/* ----------------------------- shared styles ----------------------------- */
 const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
   'w-full min-h-[52px] min-w-0 rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15';
@@ -41,7 +40,7 @@ const primaryBtnCls =
   'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 const SectionCard = ({ icon: iconComp, title, children, className = '' }) => (
-  <section className={`${cardCls} ${className}`}>
+  <section className={`rounded-2xl border border-[#E9E4F2] bg-white p-5 ${className}`}>
     <h2 className="mb-5 flex items-center gap-3 text-base font-bold text-[#1F1B2E]">
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
         {iconComp && (() => {
@@ -312,7 +311,7 @@ const CreateStudent = () => {
 
   return (
     <div className="min-h-screen w-full bg-[#F7F5FA]">
-      {/* Flat white header band — full-bleed, no side margin */}
+      {/* Header — flat white band, no side margin */}
       <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="flex items-center gap-4">
@@ -344,78 +343,80 @@ const CreateStudent = () => {
         </div>
       </header>
 
-      <main className="w-full space-y-6 pb-28 pt-6">
-        {/* Step tabs — purple styling */}
-        <div className="rounded-2xl border border-[#E9E4F2] bg-white p-4 sm:p-5">
-          <nav aria-label="Tallaabooyinka diiwaangelinta ardayga">
-            <ol className="grid grid-cols-4 gap-2 sm:gap-3">
-              {WIZARD_STEPS.map((item) => {
-                const isActive = step === item.number;
-                const isCompleted = step > item.number;
-                const canClick = item.number < step || item.number === step + 1 || item.number <= highestReached;
-                const Icon = item.icon;
-                return (
-                  <li key={item.number} aria-current={isActive ? 'step' : undefined}>
-                    <button type="button" onClick={() => handleSelectStep(item.number)} disabled={!canClick}
-                      className={`flex h-full w-full flex-col items-center gap-2 rounded-xl border px-2 py-2.5 text-center transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 sm:flex-row sm:px-3.5 sm:py-3 sm:text-left ${
-                        isActive
-                          ? 'border-[#6D4AA8] bg-[#F3EFFA] ring-4 ring-[#6D4AA8]/15'
-                          : isCompleted
-                            ? 'border-[#E9E4F2] bg-white hover:bg-[#F3EFFA]/60'
-                            : canClick
-                              ? 'border-[#E9E4F2] bg-[#F7F5FA] hover:bg-[#F3EFFA]'
-                              : 'cursor-not-allowed border-[#E9E4F2]/60 bg-[#F7F5FA] opacity-70'
+      {/* Step tabs — flat band */}
+      <section className="w-full border-b border-[#E9E4F2] bg-white py-5">
+        <nav aria-label="Tallaabooyinka diiwaangelinta ardayga">
+          <ol className="grid grid-cols-4 gap-2 sm:gap-3">
+            {WIZARD_STEPS.map((item) => {
+              const isActive = step === item.number;
+              const isCompleted = step > item.number;
+              const canClick = item.number < step || item.number === step + 1 || item.number <= highestReached;
+              const Icon = item.icon;
+              return (
+                <li key={item.number} aria-current={isActive ? 'step' : undefined}>
+                  <button type="button" onClick={() => handleSelectStep(item.number)} disabled={!canClick}
+                    className={`flex h-full w-full flex-col items-center gap-2 rounded-xl border px-2 py-2.5 text-center transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 sm:flex-row sm:px-3.5 sm:py-3 sm:text-left ${
+                      isActive
+                        ? 'border-[#6D4AA8] bg-[#F3EFFA] ring-4 ring-[#6D4AA8]/15'
+                        : isCompleted
+                          ? 'border-[#E9E4F2] bg-white hover:bg-[#F3EFFA]/60'
+                          : canClick
+                            ? 'border-[#E9E4F2] bg-[#F7F5FA] hover:bg-[#F3EFFA]'
+                            : 'cursor-not-allowed border-[#E9E4F2]/60 bg-[#F7F5FA] opacity-70'
+                    }`}>
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold transition ${
+                      isCompleted ? 'bg-[#6D4AA8] text-white shadow-sm shadow-[#6D4AA8]/25'
+                        : isActive ? 'bg-[#6D4AA8] text-white shadow-md shadow-[#6D4AA8]/25'
+                          : 'bg-[#E9E4F2] text-[#6E6782]'
+                    }`} aria-hidden="true">
+                      {isCompleted ? <FiCheck className="h-4 w-4 stroke-[2.5]" /> : item.number}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="hidden items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#6E6782] md:flex">
+                        <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                        <span>Tallaabada {item.number}</span>
+                      </span>
+                      <span className={`block truncate text-[11px] font-bold sm:text-xs md:mt-0.5 md:text-sm ${
+                        isActive ? 'text-[#1F1B2E]' : isCompleted ? 'text-[#1F1B2E]' : 'text-[#6E6782]'
                       }`}>
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold transition ${
-                        isCompleted ? 'bg-[#6D4AA8] text-white shadow-sm shadow-[#6D4AA8]/25'
-                          : isActive ? 'bg-[#6D4AA8] text-white shadow-md shadow-[#6D4AA8]/25'
-                            : 'bg-[#E9E4F2] text-[#6E6782]'
-                      }`} aria-hidden="true">
-                        {isCompleted ? <FiCheck className="h-4 w-4 stroke-[2.5]" /> : item.number}
+                        <span className="sm:hidden">{item.shortLabel}</span>
+                        <span className="hidden sm:inline">{item.label}</span>
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="hidden items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[#6E6782] md:flex">
-                          <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
-                          <span>Tallaabada {item.number}</span>
-                        </span>
-                        <span className={`block truncate text-[11px] font-bold sm:text-xs md:mt-0.5 md:text-sm ${
-                          isActive ? 'text-[#1F1B2E]' : isCompleted ? 'text-[#1F1B2E]' : 'text-[#6E6782]'
-                        }`}>
-                          <span className="sm:hidden">{item.shortLabel}</span>
-                          <span className="hidden sm:inline">{item.label}</span>
-                        </span>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-          </nav>
-          <div className="mt-3.5 flex items-center gap-3">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E9E4F2]">
-              <div className="h-full rounded-full bg-[#6D4AA8] transition-all" style={{ width: `${(step / TOTAL_STEPS) * 100}%` }} />
-            </div>
-            <span className="shrink-0 text-xs font-bold tabular-nums text-[#6E6782]">{step} / {TOTAL_STEPS}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+        <div className="mt-3.5 flex items-center gap-3">
+          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#E9E4F2]">
+            <div className="h-full rounded-full bg-[#6D4AA8] transition-all" style={{ width: `${(step / TOTAL_STEPS) * 100}%` }} />
           </div>
+          <span className="shrink-0 text-xs font-bold tabular-nums text-[#6E6782]">{step} / {TOTAL_STEPS}</span>
         </div>
+      </section>
 
-        <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
+      <div className="sr-only" role="status" aria-live="polite">{announcement}</div>
 
-        <form id="create-student-form" onSubmit={handleSubmit} noValidate className="space-y-6">
-          {formError && (
-            <div role="alert" className="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm font-semibold text-rose-700 shadow-sm">
+      <form id="create-student-form" onSubmit={handleSubmit} noValidate className="space-y-0">
+        {formError && (
+          <div role="alert" className="w-full border-b border-rose-200 bg-rose-50 py-4 text-sm font-semibold text-rose-700">
+            <span className="flex items-start gap-2.5">
               <FiAlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{formError}</span>
-            </div>
-          )}
+            </span>
+          </div>
+        )}
 
-          <fieldset className="space-y-6 border-0 p-0">
-            <legend ref={stepLegendRef} tabIndex={-1} className="sr-only">
-              Tallaabada {activeStepMeta.number}: {activeStepMeta.label}
-            </legend>
+        <fieldset className="space-y-0 border-0 p-0">
+          <legend ref={stepLegendRef} tabIndex={-1} className="sr-only">
+            Tallaabada {activeStepMeta.number}: {activeStepMeta.label}
+          </legend>
 
-            {/* STEP 1 */}
-            {step === 1 && (
+          {/* STEP 1 */}
+          {step === 1 && (
+            <div className="w-full bg-white py-6">
               <div className="grid items-start gap-6 lg:grid-cols-[0.82fr_1.18fr]">
                 <SectionCard icon={FiImage} title="Sawirka Ardayga (Ikhtiyaari)">
                   <div className="flex flex-col items-center gap-5 text-center sm:flex-row sm:text-left">
@@ -487,10 +488,12 @@ const CreateStudent = () => {
                   </div>
                 </SectionCard>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* STEP 2 */}
-            {step === 2 && (
+          {/* STEP 2 */}
+          {step === 2 && (
+            <div className="w-full bg-white py-6">
               <div className="grid items-start gap-6 xl:grid-cols-2">
                 <SectionCard icon={FiPhone} title="Waalidka / Mas'uulka">
                   <div className="grid gap-4 md:grid-cols-2">
@@ -549,10 +552,12 @@ const CreateStudent = () => {
                   </div>
                 </SectionCard>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* STEP 3 */}
-            {step === 3 && (
+          {/* STEP 3 */}
+          {step === 3 && (
+            <div className="w-full bg-white py-6">
               <div className="mx-auto w-full max-w-2xl">
                 <SectionCard icon={FiDollarSign} title="Fee-ga Ardayga (USD)">
                   <span className={labelCls}>Qaabka Khidmadda <span aria-hidden="true" className="text-rose-500">*</span></span>
@@ -575,10 +580,12 @@ const CreateStudent = () => {
                   )}
                 </SectionCard>
               </div>
-            )}
+            </div>
+          )}
 
-            {/* STEP 4 */}
-            {step === 4 && (
+          {/* STEP 4 */}
+          {step === 4 && (
+            <div className="w-full bg-white py-6">
               <div className="space-y-6">
                 <SectionCard icon={FiBookOpen} title="Suuradda laga bilaabayo">
                   <div className="grid gap-4 md:grid-cols-3">
@@ -637,12 +644,12 @@ const CreateStudent = () => {
                   </button>
                 </SectionCard>
               </div>
-            )}
-          </fieldset>
-        </form>
-      </main>
+            </div>
+          )}
+        </fieldset>
+      </form>
 
-      {/* Sticky footer — matches CreateMultipleStudents footer band */}
+      {/* Sticky footer — flat, no side margin */}
       <footer className="sticky bottom-0 z-30 w-full border-t border-[#E9E4F2] bg-white/95 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur">
         <div className="flex w-full items-center justify-between gap-3">
           <button type="button" onClick={() => navigate('/getAllStudents')} className={secondaryBtnCls}>

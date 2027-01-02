@@ -273,6 +273,12 @@ func (s *LegacyNodeService) NodeCreateStudent(actor LegacyActor, fields map[stri
 		return nil, ErrStudentAlreadyExists
 	}
 
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(Actor{User: actor.User, SchoolID: actor.SchoolID}, "student", 1); err != nil {
+			return nil, err
+		}
+	}
+
 	// ---- Age ----
 	age, err := lnAgePtr(fields["age"])
 	if err != nil {
@@ -419,6 +425,12 @@ func (s *LegacyNodeService) NodeCreateMultipleStudents(actor LegacyActor, classI
 	}
 	if len(inputs) == 0 {
 		return nil, nil, fmt.Errorf("no students provided")
+	}
+
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(Actor{User: actor.User, SchoolID: actor.SchoolID}, "student", len(inputs)); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	var created []models.Student

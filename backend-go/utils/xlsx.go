@@ -15,13 +15,14 @@ import (
 // XLSXStudentRow is the normalized row we extract from an uploaded .xlsx
 // for student bulk-create (legacy /api/students/create-multiple with file).
 // Column headers accepted (English or Somali, case/space-insensitive):
-//   Student Name / Magaca / Fullname
-//   Age / Da'da
-//   Gender / Jinsiga
-//   Mother Number / Hooyo
-//   Father Number / Aabo
-//   Fee Total (optional)
-//   Fee Paid (optional)
+//
+//	Student Name / Magaca / Fullname
+//	Age / Da'da
+//	Gender / Jinsiga
+//	Mother Number / Hooyo
+//	Father Number / Aabo
+//	Fee Total (optional)
+//	Fee Paid (optional)
 type XLSXStudentRow struct {
 	FullName     string
 	Age          *int
@@ -36,28 +37,28 @@ type XLSXStudentRow struct {
 // student import file. RowNumber is 1-based counting from the first
 // data row (after the header).
 type XLSXImportRow struct {
-	RowNumber     int
-	FullName      string
-	Gender        string
-	Age           *int
-	ClassRef      string // class ID or name as written in the file
+	RowNumber      int
+	FullName       string
+	Gender         string
+	Age            *int
+	ClassRef       string // class ID or name as written in the file
 	EducationLevel string
-	FeeType       string // "monthly" or "no_fee"
-	MonthlyFee    *float64
-	GuardianName  string
-	GuardianType  string
-	GuardianPhone string
-	MotherPhone   string
-	FatherPhone   string
-	Errors        []string
+	FeeType        string // "monthly" or "no_fee"
+	MonthlyFee     *float64
+	GuardianName   string
+	GuardianType   string
+	GuardianPhone  string
+	MotherPhone    string
+	FatherPhone    string
+	Errors         []string
 }
 
 // XLSXImportResult is the outcome of parsing + validating an upload.
 type XLSXImportResult struct {
-	Total    int
-	Valid    []XLSXImportRow
-	Invalid  []XLSXImportRow
-	Counts   map[string]int
+	Total   int
+	Valid   []XLSXImportRow
+	Invalid []XLSXImportRow
+	Counts  map[string]int
 }
 
 // ParseStudentXLSX reads an xlsx file from a reader and returns one
@@ -98,13 +99,13 @@ func ParseStudentXLSX(r io.Reader) ([]XLSXStudentRow, error) {
 		return -1
 	}
 
-	idxName     := findIdx("studentname", "magaca", "fullname")
-	idxAge      := findIdx("age", "dada")
-	idxGender   := findIdx("gender", "jinsiga")
-	idxMother   := findIdx("mothernumber", "hooyo")
-	idxFather   := findIdx("fathernumber", "aabo")
+	idxName := findIdx("studentname", "magaca", "fullname")
+	idxAge := findIdx("age", "dada")
+	idxGender := findIdx("gender", "jinsiga")
+	idxMother := findIdx("mothernumber", "hooyo")
+	idxFather := findIdx("fathernumber", "aabo")
 	idxFeeTotal := findIdx("feetotal", "total")
-	idxFeePaid  := findIdx("feepaid", "paid")
+	idxFeePaid := findIdx("feepaid", "paid")
 
 	var out []XLSXStudentRow
 	for rowNum := 1; rowNum < len(sheet.Rows); rowNum++ {
@@ -187,18 +188,18 @@ func ParseStudentXLSXDetailed(r io.Reader) (*XLSXImportResult, error) {
 		return -1
 	}
 
-	idxName          := findIdx("magacadhan", "fullname", "studentname", "magaca", "name")
-	idxGender        := findIdx("jinsiga", "gender")
-	idxAge           := findIdx("dada", "age")
-	idxClassRef      := findIdx("fasalka", "class", "classname", "classid", "classidnumber")
+	idxName := findIdx("magacadhan", "fullname", "studentname", "magaca", "name")
+	idxGender := findIdx("jinsiga", "gender")
+	idxAge := findIdx("dada", "age")
+	idxClassRef := findIdx("fasalka", "class", "classname", "classid", "classidnumber")
 	idxEducationLevel := findIdx("heerkawaxbarashada", "educationlevel", "educationcategory", "level")
-	idxFeeType       := findIdx("qaabkakhidmadda", "feetype", "feetypecategory", "feetype")
-	idxMonthlyFee    := findIdx("qadarkhidmadabishii", "monthlyfeeamount", "monthlyfee", "feeamount", "amount")
-	idxGuardianName  := findIdx("magacawaalidkamasuulka", "guardianname", "guardian", "waalid")
-	idxGuardianType  := findIdx("xiriirka", "guardiantype", "relationship", "typeofguardian")
+	idxFeeType := findIdx("qaabkakhidmadda", "feetype", "feetypecategory", "feetype")
+	idxMonthlyFee := findIdx("qadarkhidmadabishii", "monthlyfeeamount", "monthlyfee", "feeamount", "amount")
+	idxGuardianName := findIdx("magacawaalidkamasuulka", "guardianname", "guardian", "waalid")
+	idxGuardianType := findIdx("xiriirka", "guardiantype", "relationship", "typeofguardian")
 	idxGuardianPhone := findIdx("telefoonkamasuulka", "guardianphone", "guardiantelephone", "guardiancontact")
-	idxMotherPhone   := findIdx("lambarkahooyo", "motherphone", "mothernumber", "hooyo")
-	idxFatherPhone   := findIdx("lambarkaabo", "fatherphone", "fathernumber", "aabo")
+	idxMotherPhone := findIdx("lambarkahooyo", "motherphone", "mothernumber", "hooyo")
+	idxFatherPhone := findIdx("lambarkaabo", "fatherphone", "fathernumber", "aabo")
 
 	result := &XLSXImportResult{
 		Valid:   []XLSXImportRow{},
@@ -213,20 +214,20 @@ func ParseStudentXLSXDetailed(r io.Reader) (*XLSXImportResult, error) {
 		}
 
 		rec := XLSXImportRow{
-			RowNumber:       rowNum,
-			FullName:        strings.TrimSpace(getCell(row, idxName)),
-			Gender:          strings.ToLower(strings.TrimSpace(getCell(row, idxGender))),
-			Age:             nil,
-			ClassRef:        strings.TrimSpace(getCell(row, idxClassRef)),
-			EducationLevel:  strings.TrimSpace(getCell(row, idxEducationLevel)),
-			FeeType:         strings.ToLower(strings.TrimSpace(getCell(row, idxFeeType))),
-			MonthlyFee:      nil,
-			GuardianName:    strings.TrimSpace(getCell(row, idxGuardianName)),
-			GuardianType:    strings.ToLower(strings.TrimSpace(getCell(row, idxGuardianType))),
-			GuardianPhone:   strings.TrimSpace(getCell(row, idxGuardianPhone)),
-			MotherPhone:     strings.TrimSpace(getCell(row, idxMotherPhone)),
-			FatherPhone:     strings.TrimSpace(getCell(row, idxFatherPhone)),
-			Errors:          []string{},
+			RowNumber:      rowNum,
+			FullName:       strings.TrimSpace(getCell(row, idxName)),
+			Gender:         strings.ToLower(strings.TrimSpace(getCell(row, idxGender))),
+			Age:            nil,
+			ClassRef:       strings.TrimSpace(getCell(row, idxClassRef)),
+			EducationLevel: strings.TrimSpace(getCell(row, idxEducationLevel)),
+			FeeType:        strings.ToLower(strings.TrimSpace(getCell(row, idxFeeType))),
+			MonthlyFee:     nil,
+			GuardianName:   strings.TrimSpace(getCell(row, idxGuardianName)),
+			GuardianType:   strings.ToLower(strings.TrimSpace(getCell(row, idxGuardianType))),
+			GuardianPhone:  strings.TrimSpace(getCell(row, idxGuardianPhone)),
+			MotherPhone:    strings.TrimSpace(getCell(row, idxMotherPhone)),
+			FatherPhone:    strings.TrimSpace(getCell(row, idxFatherPhone)),
+			Errors:         []string{},
 		}
 
 		// Age
@@ -431,17 +432,17 @@ func GenerateStudentTemplateXLSX() ([]byte, error) {
 		{""},
 		{"1. Waxyaabaha Lasoo Dhaafay (Required):", ""},
 		{"   - Magaca Dhan (Full Name)", "Magaca dhameystiranka ardayga."},
-	{"   - Jinsiga (Gender)", "male (Wiil) ama female (Gabar)."},
-	{"   - Fasalka (Class)", "Class ID (halkan: 1, 2) ama magaca fasalka ku guulaysay ee dugsigaada. Fasalka ay dugsigaada ku jiraaystahay."},
-	{"   - Qaabka Khidmadda (Fee Type)", "monthly (Khidmadda Bishii) ama no_fee (Ka Dhaaf / No Fee)."},{"   - Magaca Waalidka / Mas'uulka (Guardian Name)", "Magaca waalidka ama mas'uulka ardayga."},
-		{"   - Xiriirka (Relationship)", "father (Aabe), mother (Hooyo), ama guardian (Mas'uul Kale)."},{"   - Telefoonka Mas'uulka (Guardian Phone)", "Telefoonka waalidka/mas'uulka (mislahaa: +252612345678)."},
+		{"   - Jinsiga (Gender)", "male (Wiil) ama female (Gabar)."},
+		{"   - Fasalka (Class)", "Class ID (halkan: 1, 2) ama magaca fasalka ku guulaysay ee dugsigaada. Fasalka ay dugsigaada ku jiraaystahay."},
+		{"   - Qaabka Khidmadda (Fee Type)", "monthly (Khidmadda Bishii) ama no_fee (Ka Dhaaf / No Fee)."}, {"   - Magaca Waalidka / Mas'uulka (Guardian Name)", "Magaca waalidka ama mas'uulka ardayga."},
+		{"   - Xiriirka (Relationship)", "father (Aabe), mother (Hooyo), ama guardian (Mas'uul Kale)."}, {"   - Telefoonka Mas'uulka (Guardian Phone)", "Telefoonka waalidka/mas'uulka (mislahaa: +252612345678)."},
 		{""},
 		{"2. Waxyaabaha Ikhtiyaariya (Optional):", ""},
-		{"   - Da'da (Age)", "Da'da ardayga (adig guji karo)."},{"   - Heerka Waxbarashada (Education Level)", "QURAN ama HIGAAD (adig guji karo)."},
-		{"   - Qadarka Khidmadda Bishii (USD)", "Lacagta bishii (mislahaa: 12.00). Ka dugaysii hadii fee type no_fee ayaa."},{"   - Lambarka Hooyo (Mother's Phone)", "Telefoonka hooyo (adig guji karo)."},{"   - Lambarka Aabo (Father's Phone)", "Telefoonka aabe (adig guji karo)."},
+		{"   - Da'da (Age)", "Da'da ardayga (adig guji karo)."}, {"   - Heerka Waxbarashada (Education Level)", "QURAN ama HIGAAD (adig guji karo)."},
+		{"   - Qadarka Khidmadda Bishii (USD)", "Lacagta bishii (mislahaa: 12.00). Ka dugaysii hadii fee type no_fee ayaa."}, {"   - Lambarka Hooyo (Mother's Phone)", "Telefoonka hooyo (adig guji karo)."}, {"   - Lambarka Aabo (Father's Phone)", "Telefoonka aabe (adig guji karo)."},
 		{""},
 		{"3. Khidmadda Bishii vs Ka Dhaaf / No Fee:", ""},
-		{"   - monthly: Gel qadarka lacagta bishii (Qadarka Khidmadda Bishii). Wajabi ah."},{"   - no_fee: Ka raaci lahaa Qadarka Khidmadda Bishii. Wajabinimo ma jiro."},
+		{"   - monthly: Gel qadarka lacagta bishii (Qadarka Khidmadda Bishii). Wajabi ah."}, {"   - no_fee: Ka raaci lahaa Qadarka Khidmadda Bishii. Wajabinimo ma jiro."},
 		{""},
 		{"4. Fasalka: Sheego class ID (1, 2, ...) ama magaca fasalka ee dugsigaada aad u diray. Ma ogolaan magaca fasalka lama dugsigadan."},
 		{"5. Marka hore waxaad qaataan: fila xogta Excel-ka, ka dib soo rara, arag qeybaha ilaalinaya ah iyo fashilka ah, dib ka abuur."},

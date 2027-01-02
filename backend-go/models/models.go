@@ -1,6 +1,10 @@
 package models
 
-import "time"
+import (
+	"bytes"
+	"encoding/json"
+	"time"
+)
 
 // ---- Roles & permissions -------------------------------------------------
 
@@ -26,10 +30,14 @@ type RolePermission struct {
 
 // Role names.
 //
-// The platform has exactly THREE primary roles:
-//  1. platform_super_admin — SaaS/platform owner (platform scope only)
-//  2. school_owner         — school administrator (the "School Admin" dashboard)
-//  3. teacher              — school teacher
+// The platform has three primary roles:
+//  1. platform_super_admin â€” SaaS/platform owner (platform scope only)
+//  2. school_owner         â€” school administrator (the "School Admin" dashboard)
+//  3. teacher              â€” school teacher
+//
+// school_administrator is a school-scoped role for an additional school
+// administrator (beyond the owner). It is created only through the school's
+// user-management flow and is subject to the plan's additional-admin limit.
 //
 // RoleSchoolAdmin ("school_admin") is NOT a fourth primary role. It is a
 // school-scoped compatibility alias kept for legacy Node compatibility:
@@ -40,10 +48,11 @@ type RolePermission struct {
 // are created as school_owner; school_admin only exists so legacy "admin"
 // users keep working during and after migration.
 const (
-	RolePlatformSuperAdmin = "platform_super_admin"
-	RoleSchoolOwner        = "school_owner"
-	RoleSchoolAdmin        = "school_admin" // legacy compatibility alias — see note above
-	RoleTeacher            = "teacher"
+	RolePlatformSuperAdmin  = "platform_super_admin"
+	RoleSchoolOwner         = "school_owner"
+	RoleSchoolAdministrator = "school_administrator"
+	RoleSchoolAdmin         = "school_admin" // legacy compatibility alias â€” see note above
+	RoleTeacher             = "teacher"
 )
 
 // Account statuses
@@ -89,9 +98,9 @@ type User struct {
 	// LUQMAAN login gating (additive, mirrors Node User fields).
 	LoginEnabled   bool      `gorm:"not null;default:true" json:"loginEnabled"`
 	SessionVersion int       `gorm:"not null;default:0" json:"sessionVersion"`
-LegacyID  string    `gorm:"size:64" json:"legacyId,omitempty"`
-	BranchID  *uint     `gorm:"index" json:"branchId"`
-	CreatedAt time.Time `json:"createdAt"`
+	LegacyID       string    `gorm:"size:64" json:"legacyId,omitempty"`
+	BranchID       *uint     `gorm:"index" json:"branchId"`
+	CreatedAt      time.Time `json:"createdAt"`
 	UpdatedAt      time.Time `json:"updatedAt"`
 }
 
@@ -147,7 +156,7 @@ type Branch struct {
 	SchoolID    uint      `gorm:"not null;index:idx_branch_school_code,priority:1" json:"schoolId"`
 	School      *School   `gorm:"foreignKey:SchoolID" json:"school,omitempty"`
 	Name        string    `gorm:"size:160;not null" json:"name"`
-	Code         string    `gorm:"size:64;not null;uniqueIndex:idx_branch_school_code,priority:2" json:"code"`
+	Code        string    `gorm:"size:64;not null;uniqueIndex:idx_branch_school_code,priority:2" json:"code"`
 	Address     string    `gorm:"size:300" json:"address"`
 	Phone       string    `gorm:"size:32" json:"phone"`
 	Description string    `gorm:"size:500" json:"description"`
@@ -274,21 +283,48 @@ type Attendance struct {
 	UpdatedAt time.Time `json:"updatedAt"`
 }
 
+// FlexibleString accepts JSON strings and numbers (and booleans) while
+// remaining a string in storage and JSON responses. Some clients send numeric
+// ayah ranges even though the model stores text, so binding must not reject them.
+type FlexibleString string
+
+func (s *FlexibleString) UnmarshalJSON(data []byte) error {
+	data = bytes.TrimSpace(data)
+	if string(data) == "null" {
+		*s = ""
+		return nil
+	}
+	if len(data) > 0 && data[0] == '"' {
+		var str string
+		if err := json.Unmarshal(data, &str); err != nil {
+			return err
+		}
+		*s = FlexibleString(str)
+		return nil
+	}
+	*s = FlexibleString(string(data))
+	return nil
+}
+
+func (s FlexibleString) MarshalJSON() ([]byte, error) {
+	return json.Marshal(string(s))
+}
+
 type QuranRecord struct {
-	ID        uint      `gorm:"primaryKey" json:"id"`
-	SchoolID  uint      `gorm:"not null;index" json:"schoolId"`
-	BranchID  *uint     `gorm:"index" json:"branchId"`
-	StudentID uint      `gorm:"not null;index" json:"studentId"`
-	TeacherID *uint     `gorm:"index" json:"teacherId"`
-	ClassID   *uint     `gorm:"index" json:"classId"`
-	Surah     string    `gorm:"size:120;not null" json:"surah"`
-	AyahFrom  string    `gorm:"size:32" json:"ayahFrom"`
-	AyahTo    string    `gorm:"size:32" json:"ayahTo"`
-	Type      string    `gorm:"size:32;default:sabaq" json:"type"` // sabaq|sabqi|manzil
-	Notes     string    `gorm:"size:1000" json:"notes"`
-	Date      string    `gorm:"size:10;not null;index" json:"date"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID        uint           `gorm:"primaryKey" json:"id"`
+	SchoolID  uint           `gorm:"not null;index" json:"schoolId"`
+	BranchID  *uint          `gorm:"index" json:"branchId"`
+	StudentID uint           `gorm:"not null;index" json:"studentId"`
+	TeacherID *uint          `gorm:"index" json:"teacherId"`
+	ClassID   *uint          `gorm:"index" json:"classId"`
+	Surah     string         `gorm:"size:120;not null" json:"surah"`
+	AyahFrom  FlexibleString `gorm:"size:32" json:"ayahFrom"`
+	AyahTo    FlexibleString `gorm:"size:32" json:"ayahTo"`
+	Type      string         `gorm:"size:32;default:sabaq" json:"type"` // sabaq|sabqi|manzil
+	Notes     string         `gorm:"size:1000" json:"notes"`
+	Date      string         `gorm:"size:10;not null;index" json:"date"`
+	CreatedAt time.Time      `json:"createdAt"`
+	UpdatedAt time.Time      `json:"updatedAt"`
 }
 
 // ---- Refresh-token sessions (rotation + reuse detection) ------------------
@@ -316,11 +352,11 @@ type RefreshSession struct {
 // on every authenticated request so a logged-out access token is rejected
 // immediately instead of waiting for JWT expiry.
 type RevokedAccessToken struct {
-	JTI        string     `gorm:"size:64;primaryKey" json:"jti"`
-	UserID     uint       `gorm:"not null;index" json:"userId"`
-	RevokedAt  time.Time  `gorm:"not null" json:"revokedAt"`
-	ExpiresAt  time.Time  `gorm:"not null;index" json:"expiresAt"`
-	CreatedAt  time.Time  `json:"createdAt"`
+	JTI       string    `gorm:"size:64;primaryKey" json:"jti"`
+	UserID    uint      `gorm:"not null;index" json:"userId"`
+	RevokedAt time.Time `gorm:"not null" json:"revokedAt"`
+	ExpiresAt time.Time `gorm:"not null;index" json:"expiresAt"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
 // ---- Email outbox (transactional notifications with retry) ----------------

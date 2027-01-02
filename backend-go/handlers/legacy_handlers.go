@@ -109,6 +109,14 @@ func nodeErr(c *gin.Context, err error, notFoundMsg, conflictMsg string) {
 		nodeJSON(c, http.StatusConflict, gin.H{"message": conflictMsg, "code": "STUDENT_ALREADY_EXISTS"})
 	case errors.Is(err, services.ErrStudentInactive):
 		nodeJSON(c, http.StatusConflict, gin.H{"message": "student is deactivated", "code": "STUDENT_INACTIVE"})
+	case errors.Is(err, services.ErrPlanLimit):
+		nodeJSON(c, http.StatusConflict, gin.H{"message": err.Error(), "code": "PLAN_LIMIT_REACHED"})
+	case errors.Is(err, services.ErrFeatureNotEnabled):
+		nodeJSON(c, http.StatusForbidden, gin.H{"message": err.Error(), "code": "FEATURE_NOT_ENABLED"})
+	case errors.Is(err, services.ErrSubscriptionInactive):
+		nodeJSON(c, http.StatusForbidden, gin.H{"message": err.Error(), "code": "SUBSCRIPTION_INACTIVE"})
+	case errors.Is(err, services.ErrPlanInactive):
+		nodeJSON(c, http.StatusForbidden, gin.H{"message": err.Error(), "code": "PLAN_INACTIVE"})
 	default:
 		nodeJSON(c, http.StatusBadRequest, gin.H{"message": err.Error()})
 	}
@@ -1165,11 +1173,11 @@ func (h *Handler) nodePreviewStudentImport(c *gin.Context, actor services.Legacy
 		return
 	}
 	if actor.SchoolID == 0 {
-	nodeJSON(c, http.StatusForbidden, gin.H{"success": false, "message": "Tenant not found"})
-	return
-}
-_, files := parseFields(c)
-var file *multipart.FileHeader
+		nodeJSON(c, http.StatusForbidden, gin.H{"success": false, "message": "Tenant not found"})
+		return
+	}
+	_, files := parseFields(c)
+	var file *multipart.FileHeader
 	for _, name := range []string{"file", "xlsxFile", "excel", "upload"} {
 		if f, ok := files[name]; ok {
 			file = f

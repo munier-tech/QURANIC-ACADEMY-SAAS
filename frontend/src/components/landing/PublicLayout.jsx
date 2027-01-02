@@ -145,6 +145,7 @@ export default function PublicLayout({ children, bare = false }) {
     { id: 'how-it-works', to: '/how-it-works', hash: '#how-it-works', key: 'nav_how' },
     { id: 'pricing', to: '/#pricing', hash: '#pricing', key: 'nav_pricing' },
     { id: 'faq', to: '/contact', hash: '#faq', key: 'nav_faq' },
+    { id: 'install-app', to: '/#install-app', hash: '#install-app', key: 'nav_install' },
   ]
 
   useEffect(() => {
@@ -161,7 +162,7 @@ export default function PublicLayout({ children, bare = false }) {
 
   useEffect(() => {
     if (!isHome) return undefined
-    const ids = ['features', 'how-it-works', 'pricing', 'faq']
+    const ids = ['features', 'how-it-works', 'pricing', 'faq', 'install-app']
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries

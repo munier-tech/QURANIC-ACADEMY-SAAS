@@ -15,24 +15,25 @@ import (
 )
 
 type PlatformService struct {
-	DB    *gorm.DB
-	Apps  *repositories.ApplicationRepo
-	Schools *repositories.SchoolRepo
-	Audit *repositories.AuditRepo
-	Notif *NotificationService
+	DB            *gorm.DB
+	Apps          *repositories.ApplicationRepo
+	Schools       *repositories.SchoolRepo
+	Audit         *repositories.AuditRepo
+	Notif         *NotificationService
+	Subscriptions *SubscriptionService
 }
 
 func (s *PlatformService) Dashboard() (map[string]interface{}, error) {
 	var totalUsers int64
 	s.DB.Model(&models.User{}).Count(&totalUsers)
 	return map[string]interface{}{
-		"totalSchools":          s.Schools.Count(""),
-		"activeSchools":         s.Schools.Count(models.SchoolActive),
-		"suspendedSchools":      s.Schools.Count(models.SchoolSuspended),
-		"pendingApplications":   s.Apps.Count(models.AppPending) + s.Apps.Count(models.AppUnderReview),
-		"approvedApplications":  s.Apps.Count(models.AppApproved),
-		"rejectedApplications":  s.Apps.Count(models.AppRejected),
-		"totalUsers":            totalUsers,
+		"totalSchools":         s.Schools.Count(""),
+		"activeSchools":        s.Schools.Count(models.SchoolActive),
+		"suspendedSchools":     s.Schools.Count(models.SchoolSuspended),
+		"pendingApplications":  s.Apps.Count(models.AppPending) + s.Apps.Count(models.AppUnderReview),
+		"approvedApplications": s.Apps.Count(models.AppApproved),
+		"rejectedApplications": s.Apps.Count(models.AppRejected),
+		"totalUsers":           totalUsers,
 	}, nil
 }
 
@@ -90,6 +91,21 @@ func (s *PlatformService) Approve(applicationID uint, reviewerID uint, ip string
 		// Default settings
 		if err := tx.Create(&models.SchoolSetting{SchoolID: school.ID}).Error; err != nil {
 			return err
+		}
+		// Free subscription for the new school
+		if s.Subscriptions != nil {
+			var freePlan models.SubscriptionPlan
+			if err := tx.Where("code = ?", "free").First(&freePlan).Error; err != nil {
+				return err
+			}
+			if err := tx.Create(&models.SchoolSubscription{
+				SchoolID:  school.ID,
+				PlanID:    freePlan.ID,
+				Status:    models.SubscriptionActive,
+				StartDate: now,
+			}).Error; err != nil {
+				return err
+			}
 		}
 		// Application decision
 		rid := reviewerID

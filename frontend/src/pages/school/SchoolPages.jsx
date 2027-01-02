@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, BookMarked, FileText, Settings, Search, Trash2, Loader2, Plus, Building2, ToggleRight, ToggleLeft, Edit3 } from 'lucide-react'
+import { LayoutDashboard, Users, GraduationCap, BookOpen, CalendarCheck, BookMarked, FileText, Settings, Search, Trash2, Loader2, Plus, Building2, ToggleRight, ToggleLeft, Edit3, CreditCard, UserPlus } from 'lucide-react'
+import usePlatformAuthStore from '../../store/platformAuthStore'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import DashboardShell from '../../layouts/DashboardShell'
 import platformApi from '../../services/platformApi'
@@ -36,6 +37,10 @@ function schoolNav(base) {
     { to: `${base}/attendance`, key: 'attendance', icon: CalendarCheck },
     { to: `${base}/quran`, key: 'quran', icon: BookMarked },
     { to: `${base}/reports`, key: 'reports', icon: FileText },
+    ...(base === '/school' ? [
+      { to: '/school/users', key: 'school_users', icon: Users },
+      { to: '/school/subscription', key: 'subscription', icon: CreditCard },
+    ] : []),
     ...(base === '/school' ? [{ to: '/school/settings', key: 'settings', icon: Settings }] : []),
   ]
 }
@@ -395,7 +400,7 @@ export function BranchesFor() {
   const t = useT()
   const canEdit = true
   const [search, setSearch] = useState('')
-  const { items: branches, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+  const { items: branches, loading, error, reload } = usePaginatedApiData(
     (pg) => platformApi.get('/school/branches', { params: { ...pg, search: search || undefined } }),
     { resetKey: search },
   )
@@ -458,7 +463,7 @@ export function BranchesFor() {
         </Card>
       )}
 
-        <Card title={t('branches')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input className={`${inputCls()} ps-9 h-9 w-64 text-sm`} placeholder={t('search')} /></span>}>
+        <Card title={t('branches')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input className={`${inputCls()} ps-9 h-9 w-64 text-sm`} placeholder={t('search')} value={search} onChange={(e) => setSearch(e.target.value)} /></span>}>
           {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !branches.length ? <EmptyState /> : (
             <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('name')}</th><th className="px-5 py-3">{t('f_branchCode')}</th><th className="px-5 py-3">{t('address')}</th><th className="px-5 py-3">{t('status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
@@ -476,6 +481,209 @@ export function BranchesFor() {
                 </tr>
               ))}</tbody></table></div>
           )}
+        </Card>
+      </div>
+    </Shell>
+  )
+}
+
+export function SchoolUsersPage() {
+  const t = useT()
+  const current = usePlatformAuthStore((s) => s.user)
+  const [search, setSearch] = useState('')
+  const { items: users, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+    (pg) => platformApi.get('/school/users', { params: { ...pg, search: search || undefined } }),
+    { resetKey: search },
+  )
+  const [branches, setBranches] = useState([])
+  useEffect(() => {
+    platformApi.get('/school/branches', { params: { page: 1, page_size: 100 } })
+      .then((r) => setBranches(extractPaginatedResponse(r, 'branches').items))
+      .catch(() => setBranches([]))
+  }, [])
+  const [form, setForm] = useState({ fullName: '', username: '', email: '', phoneNumber: '', password: '', role: 'teacher', subject: '', branchId: '', accountStatus: 'active' })
+  const [editing, setEditing] = useState(null)
+  const [fe, setFe] = useState({})
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+
+  const isOwner = current?.role === 'school_owner'
+  const canManageUsers = isOwner || current?.role === 'school_administrator' || current?.role === 'school_admin'
+  const canCreateAdmin = isOwner
+  const canEdit = (u) => u.id === current?.id || (isOwner && u.role !== 'school_owner') || (canManageUsers && !isOwner && u.role === 'teacher')
+  const canDeactivate = (u) => u.id !== current?.id && (isOwner || u.role === 'teacher') && (isOwner || canManageUsers)
+  const showRole = isOwner && editing?.id !== current?.id
+  const showStatus = !editing || (canManageUsers && editing.id !== current?.id)
+  const roleLabel = (r) => ({
+    school_owner: t('owner'),
+    school_administrator: t('additional_admin'),
+    school_admin: t('additional_admin'),
+    teacher: t('teacher'),
+  }[r] || String(r || '').replace(/_/g, ' '))
+
+  const resetForm = () => setForm({ fullName: '', username: '', email: '', phoneNumber: '', password: '', role: 'teacher', subject: '', branchId: '', accountStatus: 'active' })
+  const cancelEdit = () => { setEditing(null); resetForm(); setFe({}); setMsg('') }
+  const startEdit = (u) => {
+    setEditing(u)
+    setForm({ fullName: u.fullName || '', username: u.username || '', email: u.email || '', phoneNumber: u.phoneNumber || '', password: '', role: u.role || 'teacher', subject: '', branchId: '', accountStatus: u.accountStatus || 'active' })
+    setFe({}); setMsg('')
+  }
+
+  const submit = async (e) => {
+    e.preventDefault(); setBusy(true); setFe({}); setMsg('')
+    try {
+      if (editing) {
+        const payload = { fullName: form.fullName, username: form.username, email: form.email, phoneNumber: form.phoneNumber }
+        if (showRole) payload.role = form.role
+        if (showStatus) payload.accountStatus = form.accountStatus
+        await platformApi.patch(`/school/users/${editing.id}`, payload)
+      } else {
+        await platformApi.post('/school/users', {
+          fullName: form.fullName, username: form.username, email: form.email,
+          phoneNumber: form.phoneNumber, password: form.password, role: form.role,
+          subject: form.subject, branchId: form.branchId ? Number(form.branchId) : null,
+        })
+      }
+      cancelEdit(); reload()
+    } catch (err) { setFe(errFields(err)); setMsg(errMessage(err)) } finally { setBusy(false) }
+  }
+
+  const deactivate = async (u) => {
+    if (!window.confirm(t('deactivate_confirm'))) return
+    try { await platformApi.delete(`/school/users/${u.id}`); if (editing?.id === u.id) cancelEdit(); reload() }
+    catch (err) { setMsg(errMessage(err)) }
+  }
+
+  return (
+    <Shell base="/school" titleKey="user_management">
+      <div className="space-y-6">
+        <Card title={editing ? t('edit_user') : t('add_user')}>
+          <form onSubmit={submit} className="grid gap-4 p-5 sm:grid-cols-3">
+            <Field label={t('f_fullName')} error={fe.fullName}><input required className={inputCls(fe.fullName)} value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} /></Field>
+            <Field label={t('username')} error={fe.username}><input required className={inputCls(fe.username)} value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} /></Field>
+            <Field label={t('email')} error={fe.email}><input required type="email" className={inputCls(fe.email)} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+            <Field label={t('phone')} error={fe.phoneNumber}><input className={inputCls(fe.phoneNumber)} value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} /></Field>
+            {!editing && <Field label={t('f_password')} error={fe.password}><input required type="password" autoComplete="new-password" className={inputCls(fe.password)} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>}
+            {editing ? (
+                showRole ? (
+                  <Field label={t('role')} error={fe.role}>
+                    <select className={inputCls(fe.role)} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+                      <option value="teacher">{t('teacher')}</option>
+                      <option value="school_administrator">{t('additional_admin')}</option>
+                    </select>
+                  </Field>
+                ) : null
+              ) : (
+                <Field label={t('role')} error={fe.role}>
+                  <select className={inputCls(fe.role)} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} disabled={!canCreateAdmin}>
+                    <option value="teacher">{t('teacher')}</option>
+                    {canCreateAdmin && <option value="school_administrator">{t('additional_admin')}</option>}
+                  </select>
+                </Field>
+              )}
+            {editing && showStatus && <Field label={t('account_status')}><select className={inputCls()} value={form.accountStatus} onChange={(e) => setForm({ ...form, accountStatus: e.target.value })}><option value="active">{t('active')}</option><option value="suspended">{t('suspended')}</option></select></Field>}
+            {!editing && form.role === 'teacher' && <Field label={t('f_branch')} error={fe.branchId}><select className={inputCls(fe.branchId)} value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}><option value="">{t('none')}</option>{branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</select></Field>}
+            {!editing && form.role === 'teacher' && <Field label={t('subject')}><input className={inputCls()} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></Field>}
+            <div className="flex items-end gap-3 sm:col-span-3">
+              <PrimaryButton type="submit" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />} {editing ? t('save') : t('add_user')}</PrimaryButton>
+              {editing && <GhostButton type="button" onClick={cancelEdit}>{t('cancel')}</GhostButton>}
+              {msg && <span className={`text-sm ${msg.startsWith('✓') ? 'text-emerald-600' : 'text-rose-600'}`}>{msg}</span>}
+            </div>
+          </form>
+        </Card>
+
+        <Card title={t('school_users')} actions={<span className="relative"><Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('search')} className={`${inputCls()} ps-9`} /></span>}>
+          {loading ? <LoadingState /> : error ? <ErrorState message={error} onRetry={reload} /> : !users.length ? <EmptyState /> : (
+            <>
+              <div className="overflow-x-auto"><table className="qa-table min-w-full text-sm">
+                <thead className="bg-slate-50 text-left text-xs uppercase text-slate-400"><tr><th className="px-5 py-3">{t('f_fullName')}</th><th className="px-5 py-3">{t('username')}</th><th className="px-5 py-3">{t('email')}</th><th className="px-5 py-3">{t('phone')}</th><th className="px-5 py-3">{t('role')}</th><th className="px-5 py-3">{t('account_status')}</th><th className="px-5 py-3">{t('actions')}</th></tr></thead>
+                <tbody className="divide-y divide-slate-100">{users.map((u) => (
+                  <tr key={u.id} className="hover:bg-emerald-50/50">
+                    <td className="px-5 py-3 font-medium text-slate-900">{u.fullName}</td>
+                    <td className="px-5 py-3 text-slate-600" dir="ltr">@{u.username}</td>
+                    <td className="px-5 py-3 text-slate-600">{u.email || '—'}</td>
+                    <td className="px-5 py-3 text-slate-600">{u.phoneNumber || '—'}</td>
+                    <td className="px-5 py-3 text-slate-600">{roleLabel(u.role)}</td>
+                    <td className="px-5 py-3"><StatusBadge status={u.accountStatus} /></td>
+                    <td className="px-5 py-3">
+                      <div className="flex gap-2">
+                        {canEdit(u) && <GhostButton onClick={() => startEdit(u)}><Edit3 className="h-4 w-4" /></GhostButton>}
+                        {canDeactivate(u) && <GhostButton onClick={() => deactivate(u)}><Trash2 className="h-4 w-4 text-rose-500" /></GhostButton>}
+                      </div>
+                    </td>
+                  </tr>
+                ))}</tbody></table></div>
+              <RecordPagination pagination={pagination} onPageChange={setPage} onPageSizeChange={setPageSize} loading={loading} />
+            </>
+          )}
+        </Card>
+      </div>
+    </Shell>
+  )
+}
+
+export function SchoolSubscriptionPage() {
+  const t = useT()
+  const { data, loading, error, reload } = useApiData(() => platformApi.get('/school/subscription'))
+  const sub = data?.subscription || data
+  if (loading) return <Shell base="/school" titleKey="subscription"><LoadingState /></Shell>
+  if (error || !sub) return (
+    <Shell base="/school" titleKey="subscription">
+      <Card title={t('subscription')}>
+        <div className="p-6">
+          <p className="text-sm text-slate-600">{error || t('no_subscription')}</p>
+          <GhostButton className="mt-4" onClick={reload}>{t('reload')}</GhostButton>
+        </div>
+      </Card>
+    </Shell>
+  )
+  const pct = (max, used) => max > 0 ? Math.min(100, Math.round((used / max) * 100)) : 0
+  const bar = (max, used) => {
+    const p = pct(max, used)
+    return <div className="h-2 w-full rounded-full bg-slate-100"><div className={`h-2 rounded-full ${p >= 100 ? 'bg-rose-500' : p >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${p}%` }} /></div>
+  }
+  const rows = [
+    { label: t('total_students'), used: sub.students, max: sub.maxStudents, remaining: sub.studentsRemaining },
+    { label: t('total_teachers'), used: sub.teachers, max: sub.maxTeachers, remaining: sub.teachersRemaining },
+    { label: t('additional_admin'), used: sub.additionalAdmins, max: sub.maxAdmins, remaining: sub.adminsRemaining },
+  ]
+  const features = Array.isArray(sub.features) ? sub.features : Object.keys(sub.featureMap || {})
+  return (
+    <Shell base="/school" titleKey="subscription">
+      <div className="space-y-6">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label={t('current_plan')} value={sub.planName || '—'} icon={CreditCard} />
+          <StatCard label={t('status')} value={sub.status} icon={BookOpen} />
+          <StatCard label={t('total_students')} value={`${sub.students} / ${sub.maxStudents}`} icon={Users} />
+          <StatCard label={t('total_teachers')} value={`${sub.teachers} / ${sub.maxTeachers}`} icon={GraduationCap} />
+        </div>
+        <Card title={t('subscription_details')} actions={<StatusBadge status={sub.status} />}>
+          <div className="grid gap-4 p-5 sm:grid-cols-2">
+            <div><p className="text-xs uppercase text-slate-400">{t('plan_name')}</p><p className="font-semibold text-slate-900">{sub.planName || '—'}</p></div>
+            <div><p className="text-xs uppercase text-slate-400">{t('plan_code')}</p><p className="font-medium text-slate-700" dir="ltr">{sub.planCode || '—'}</p></div>
+            <div><p className="text-xs uppercase text-slate-400">{t('plan_price')}</p><p className="font-medium text-slate-700">{((sub.priceMinor || 0) / 100).toFixed(2)} {sub.currency || 'USD'}</p></div>
+            <div><p className="text-xs uppercase text-slate-400">{t('start_date')}</p><p className="font-medium text-slate-700">{fmtDate(sub.startDate)}</p></div>
+            <div><p className="text-xs uppercase text-slate-400">{t('end_date')}</p><p className="font-medium text-slate-700">{sub.endDate ? fmtDate(sub.endDate) : '—'}</p></div>
+            <div><p className="text-xs uppercase text-slate-400">{t('status')}</p><p className="font-medium text-slate-700">{sub.status}</p></div>
+          </div>
+        </Card>
+        <Card title={t('usage')}>
+          <div className="space-y-4 p-5">
+            {rows.map((r) => (
+              <div key={r.label}>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="font-medium text-slate-800">{r.label}</span>
+                  <span className="text-slate-500">{r.used} / {r.max} · {r.remaining} {t('remaining')}</span>
+                </div>
+                {bar(r.max, r.used)}
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card title={t('features')}>
+          <div className="flex flex-wrap gap-2 p-5">
+            {features.length ? features.map((f) => <span key={f} className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">{f}</span>) : <EmptyState />}
+          </div>
         </Card>
       </div>
     </Shell>

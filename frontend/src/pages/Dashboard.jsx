@@ -727,6 +727,23 @@ function Dashboard() {
   const [isAddClassModalOpen, setIsAddClassModalOpen] = useState(false);
   const [isClassWorkOpen, setIsClassWorkOpen] = useState(false);
   const [attendanceStatus, setAttendanceStatus] = useState('all');
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(false);
+  const [showInstallInstructions, setShowInstallInstructions] = useState(false);
+  const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.platform) || (navigator.userAgent.includes('Mac') && 'ontouchend' in document);
+
+  useEffect(() => {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (isStandalone) setIsInstalled(true);
+    const handler = (e) => { e.preventDefault(); setDeferredInstallPrompt(e); };
+    window.addEventListener('beforeinstallprompt', handler);
+    const installedHandler = () => setIsInstalled(true);
+    window.addEventListener('appinstalled', installedHandler);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handler);
+      window.removeEventListener('appinstalled', installedHandler);
+    };
+  }, []);
 
   const recentActivities = useMemo(
     () => buildRecentActivities({ students, teachers, classes }),
@@ -1194,8 +1211,96 @@ function Dashboard() {
           </motion.div>
         </div>
       </div>
+/* Install App (PWA) */
+      <section className="rounded-2xl border border-[#E9E4F2] bg-white p-5">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F3EFFA] text-[#6D4AA8]">
+            <img src="/quranic-academy-logo.png" alt="Quranic Academy logo" className="h-6 w-6 rounded-lg object-contain" />
+          </span>
+          <div>
+            <h2 className="text-xl font-extrabold text-[#1F1B2E]">{t('installAppTitle')}</h2>
+            <p className="text-sm text-[#6E6782]">{t('installAppSubtitle')}</p>
+          </div>
+        </div>
+
+        {!isInstalled && (
+          <>
+            <button
+              type="button"
+              onClick={async () => {
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.platform) || (navigator.userAgent.includes('Mac') && 'ontouchend' in document);
+                if (deferredInstallPrompt && !isIOS) {
+                  deferredInstallPrompt.prompt();
+                  const { outcome } = await deferredInstallPrompt.userChoice;
+                  if (outcome === 'accepted') setIsInstalled(true);
+                  setDeferredInstallPrompt(null);
+                } else {
+                  setShowInstallInstructions(true);
+                }
+              }}
+              className="mb-4 inline-flex items-center gap-2 rounded-xl bg-[#6D4AA8] px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-[#5A3C8E]"
+            >
+              {t('installAppButton')}
+            </button>
+
+            {showInstallInstructions && (
+              <div className="mb-4 rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+                {isIOSDevice ? (
+                  <>
+                    <h3 className="mb-2 text-sm font-bold text-[#1F1B2E]">{t('installAppIOSTitle')}</h3>
+                    <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6782]">
+                      <li>{t('installAppIOS1')}</li>
+                      <li>{t('installAppIOS2')}</li>
+                      <li>{t('installAppIOS3')}</li>
+                    </ol>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="mb-2 text-sm font-bold text-[#1F1B2E]">{t('installAppAndroidTitle')}</h3>
+                    <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6782]">
+                      <li>{t('installAppAndroid1')}</li>
+                      <li>{t('installAppAndroid2')}</li>
+                      <li>{t('installAppAndroid3')}</li>
+                    </ol>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowInstallInstructions(false)}
+                  className="mt-3 inline-flex items-center gap-1 rounded-lg border border-[#E9E4F2] bg-white px-3 py-1.5 text-xs font-bold text-[#1F1B2E] transition hover:bg-[#F3EFFA]"
+                >
+                  <X className="h-3.5 w-3.5" /> {t('closeNotice')}
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {isInstalled && (
+          <p className="mb-4 text-sm font-semibold text-emerald-700">{t('installAppInstalled')}</p>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+            <h3 className="mb-2 text-sm font-bold text-[#1F1B2E]">{t('installAppAndroidTitle')}</h3>
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6782]">
+              <li>{t('installAppAndroid1')}</li>
+              <li>{t('installAppAndroid2')}</li>
+              <li>{t('installAppAndroid3')}</li>
+            </ol>
+          </div>
+          <div className="rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+            <h3 className="mb-2 text-sm font-bold text-[#1F1B2E]">{t('installAppIOSTitle')}</h3>
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-[#6E6782]">
+              <li>{t('installAppIOS1')}</li>
+              <li>{t('installAppIOS2')}</li>
+              <li>{t('installAppIOS3')}</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
     </motion.div>
   );
 }
-
 export default Dashboard;

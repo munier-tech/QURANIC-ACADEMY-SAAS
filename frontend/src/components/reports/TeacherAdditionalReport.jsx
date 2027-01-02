@@ -23,13 +23,15 @@ const config = {
 };
 
 /* ----------------------------- shared styles ----------------------------- */
-const STAR_PATTERN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23fcd34d' stroke-opacity='.25' stroke-width='1'%3E%3Cpath d='M32 6l7 15 15-7-7 15 15 7-15 7 7 15-15-7-7 15-7-15-15 7 7-15-15-7 15-7-7-15 15 7z'/%3E%3C/g%3E%3C/svg%3E")`;
-
-const cardCls = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200 sm:p-6';
-const labelCls = 'mb-1.5 block text-sm font-semibold text-slate-700';
+const cardCls = 'rounded-2xl border border-[#E9E4F2] bg-white';
+const labelCls = 'mb-2 block text-base font-semibold text-[#1F1B2E]';
 const inputCls =
-  'w-full min-h-[48px] rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-base font-medium text-slate-900 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-100 sm:text-sm';
-const thCls = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500';
+  'w-full min-h-[52px] rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] outline-none transition placeholder:font-normal placeholder:text-[#6E6782] focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15 disabled:bg-[#F7F5FA] disabled:opacity-60';
+const thCls = 'px-4 py-3 text-left text-sm font-bold uppercase tracking-wide text-[#6E6782]';
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
   const { classes, fetchClasses } = useClassesStore();
@@ -310,182 +312,175 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-50">
-      {/* Full-bleed hero */}
-      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-12 lg:px-12">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute inset-0 opacity-[0.07]" style={{ backgroundImage: STAR_PATTERN }} aria-hidden="true" />
-
-        <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div className="flex items-center gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
-              <FileBarChart2 className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">
-                {reportTitle}
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm text-emerald-100 sm:text-base">
-                {isClassReport ? selectedClass?.name : selectedStudent?.fullname}
-                {range ? ` · ${range.label}` : ''}
-              </p>
+    <div className="min-h-screen w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                <FileBarChart2 className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{reportTitle}</h1>
+                <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">
+                  {isClassReport ? selectedClass?.name : selectedStudent?.fullname}
+                  {range ? ` · ${range.label}` : ''}
+                </p>
+              </div>
             </div>
+            <Link
+              to="/teacher/dashboard"
+              className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#6D4AA8] transition hover:bg-[#EDE7F8] sm:w-auto"
+            >
+              {t('returnPanel')}
+            </Link>
           </div>
-          <Link
-            to="/teacher/dashboard"
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-white/15 px-6 text-sm font-semibold ring-1 ring-white/30 backdrop-blur transition hover:bg-white/25 md:w-auto"
-          >
-            {t('returnPanel')}
-          </Link>
         </div>
       </header>
 
-      <main className="w-full space-y-6 px-3 pb-10 sm:px-5 lg:px-8">
-        <div className="mx-auto w-full max-w-6xl space-y-6">
+      <main className="mx-auto w-full max-w-7xl space-y-6 px-4 pb-10 pt-6 sm:px-6 lg:px-8">
+        {/* Filter card */}
+        <section className={`${cardCls} p-4 sm:p-6`}>
+          <label className={labelCls}>
+            {isClassReport ? t('selectClass') : t('selectStudent')}
+          </label>
+          <select
+            value={selectedId}
+            onChange={(event) => {
+              setSelectedId(event.target.value);
+              setRange(null);
+              setRecords([]);
+              setError('');
+            }}
+            className={`${inputCls} mb-4 max-w-xl`}
+          >
+            <option value="">{isClassReport ? t('selectClass') : t('selectStudent')}</option>
+            {(isClassReport ? classes : students.filter((student) => student.isActive !== false)).map((item) => (
+              <option key={item._id} value={item._id}>
+                {isClassReport ? item.name : `${item.fullname}${item.class?.name ? ` — ${item.class.name}` : ''}`}
+              </option>
+            ))}
+          </select>
+          <DateRangeFilter
+            title={t('reportingPeriod')}
+            onApply={applyRange}
+            disabled={loading}
+            languageAware
+          />
+        </section>
 
-          {/* Floating filter card */}
-          <section className={`${cardCls} relative z-10 -mt-12 shadow-xl sm:-mt-14`}>
-            <label className={labelCls}>
-              {isClassReport ? t('selectClass') : t('selectStudent')}
-            </label>
-            <select
-              value={selectedId}
-              onChange={(event) => {
-                setSelectedId(event.target.value);
-                setRange(null);
-                setRecords([]);
-                setError('');
-              }}
-              className={`${inputCls} mb-4 max-w-xl`}
-            >
-              <option value="">{isClassReport ? t('selectClass') : t('selectStudent')}</option>
-              {(isClassReport ? classes : students.filter((student) => student.isActive !== false)).map((item) => (
-                <option key={item._id} value={item._id}>
-                  {isClassReport ? item.name : `${item.fullname}${item.class?.name ? ` — ${item.class.name}` : ''}`}
-                </option>
-              ))}
-            </select>
-            <DateRangeFilter
-              title={t('reportingPeriod')}
-              onApply={applyRange}
-              disabled={loading}
-              languageAware
-            />
-          </section>
+        {/* Loading */}
+        {loading && (
+          <div className={`${cardCls} flex items-center justify-center gap-3 py-14 text-[#6E6782]`} role="status">
+            <LoaderCircle className="h-5 w-5 animate-spin text-[#6D4AA8]" aria-hidden="true" />
+            <span className="text-base font-medium">{t('loadingReport')}</span>
+          </div>
+        )}
 
-          {/* Loading */}
-          {loading && (
-            <div className={`${cardCls} flex items-center justify-center gap-3 py-14 text-slate-600`} role="status">
-              <LoaderCircle className="h-5 w-5 animate-spin text-emerald-600" aria-hidden="true" />
-              <span className="text-sm font-medium">{t('loadingReport')}</span>
+        {/* Error */}
+        {error && !editRecord && (
+          <p className="rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-base font-medium text-rose-700" role="alert">
+            {error}
+          </p>
+        )}
+
+        {/* Results table */}
+        {range && selectedId && !loading && !error && (
+          <section className={`${cardCls} overflow-hidden`}>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9E4F2] px-5 py-4">
+              <h2 className="text-xl font-bold text-[#1F1B2E]">{reportTitle}</h2>
+              <span className="rounded-full bg-[#F3EFFA] px-3 py-1 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                {range.label} · {records.length} {t('records')}
+              </span>
             </div>
-          )}
-
-          {/* Error */}
-          {error && !editRecord && (
-            <p className="rounded-2xl bg-rose-50 px-5 py-4 text-sm font-medium text-rose-700 ring-1 ring-rose-200" role="alert">
-              {error}
-            </p>
-          )}
-
-          {/* Results table */}
-          {range && selectedId && !loading && !error && (
-            <section className={`${cardCls} overflow-hidden p-0 sm:p-0`}>
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-5 py-4">
-                <h2 className="text-base font-semibold text-slate-900">{reportTitle}</h2>
-                <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
-                  {range.label} · {records.length} {t('records')}
+            {rows.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+                  <FileBarChart2 className="h-7 w-7" aria-hidden="true" />
                 </span>
+                <p className="text-base font-semibold text-[#6E6782]">{t('noRecords')}</p>
               </div>
-              {rows.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 px-4 py-14 text-center">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-500 ring-1 ring-emerald-200">
-                    <FileBarChart2 className="h-7 w-7" aria-hidden="true" />
-                  </span>
-                  <p className="text-sm font-semibold text-slate-700">{t('noRecords')}</p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="qa-table w-full text-left text-sm">
-                    <thead className="bg-slate-50">
-                      <tr>
-                        <th className={thCls}>{t('date')}</th>
-                        <th className={thCls}>{t('student')}</th>
-                        <th className={thCls}>{t('classOrHalaqa')}</th>
-                        <th className={thCls}>Faah-faahin</th>
-                        <th className={thCls}>{t('ayahs')}</th>
-                        <th className={thCls}>{t('remarks')}</th>
-                        <th className={thCls}>Edit</th>
-                        <th className={thCls}>Report</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {rows.map((row) => (
-                        <tr key={row.key} className="transition hover:bg-emerald-50/40">
-                          <td className="whitespace-nowrap px-4 py-3 text-sm text-slate-700">{dayjs(row.record.date).format('YYYY-MM-DD')}</td>
-                          <td className="px-4 py-3 text-sm font-semibold text-slate-900">{row.student?.fullname || selectedStudent?.fullname || '—'}</td>
-                          <td className="px-4 py-3 text-sm text-slate-700">{row.record.class?.name || row.record.halaqa?.name || row.student?.class?.name || '—'}</td>
-                          <td className="px-4 py-3 text-sm">
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="qa-table w-full text-left text-base">
+                  <thead className="bg-[#F3EFFA]">
+                    <tr>
+                      <th className={thCls}>{t('date')}</th>
+                      <th className={thCls}>{t('student')}</th>
+                      <th className={thCls}>{t('classOrHalaqa')}</th>
+                      <th className={thCls}>Faah-faahin</th>
+                      <th className={thCls}>{t('ayahs')}</th>
+                      <th className={thCls}>{t('remarks')}</th>
+                      <th className={thCls}>Edit</th>
+                      <th className={thCls}>Report</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E9E4F2]">
+                    {rows.map((row) => (
+                      <tr key={row.key} className="transition hover:bg-[#F3EFFA]/60">
+                        <td className="whitespace-nowrap px-4 py-3 text-base text-[#6E6782]">{dayjs(row.record.date).format('YYYY-MM-DD')}</td>
+                        <td className="px-4 py-3 text-base font-semibold text-[#1F1B2E]">{row.student?.fullname || selectedStudent?.fullname || '—'}</td>
+                        <td className="px-4 py-3 text-base text-[#6E6782]">{row.record.class?.name || row.record.halaqa?.name || row.student?.class?.name || '—'}</td>
+                        <td className="px-4 py-3 text-base">
+                          <button
+                            type="button"
+                            onClick={() => setDetailRecord(row.record)}
+                            className="rounded-xl border border-[#E9E4F2] bg-[#F3EFFA] px-3 py-1.5 text-sm font-bold text-[#6D4AA8] transition hover:bg-[#EDE7F8]"
+                          >
+                            Faah-faahin
+                          </button>
+                        </td>
+                        <td className="px-4 py-3 text-base text-[#6E6782]">{row.verses || '—'}</td>
+                        <td className="px-4 py-3 text-base text-[#6E6782]">{row.notes || '—'}</td>
+                        <td className="px-4 py-3 text-base">
+                          {moduleType !== 'discipline' && (
                             <button
                               type="button"
-                              onClick={() => setDetailRecord(row.record)}
-                              className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                              onClick={() => openEdit(row.record)}
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-[#E9E4F2] bg-white px-3 py-1.5 text-sm font-bold text-[#1F1B2E] transition hover:bg-[#F3EFFA]"
                             >
-                              Faah-faahin
+                              <Pencil size={14} aria-hidden="true" /> Edit
                             </button>
-                          </td>
-                          <td className="px-4 py-3 text-sm text-slate-700">{row.verses || '—'}</td>
-                          <td className="px-4 py-3 text-sm text-slate-700">{row.notes || '—'}</td>
-                          <td className="px-4 py-3 text-sm">
-                            {moduleType !== 'discipline' && (
-                              <button
-                                type="button"
-                                onClick={() => openEdit(row.record)}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:bg-emerald-50"
-                              >
-                                <Pencil size={14} aria-hidden="true" /> Edit
-                              </button>
-                            )}
-                          </td>
-                          <td className="px-4 py-3 text-sm">
-                            <RecordExportActions
-                              title={moduleType === 'subcis' ? 'Faahfaahinta xalaqada' : reportTitle}
-                              subtitle={moduleType === 'subcis'
-                                ? `${row.record.halaqa?.name || 'Xalaqo'} · ${dayjs(row.record.date).format('YYYY-MM-DD')}`
-                                : undefined}
-                              fileName={`${moduleType}-${row.student?.fullname || selectedStudent?.fullname || 'record'}-${dayjs(row.record.date).format('YYYY-MM-DD')}`}
-                              fields={moduleType === 'subcis'
-                                ? [
-                                  {
-                                    label: 'Laga Bilaabay',
-                                    value: `${row.record.subci?.startingSurah || '—'} · Aayad ${row.record.subci?.fromVerse || '—'}`,
-                                  },
-                                  {
-                                    label: 'Lagu Joojiyey',
-                                    value: `${row.record.subci?.endingSurah || row.record.subci?.startingSurah || '—'} · Aayad ${row.record.subci?.toVerse || '—'}`,
-                                  },
-                                ]
-                                : [
-                                  { label: t('date'), value: dayjs(row.record.date).format('YYYY-MM-DD') },
-                                  { label: t('student'), value: row.student?.fullname || selectedStudent?.fullname || '—' },
-                                  { label: t('classOrHalaqa'), value: row.record.class?.name || row.record.halaqa?.name || row.student?.class?.name || '—' },
-                                  { label: t('details'), value: row.reason || row.type || '—' },
-                                  { label: t('ayahs'), value: row.verses || '—' },
-                                  { label: t('remarks'), value: row.notes || '—' },
-                                ]}
-                              dataTable={moduleType === 'subcis' ? getSubcisExportTable(row.record) : undefined}
-                            />
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </section>
-          )}
-        </div>
+                          )}
+                        </td>
+                        <td className="px-4 py-3 text-base">
+                          <RecordExportActions
+                            title={moduleType === 'subcis' ? 'Faahfaahinta xalaqada' : reportTitle}
+                            subtitle={moduleType === 'subcis'
+                              ? `${row.record.halaqa?.name || 'Xalaqo'} · ${dayjs(row.record.date).format('YYYY-MM-DD')}`
+                              : undefined}
+                            fileName={`${moduleType}-${row.student?.fullname || selectedStudent?.fullname || 'record'}-${dayjs(row.record.date).format('YYYY-MM-DD')}`}
+                            fields={moduleType === 'subcis'
+                              ? [
+                                {
+                                  label: 'Laga Bilaabay',
+                                  value: `${row.record.subci?.startingSurah || '—'} · Aayad ${row.record.subci?.fromVerse || '—'}`,
+                                },
+                                {
+                                  label: 'Lagu Joojiyey',
+                                  value: `${row.record.subci?.endingSurah || row.record.subci?.startingSurah || '—'} · Aayad ${row.record.subci?.toVerse || '—'}`,
+                                },
+                              ]
+                              : [
+                                { label: t('date'), value: dayjs(row.record.date).format('YYYY-MM-DD') },
+                                { label: t('student'), value: row.student?.fullname || selectedStudent?.fullname || '—' },
+                                { label: t('classOrHalaqa'), value: row.record.class?.name || row.record.halaqa?.name || row.student?.class?.name || '—' },
+                                { label: t('details'), value: row.reason || row.type || '—' },
+                                { label: t('ayahs'), value: row.verses || '—' },
+                                { label: t('remarks'), value: row.notes || '—' },
+                              ]}
+                            dataTable={moduleType === 'subcis' ? getSubcisExportTable(row.record) : undefined}
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       {/* Detail modal */}
@@ -498,12 +493,12 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
           <section
             role="dialog"
             aria-modal="true"
-            className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-[#E9E4F2] bg-white shadow-2xl sm:rounded-2xl"
           >
-            <header className="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-amber-600 px-5 py-4 text-white sm:px-7">
+            <header className="flex items-center justify-between bg-[#6D4AA8] px-5 py-4 text-white sm:px-7">
               <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold">Faahfaahinta {moduleType === 'tahdiid' ? 'Tahdiid' : 'xalaqada'}</h2>
-                <p className="mt-0.5 truncate text-sm text-emerald-100">
+                <h2 className="truncate text-xl font-bold">Faahfaahinta {moduleType === 'tahdiid' ? 'Tahdiid' : 'xalaqada'}</h2>
+                <p className="mt-0.5 truncate text-sm text-white/80">
                   {detailRecord.class?.name || detailRecord.halaqa?.name || '—'} · {dayjs(detailRecord.date).format('YYYY-MM-DD')}
                 </p>
               </div>
@@ -514,24 +509,24 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
             <div className="max-h-[70vh] space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
               {moduleType === 'subcis' && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Laga Bilaabay</p>
-                    <p className="mt-1 font-bold text-slate-900">
+                  <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+                    <p className="text-sm font-semibold uppercase tracking-wide text-[#6E6782]">Laga Bilaabay</p>
+                    <p className="mt-1 text-base font-bold text-[#1F1B2E]">
                       {detailRecord.subci?.startingSurah || '—'} · Aayad {detailRecord.subci?.fromVerse || '—'}
                     </p>
                   </div>
-                  <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Lagu Joojiyey</p>
-                    <p className="mt-1 font-bold text-slate-900">
+                  <div className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+                    <p className="text-sm font-semibold uppercase tracking-wide text-[#6E6782]">Lagu Joojiyey</p>
+                    <p className="mt-1 text-base font-bold text-[#1F1B2E]">
                       {detailRecord.subci?.endingSurah || detailRecord.subci?.startingSurah || '—'} · Aayad {detailRecord.subci?.toVerse || '—'}
                     </p>
                   </div>
                 </div>
               )}
-              <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
+              <div className="overflow-hidden rounded-2xl border border-[#E9E4F2]">
                 <div className="overflow-x-auto">
-                  <table className="qa-table w-full text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <table className="qa-table w-full text-base">
+                    <thead className="bg-[#F3EFFA] text-sm uppercase tracking-wide text-[#6E6782]">
                       <tr>
                         <th className={thCls}>Magaca Ardayga</th>
                         {moduleType === 'tahdiid' && (
@@ -543,28 +538,28 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                         <th className={thCls}>Xaaladda</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#E9E4F2]">
                       {(detailRecord.studentPerformances || []).map((performance, index) => (
-                        <tr key={performance.student?._id || performance.student || index} className="hover:bg-emerald-50/40">
-                          <td className="px-4 py-3 text-sm font-semibold text-slate-900">{performance.student?.fullname || '—'}</td>
+                        <tr key={performance.student?._id || performance.student || index} className="hover:bg-[#F3EFFA]/60">
+                          <td className="px-4 py-3 text-base font-semibold text-[#1F1B2E]">{performance.student?.fullname || '—'}</td>
                           {moduleType === 'tahdiid' && (
                             <>
-                              <td className="px-4 py-3 text-sm text-slate-700">
+                              <td className="px-4 py-3 text-base text-[#6E6782]">
                                 {performance.currentSurah || '—'} · Aayad {performance.fromVerse || '—'}
                               </td>
-                              <td className="px-4 py-3 text-sm text-slate-700">
+                              <td className="px-4 py-3 text-base text-[#6E6782]">
                                 {performance.endingSurah || performance.currentSurah || '—'} · Aayad {performance.endingAyah || performance.toVerse || '—'}
                               </td>
                             </>
                           )}
-                          <td className="px-4 py-3 text-sm">
+                          <td className="px-4 py-3 text-base">
                             {moduleType === 'subcis' && String(performance.studentStatus || '').toLowerCase() === 'gartay'
-                              ? <span className="inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">Gartay</span>
+                              ? <span className="inline-flex rounded-full bg-[#F3EFFA] px-2.5 py-1 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">Gartay</span>
                               : moduleType === 'subcis' && ['garanwaayay', 'garan waayay'].includes(String(performance.studentStatus || '').trim().toLowerCase())
-                                ? <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 ring-1 ring-rose-200">Garanwaayy</span>
+                                ? <span className="inline-flex rounded-full bg-rose-50 px-2.5 py-1 text-sm font-bold text-rose-700 ring-1 ring-rose-200">Garanwaayy</span>
                                 : moduleType === 'tahdiid'
-                                  ? <span className="font-semibold text-slate-700">{performance.studentStatus || '—'}</span>
-                                  : <span className="text-slate-500">—</span>}
+                                  ? <span className="font-semibold text-[#1F1B2E]">{performance.studentStatus || '—'}</span>
+                                  : <span className="text-[#6E6782]">—</span>}
                           </td>
                         </tr>
                       ))}
@@ -587,12 +582,12 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
           <section
             role="dialog"
             aria-modal="true"
-            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl border border-[#E9E4F2] bg-white shadow-2xl sm:rounded-2xl"
           >
-            <header className="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-amber-600 px-5 py-4 text-white sm:px-7">
+            <header className="flex items-center justify-between bg-[#6D4AA8] px-5 py-4 text-white sm:px-7">
               <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold">Wax ka beddel {moduleType === 'tahdiid' ? 'Tahdiid' : 'Diiwaanka xalaqada'}</h2>
-                <p className="mt-0.5 truncate text-sm text-emerald-100">
+                <h2 className="truncate text-xl font-bold">Wax ka beddel {moduleType === 'tahdiid' ? 'Tahdiid' : 'Diiwaanka xalaqada'}</h2>
+                <p className="mt-0.5 truncate text-sm text-white/80">
                   {editRecord.class?.name || editRecord.halaqa?.name || '—'} · {dayjs(editRecord.date).format('YYYY-MM-DD')}
                 </p>
               </div>
@@ -602,7 +597,7 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
             </header>
 
             <div className="max-h-[70vh] space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
-              {error && <p className="rounded-2xl bg-rose-50 p-3 text-sm font-medium text-rose-700 ring-1 ring-rose-200" role="alert">{error}</p>}
+              {error && <p className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-base font-medium text-rose-700" role="alert">{error}</p>}
 
               {moduleType === 'subcis' && (
                 <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -612,10 +607,10 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                   ].map((position) => {
                     const surah = QURAN_SURAHS.find((item) => String(item.number) === editForm[position.surahKey]);
                     return (
-                      <div key={position.surahKey} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                        <h3 className="mb-3 text-base font-bold text-slate-900">{position.title}</h3>
+                      <div key={position.surahKey} className="rounded-xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+                        <h3 className="mb-3 text-base font-bold text-[#1F1B2E]">{position.title}</h3>
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          <label className="block text-sm font-semibold text-slate-700">
+                          <label className="block text-base font-semibold text-[#1F1B2E]">
                             Suuradda
                             <select
                               value={editForm[position.surahKey]}
@@ -624,7 +619,7 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                                 [position.surahKey]: event.target.value,
                                 [position.ayahKey]: '',
                               }))}
-                              className={`${inputCls} mt-1.5`}
+                              className={`${inputCls} mt-2`}
                             >
                               <option value="">-- Dooro --</option>
                               {QURAN_SURAHS.map((item) => (
@@ -632,13 +627,13 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                               ))}
                             </select>
                           </label>
-                          <label className="block text-sm font-semibold text-slate-700">
+                          <label className="block text-base font-semibold text-[#1F1B2E]">
                             Aayadda
                             <select
                               value={editForm[position.ayahKey]}
                               onChange={(event) => setEditForm((current) => ({ ...current, [position.ayahKey]: event.target.value }))}
                               disabled={!surah}
-                              className={`${inputCls} mt-1.5 disabled:bg-slate-100`}
+                              className={`${inputCls} mt-2`}
                             >
                               <option value="">-- Dooro --</option>
                               {surah && Array.from({ length: surah.ayahCount }, (_, index) => (
@@ -654,29 +649,29 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
               )}
 
               {moduleType === 'subcis' ? (
-                <div className="overflow-hidden rounded-2xl ring-1 ring-slate-200">
-                  <table className="qa-table w-full text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <div className="overflow-hidden rounded-2xl border border-[#E9E4F2]">
+                  <table className="qa-table w-full text-base">
+                    <thead className="bg-[#F3EFFA] text-sm uppercase tracking-wide text-[#6E6782]">
                       <tr>
                         <th className={thCls}>Magaca Ardayga</th>
                         <th className={`${thCls} text-center`}>Gartay</th>
                         <th className={`${thCls} text-center`}>Garanwaayay</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-[#E9E4F2]">
                       {(editRecord.studentPerformances || []).map((performance) => {
                         const studentId = performance.student?._id || performance.student;
                         const result = editForm.studentPerformances.find((item) =>
                           String(item.student) === String(studentId)
                         )?.studentStatus || '';
                         return (
-                          <tr key={studentId} className="hover:bg-emerald-50/40">
-                            <td className="px-4 py-3 text-sm font-semibold text-slate-900">{performance.student?.fullname || '—'}</td>
+                          <tr key={studentId} className="hover:bg-[#F3EFFA]/60">
+                            <td className="px-4 py-3 text-base font-semibold text-[#1F1B2E]">{performance.student?.fullname || '—'}</td>
                             <td className="px-4 py-3 text-center">
                               <button
                                 type="button"
                                 onClick={() => updateEditResult(studentId, 'Gartay')}
-                                className={`h-9 w-9 rounded-xl border-2 text-sm font-bold transition ${result === 'Gartay' ? 'border-emerald-600 bg-emerald-600 text-white shadow-lg shadow-emerald-500/30' : 'border-slate-200 bg-white text-slate-400 hover:bg-emerald-50'}`}
+                                className={`h-10 w-10 rounded-xl border-2 text-base font-bold transition ${result === 'Gartay' ? 'border-[#6D4AA8] bg-[#6D4AA8] text-white shadow-lg shadow-[#6D4AA8]/30' : 'border-[#E9E4F2] bg-white text-[#6E6782] hover:bg-[#F3EFFA]'}`}
                               >
                                 {result === 'Gartay' ? '✓' : ''}
                               </button>
@@ -685,7 +680,7 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                               <button
                                 type="button"
                                 onClick={() => updateEditResult(studentId, 'Garanwaayay')}
-                                className={`h-9 w-9 rounded-xl border-2 text-sm font-bold transition ${result === 'Garanwaayay' ? 'border-rose-600 bg-rose-600 text-white shadow-lg shadow-rose-500/30' : 'border-slate-200 bg-white text-slate-400 hover:bg-rose-50'}`}
+                                className={`h-10 w-10 rounded-xl border-2 text-base font-bold transition ${result === 'Garanwaayay' ? 'border-rose-600 bg-rose-600 text-white shadow-lg shadow-rose-500/30' : 'border-[#E9E4F2] bg-white text-[#6E6782] hover:bg-rose-50'}`}
                               >
                                 {result === 'Garanwaayay' ? '✓' : ''}
                               </button>
@@ -706,21 +701,21 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                     const startSurah = QURAN_SURAHS.find((item) => item.name === edited?.currentSurah);
                     const endSurah = QURAN_SURAHS.find((item) => item.name === edited?.endingSurah);
                     return (
-                      <section key={studentId} className="rounded-2xl border border-slate-200 p-4">
-                        <h3 className="mb-3 text-base font-bold text-slate-900">{performance.student?.fullname || '—'}</h3>
+                      <section key={studentId} className="rounded-xl border border-[#E9E4F2] p-4">
+                        <h3 className="mb-3 text-base font-bold text-[#1F1B2E]">{performance.student?.fullname || '—'}</h3>
                         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                           {[
                             { title: 'Halka Laga Bilaabay', surahKey: 'currentSurah', ayahKey: 'fromVerse', surahData: startSurah },
                             { title: 'Halka Lagu Dhammeeyey', surahKey: 'endingSurah', ayahKey: 'endingAyah', surahData: endSurah },
                           ].map((position) => (
-                            <div key={position.surahKey} className="rounded-2xl bg-slate-50 p-3">
-                              <h4 className="mb-2 text-sm font-bold text-slate-800">{position.title}</h4>
-                              <label className="block text-sm font-semibold text-slate-700">
+                            <div key={position.surahKey} className="rounded-xl bg-[#F7F5FA] p-3">
+                              <h4 className="mb-2 text-sm font-bold text-[#1F1B2E]">{position.title}</h4>
+                              <label className="block text-base font-semibold text-[#1F1B2E]">
                                 Suuradda
                                 <select
                                   value={edited?.[position.surahKey] || ''}
                                   onChange={(event) => updateTahdiidPerformance(studentId, position.surahKey, event.target.value)}
-                                  className={`${inputCls} mt-1`}
+                                  className={`${inputCls} mt-2`}
                                 >
                                   <option value="">-- Dooro --</option>
                                   {QURAN_SURAHS.map((item) => (
@@ -728,13 +723,13 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                                   ))}
                                 </select>
                               </label>
-                              <label className="mt-3 block text-sm font-semibold text-slate-700">
+                              <label className="mt-3 block text-base font-semibold text-[#1F1B2E]">
                                 Aayadda
                                 <select
                                   value={edited?.[position.ayahKey] || ''}
                                   onChange={(event) => updateTahdiidPerformance(studentId, position.ayahKey, event.target.value)}
                                   disabled={!position.surahData}
-                                  className={`${inputCls} mt-1 disabled:bg-slate-100`}
+                                  className={`${inputCls} mt-2`}
                                 >
                                   <option value="">-- Dooro --</option>
                                   {position.surahData && Array.from({ length: position.surahData.ayahCount }, (_, index) => (
@@ -744,12 +739,12 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                               </label>
                             </div>
                           ))}
-                          <label className="block text-sm font-semibold text-slate-700">
+                          <label className="block text-base font-semibold text-[#1F1B2E]">
                             Xaaladda
                             <select
                               value={edited?.studentStatus || 'dhexda_maraya'}
                               onChange={(event) => updateTahdiidPerformance(studentId, 'studentStatus', event.target.value)}
-                              className={`${inputCls} mt-1`}
+                              className={`${inputCls} mt-2`}
                             >
                               <option value="gaadhay">Gaadhay</option>
                               <option value="wuu_dhaafay">Wuu dhaafay</option>
@@ -765,12 +760,12 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
               )}
             </div>
 
-            <footer className="grid grid-cols-2 gap-2 border-t border-slate-200 bg-slate-50 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-7">
+            <footer className="grid grid-cols-2 gap-2 border-t border-[#E9E4F2] bg-[#F7F5FA] p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex sm:justify-end sm:gap-3 sm:px-7">
               <button
                 type="button"
                 onClick={() => setEditRecord(null)}
                 disabled={savingEdit}
-                className="min-h-[48px] rounded-2xl bg-slate-200 px-6 font-semibold text-slate-700 transition hover:bg-slate-300 active:bg-slate-400 disabled:opacity-50"
+                className={secondaryBtnCls}
               >
                 Ka Noqo
               </button>
@@ -778,7 +773,7 @@ const TeacherAdditionalReport = ({ moduleType, reportMode }) => {
                 type="button"
                 onClick={saveEdit}
                 disabled={savingEdit}
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-700 to-amber-600 px-8 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 disabled:opacity-50"
+                className={primaryBtnCls}
               >
                 {savingEdit && <LoaderCircle className="animate-spin" size={17} aria-hidden="true" />}
                 Kaydi

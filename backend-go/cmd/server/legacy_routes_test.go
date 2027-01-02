@@ -26,6 +26,10 @@ func TestLegacyNodeRoutes(t *testing.T) {
 
 	ownerToken, _ := a.registerAndApprove(t, "legowner", "legowner@test.so", "Legacy School")
 
+	// Pro is needed because this flow creates two teacher accounts; Free is capped at one.
+	admin, _ := a.login(t, "superadmin", "AdminPass123")
+	a.assignPlan(t, admin, a.schoolID(t, ownerToken), a.planByCode(t, admin, "pro")["id"].(float64))
+
 	// Legacy login returns the Node shape with display role super_admin.
 	code, res = a.do(t, "POST", "/api/auth/login", "", map[string]interface{}{
 		"email": "legowner@test.so", "password": "Passw0rd123",
@@ -87,7 +91,7 @@ func TestLegacyNodeRoutes(t *testing.T) {
 		"motherNumber": "0611000002", "fatherNumber": "0611000003", "classId": classIDStr,
 		"guardianName": "Waalid Cali", "guardianType": "father", "guardianPhone": "0611000004",
 		"registrationDate": "2026-09-01",
-		"monthlyFee": map[string]interface{}{"exempt": true},
+		"monthlyFee":       map[string]interface{}{"exempt": true},
 	})
 	if code != 201 {
 		t.Fatalf("create student: %d %v", code, res)
@@ -317,75 +321,93 @@ func TestStudentRegistrationContract(t *testing.T) {
 			"fullname": name, "age": 10, "gender": "male", "classId": classIDStr,
 			"guardianName": "Waalid Cusub", "guardianType": "father", "guardianPhone": "0611000004",
 			"registrationDate": "2026-09-01",
-			"monthlyFee": map[string]interface{}{"exempt": true},
+			"monthlyFee":       map[string]interface{}{"exempt": true},
 		}
 	}
 
 	// 1. Missing full name.
-	b := base("N1"); delete(b, "fullname"); b["fullname"] = ""
+	b := base("N1")
+	delete(b, "fullname")
+	b["fullname"] = ""
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing fullname: want 400 got %d", code)
 	}
 
 	// 2. Missing gender.
-	b = base("N2"); delete(b, "gender"); b["gender"] = ""
+	b = base("N2")
+	delete(b, "gender")
+	b["gender"] = ""
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing gender: want 400 got %d", code)
 	}
 
 	// 3. Missing class.
-	b = base("N3"); delete(b, "classId"); b["classId"] = ""
+	b = base("N3")
+	delete(b, "classId")
+	b["classId"] = ""
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing class: want 400 got %d", code)
 	}
 
 	// 4. Missing guardian name.
-	b = base("N4"); delete(b, "guardianName"); b["guardianName"] = ""
+	b = base("N4")
+	delete(b, "guardianName")
+	b["guardianName"] = ""
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing guardianName: want 400 got %d", code)
 	}
 
 	// 5. Missing guardian type.
-	b = base("N5"); delete(b, "guardianType"); b["guardianType"] = ""
+	b = base("N5")
+	delete(b, "guardianType")
+	b["guardianType"] = ""
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing guardianType: want 400 got %d", code)
 	}
 
 	// 6. Missing guardian phone.
-	b = base("N6"); delete(b, "guardianPhone"); b["guardianPhone"] = ""
+	b = base("N6")
+	delete(b, "guardianPhone")
+	b["guardianPhone"] = ""
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing guardianPhone: want 400 got %d", code)
 	}
 
 	// 7. Missing registration date.
-	b = base("N7"); delete(b, "registrationDate"); b["registrationDate"] = ""
+	b = base("N7")
+	delete(b, "registrationDate")
+	b["registrationDate"] = ""
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing registrationDate: want 400 got %d", code)
 	}
 
 	// 8. Missing fee type entirely.
-	b = base("N8"); delete(b, "monthlyFee"); delete(b, "monthlyFeeExempt")
+	b = base("N8")
+	delete(b, "monthlyFee")
+	delete(b, "monthlyFeeExempt")
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("missing fee type: want 400 got %d", code)
 	}
 
 	// 9. Monthly fee selected but no amount (amount <= 0).
-	b = base("N9"); b["monthlyFee"] = map[string]interface{}{"exempt": false, "amount": 0}
+	b = base("N9")
+	b["monthlyFee"] = map[string]interface{}{"exempt": false, "amount": 0}
 	code, _ = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 400 {
 		t.Fatalf("monthly fee no amount: want 400 got %d", code)
 	}
 
 	// 10. No Fee (exempt) without amount -> must succeed.
-	b = base("N10"); b["monthlyFee"] = map[string]interface{}{"exempt": true}
+	b = base("N10")
+	b["monthlyFee"] = map[string]interface{}{"exempt": true}
 	code, res = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 201 {
 		t.Fatalf("no fee without amount: want 201 got %d %v", code, res)
@@ -397,7 +419,8 @@ func TestStudentRegistrationContract(t *testing.T) {
 	}
 
 	// 11. Monthly fee with valid amount -> must succeed.
-	b = base("N11"); b["monthlyFee"] = map[string]interface{}{"exempt": false, "amount": 15}
+	b = base("N11")
+	b["monthlyFee"] = map[string]interface{}{"exempt": false, "amount": 15}
 	code, res = a.do(t, "POST", "/api/students/create", token, b)
 	if code != 201 {
 		t.Fatalf("monthly fee with amount: want 201 got %d %v", code, res)

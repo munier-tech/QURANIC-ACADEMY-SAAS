@@ -21,6 +21,10 @@ func TestTeacherOnlyRegistration(t *testing.T) {
 	owner := ownerLogin["user"].(map[string]interface{})
 	ownerSchoolID := owner["schoolId"].(float64)
 
+	// Pro keeps this test focused on cross-school overrides instead of the Free one-teacher cap.
+	admin, _ := a.login(t, "superadmin", "AdminPass123")
+	a.assignPlan(t, admin, a.schoolID(t, ownerToken), a.planByCode(t, admin, "pro")["id"].(float64))
+
 	// 1. Owner registers a teacher without any role field.
 	code, res := a.do(t, "POST", "/api/auth/signUp", ownerToken, map[string]interface{}{
 		"username": "regteacher", "email": "regteacher@test.so", "password": "Passw0rd123",

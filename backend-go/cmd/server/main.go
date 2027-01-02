@@ -40,15 +40,17 @@ func main() {
 	go notif.StartWorker(15*time.Second, done)
 	defer close(done)
 
+	subs := &services.SubscriptionService{DB: db, Schools: schools, Audit: audit}
 	h := &handlers.Handler{
 		Cfg: cfg, Users: users, Schools: schools, Apps: apps, Audit: audit, Tenant: tenant,
-		Auth:       &services.AuthService{DB: db, Users: users, Apps: apps, Audit: audit, Cfg: cfg, Notif: notif},
-		Platform:   &services.PlatformService{DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif},
-		School:     &services.SchoolService{DB: db, Tenant: tenant, Users: users, Schools: schools, Audit: audit},
-		LegacyAuth: &services.LegacyAuthService{DB: db, Users: users, Teachers: &repositories.TeacherRepo{DB: db}, Apps: apps, Audit: audit, Cfg: cfg},
-		LegacySchool: &services.LegacySchoolService{DB: db, Users: users, Teachers: &repositories.TeacherRepo{DB: db}, Students: &repositories.StudentRepo{DB: db}, Classes: &repositories.ClassRepo{DB: db}, Subjects: &repositories.SubjectRepo{DB: db}, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir},
-		LegacyNode:   &services.LegacyNodeService{DB: db, Users: users, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir},
-		Sessions:     sessions,
+		Auth:          &services.AuthService{DB: db, Users: users, Apps: apps, Audit: audit, Cfg: cfg, Notif: notif},
+		Platform:      &services.PlatformService{DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif, Subscriptions: subs},
+		School:        &services.SchoolService{DB: db, Tenant: tenant, Users: users, Schools: schools, Audit: audit, Subscriptions: subs},
+		Subscriptions: subs,
+		LegacyAuth:    &services.LegacyAuthService{DB: db, Users: users, Teachers: &repositories.TeacherRepo{DB: db}, Apps: apps, Audit: audit, Cfg: cfg, Subscriptions: subs},
+		LegacySchool:  &services.LegacySchoolService{DB: db, Users: users, Teachers: &repositories.TeacherRepo{DB: db}, Students: &repositories.StudentRepo{DB: db}, Classes: &repositories.ClassRepo{DB: db}, Subjects: &repositories.SubjectRepo{DB: db}, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir, Subscriptions: subs},
+		LegacyNode:    &services.LegacyNodeService{DB: db, Users: users, Audit: audit, Cfg: cfg, UploadDir: cfg.UploadDir, Subscriptions: subs},
+		Sessions:      sessions,
 	}
 	r := routes.Setup(cfg, h, users, h.LegacyAuth, sessions)
 	log.Printf("Quranic Academy API listening on :%s (driver=%s)", cfg.Port, cfg.DBDriver)

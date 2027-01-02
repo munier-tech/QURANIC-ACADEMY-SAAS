@@ -117,7 +117,7 @@ func ValidEmail(e string) bool {
 	_, err := mail.ParseAddress(e)
 	return err == nil
 }
-func ValidPhone(p string) bool { return p == "" || phoneRe.MatchString(strings.TrimSpace(p)) }
+func ValidPhone(p string) bool    { return p == "" || phoneRe.MatchString(strings.TrimSpace(p)) }
 func ValidUsername(u string) bool { return usernameRe.MatchString(u) }
 
 func ValidPassword(p string) (bool, string) {

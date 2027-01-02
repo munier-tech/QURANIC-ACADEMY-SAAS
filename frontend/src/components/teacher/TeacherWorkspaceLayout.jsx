@@ -62,7 +62,7 @@ const MobileBottomNavigation = ({ moduleKey, items, pathname, t }) => {
   return (
     <nav
       aria-label={`${t(moduleKey)} ${t('actions')}`}
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(15,23,42,0.12)] backdrop-blur-lg pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-[#E9E4F2] bg-white/95 px-2 pt-2 shadow-[0_-8px_24px_rgba(109,74,168,0.12)] backdrop-blur-lg pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className={`mx-auto grid max-w-xl ${items.length === 2 ? 'grid-cols-2' : 'grid-cols-4'} gap-1`}>
         {items.map(({ label, to, Icon }) => {
@@ -73,7 +73,9 @@ const MobileBottomNavigation = ({ moduleKey, items, pathname, t }) => {
               to={to}
               aria-current={active ? 'page' : undefined}
               aria-label={t(label)}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-[11px] font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${active ? 'bg-emerald-100 text-emerald-900 ring-1 ring-emerald-200' : 'text-slate-600 hover:bg-slate-100'}`}
+              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-2 text-xs font-bold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40 ${
+                active ? 'bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]' : 'text-[#6E6782] hover:bg-[#F7F5FA]'
+              }`}
             >
               <Icon className="h-5 w-5" aria-hidden="true" />
               <span className="max-w-full truncate">{t(label)}</span>
@@ -119,16 +121,16 @@ const TeacherWorkspaceLayout = ({ moduleKey, activeAction, children }) => {
 
   return (
     <div dir={language === 'ar' ? 'rtl' : 'ltr'} className="grid min-h-full w-full grid-cols-1 items-start gap-3 pb-[calc(5.25rem+env(safe-area-inset-bottom))] lg:grid-cols-[minmax(220px,18%)_minmax(0,1fr)] lg:pb-0">
-      <aside className={`hidden rounded-none border-b border-slate-200 bg-white p-3 shadow-sm lg:sticky lg:top-0 lg:block lg:border-b-0 lg:p-4 ${language === 'ar' ? 'lg:border-l' : 'lg:border-r'}`}>
+      <aside className={`hidden rounded-none border-b border-[#E9E4F2] bg-white p-3 shadow-sm lg:sticky lg:top-0 lg:block lg:border-b-0 lg:p-4 ${language === 'ar' ? 'lg:border-l' : 'lg:border-r'}`}>
         <Link
           to="/teacher/dashboard"
-          className="mb-4 inline-flex min-h-11 w-full items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="mb-4 inline-flex min-h-11 w-full items-center gap-2 rounded-xl border border-[#E9E4F2] px-3 py-2 text-sm font-semibold text-[#6E6782] transition hover:bg-[#F3EFFA] hover:text-[#6D4AA8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40"
         >
           <ArrowLeft className={`h-4 w-4 shrink-0 ${language === 'ar' ? 'rotate-180' : ''}`} aria-hidden="true" />
           {t('returnPanel')}
         </Link>
 
-        <h2 className="mb-3 px-2 text-lg font-bold text-slate-900">{t(moduleKey)}</h2>
+        <h2 className="mb-3 px-2 text-lg font-bold text-[#1F1B2E]">{t(moduleKey)}</h2>
         <nav aria-label={`${t(moduleKey)} ${t('actions')}`} className="grid grid-cols-2 gap-2 lg:grid-cols-1">
           {links.map(([label, path]) => {
             const active = label === activeAction;
@@ -137,14 +139,14 @@ const TeacherWorkspaceLayout = ({ moduleKey, activeAction, children }) => {
                 key={label}
                 to={path}
                 aria-current={active ? 'page' : undefined}
-                className={`group flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                className={`group flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40 ${
                   active
-                    ? 'border-emerald-300 bg-emerald-50 text-emerald-900'
-                    : 'border-slate-200 text-slate-700 hover:border-emerald-200 hover:bg-emerald-50'
+                    ? 'border-[#6D4AA8]/40 bg-[#F3EFFA] text-[#6D4AA8]'
+                    : 'border-[#E9E4F2] text-[#1F1B2E] hover:border-[#6D4AA8]/40 hover:bg-[#F3EFFA]'
                 }`}
               >
                 {t(label)}
-                <ArrowRight className={`h-4 w-4 shrink-0 text-emerald-500 ${language === 'ar' ? 'rotate-180' : ''}`} aria-hidden="true" />
+                <ArrowRight className={`h-4 w-4 shrink-0 text-[#6D4AA8] ${language === 'ar' ? 'rotate-180' : ''}`} aria-hidden="true" />
               </Link>
             );
           })}
@@ -152,7 +154,7 @@ const TeacherWorkspaceLayout = ({ moduleKey, activeAction, children }) => {
 
         <Link
           to="/teacher/dashboard"
-          className="mt-3 flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          className="mt-3 flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-semibold text-[#6E6782] transition hover:bg-[#F7F5FA] hover:text-[#1F1B2E] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#6D4AA8]/40"
         >
           {t('exit')}
         </Link>

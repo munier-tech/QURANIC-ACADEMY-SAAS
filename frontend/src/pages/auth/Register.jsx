@@ -641,6 +641,18 @@ export default function RegisterPage() {
             <div className="min-h-0 min-w-0 bg-white">
               <div className="flex h-full w-full flex-col px-5 py-6 sm:px-8 sm:py-8 lg:px-10 xl:px-12">
 
+                {/* Top bar: back to home + language */}
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <Link
+                    to="/"
+                    className="inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-[#064e3b] transition hover:bg-[#064e3b]/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#064e3b]/30"
+                  >
+                    <ArrowLeft className="h-4 w-4 shrink-0 rtl:-scale-x-100" aria-hidden="true" />
+                    {t('back_home') || 'Back to home'}
+                  </Link>
+                  <LanguageSelector />
+                </div>
+
                 {/* Header */}
                 <div className="mb-6 flex items-start justify-between gap-4">
                   <div className="min-w-0">
@@ -653,10 +665,6 @@ export default function RegisterPage() {
                     <p className="mt-1.5 text-sm leading-relaxed text-slate-500">
                       {t('register_sub')}
                     </p>
-                  </div>
-
-                  <div className="shrink-0">
-                    <LanguageSelector />
                   </div>
                 </div>
 

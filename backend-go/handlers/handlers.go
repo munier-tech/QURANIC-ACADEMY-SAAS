@@ -18,19 +18,20 @@ import (
 )
 
 type Handler struct {
-	Cfg          config.Config
-	Users        *repositories.UserRepo
-	Schools      *repositories.SchoolRepo
-	Apps         *repositories.ApplicationRepo
-	Audit        *repositories.AuditRepo
-	Tenant       *repositories.TenantRepo
-	Auth         *services.AuthService
-	Platform     *services.PlatformService
-	School       *services.SchoolService
-	LegacyAuth   *services.LegacyAuthService
-	LegacySchool *services.LegacySchoolService
-	LegacyNode   *services.LegacyNodeService
-	Sessions     *repositories.SessionRepo
+	Cfg           config.Config
+	Users         *repositories.UserRepo
+	Schools       *repositories.SchoolRepo
+	Apps          *repositories.ApplicationRepo
+	Audit         *repositories.AuditRepo
+	Tenant        *repositories.TenantRepo
+	Auth          *services.AuthService
+	Platform      *services.PlatformService
+	School        *services.SchoolService
+	Subscriptions *services.SubscriptionService
+	LegacyAuth    *services.LegacyAuthService
+	LegacySchool  *services.LegacySchoolService
+	LegacyNode    *services.LegacyNodeService
+	Sessions      *repositories.SessionRepo
 }
 
 func handleSvcErr(c *gin.Context, err error) {
@@ -50,6 +51,16 @@ func handleSvcErr(c *gin.Context, err error) {
 		utils.Err(c, http.StatusConflict, "STUDENT_INACTIVE", "student is deactivated")
 	case errors.Is(err, services.ErrStudentAlreadyExists):
 		utils.Err(c, http.StatusConflict, "STUDENT_ALREADY_EXISTS", "student already exists")
+	case errors.Is(err, services.ErrPlanLimit):
+		utils.Err(c, http.StatusConflict, "PLAN_LIMIT_REACHED", err.Error())
+	case errors.Is(err, services.ErrFeatureNotEnabled):
+		utils.Err(c, http.StatusForbidden, "FEATURE_NOT_ENABLED", err.Error())
+	case errors.Is(err, services.ErrSubscriptionInactive):
+		utils.Err(c, http.StatusForbidden, "SUBSCRIPTION_INACTIVE", err.Error())
+	case errors.Is(err, services.ErrPlanInactive):
+		utils.Err(c, http.StatusForbidden, "PLAN_INACTIVE", err.Error())
+	case errors.Is(err, services.ErrUnavailable):
+		utils.Err(c, http.StatusServiceUnavailable, "unavailable", err.Error())
 	default:
 		utils.Err(c, http.StatusBadRequest, "bad_request", err.Error())
 	}
@@ -386,6 +397,149 @@ func (h *Handler) SchoolUsers(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, pagination.NewResponse(out, meta))
 }
+func (h *Handler) CreateSchoolUser(c *gin.Context) {
+	var in services.CreateSchoolUserInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	user, teacher, err := h.School.CreateSchoolUser(h.actor(c), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	resp := gin.H{"user": user.PublicUser()}
+	if teacher != nil {
+		resp["teacher"] = teacher
+	}
+	utils.OK(c, http.StatusCreated, resp)
+}
+
+func (h *Handler) UpdateSchoolUser(c *gin.Context) {
+	var in services.UpdateSchoolUserInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	user, err := h.School.UpdateSchoolUser(h.actor(c), paramID(c, "id"), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"user": user.PublicUser()})
+}
+
+func (h *Handler) DeactivateSchoolUser(c *gin.Context) {
+	if err := h.School.DeactivateSchoolUser(h.actor(c), paramID(c, "id")); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"deactivated": true})
+}
+
+func (h *Handler) SchoolSubscription(c *gin.Context) {
+	a := h.actor(c)
+	if h.School.Subscriptions == nil {
+		utils.Err(c, http.StatusInternalServerError, "unavailable", "subscription service unavailable")
+		return
+	}
+	usage, err := h.School.Subscriptions.UsageForSchool(a.SchoolID)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"subscription": usage})
+}
+
+func (h *Handler) PlatformPlans(c *gin.Context) {
+	if h.Subscriptions == nil {
+		utils.Err(c, http.StatusInternalServerError, "unavailable", "subscription service unavailable")
+		return
+	}
+	plans, err := h.Subscriptions.ListPlans()
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"plans": plans})
+}
+
+func (h *Handler) CreatePlan(c *gin.Context) {
+	var in services.PlanCreateInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	plan, err := h.Subscriptions.CreatePlan(in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusCreated, gin.H{"plan": plan})
+}
+
+func (h *Handler) UpdatePlan(c *gin.Context) {
+	var in services.PlanUpdateInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	plan, err := h.Subscriptions.UpdatePlan(paramID(c, "id"), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"plan": plan})
+}
+
+func (h *Handler) DeactivatePlan(c *gin.Context) {
+	if err := h.Subscriptions.DeactivatePlan(paramID(c, "id")); err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"deactivated": true})
+}
+
+func (h *Handler) PlatformSubscriptions(c *gin.Context) {
+	if h.Subscriptions == nil {
+		utils.Err(c, http.StatusInternalServerError, "unavailable", "subscription service unavailable")
+		return
+	}
+	items, err := h.Subscriptions.ListSubscriptions()
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"subscriptions": items})
+}
+
+func (h *Handler) GetSchoolSubscription(c *gin.Context) {
+	if h.Subscriptions == nil {
+		utils.Err(c, http.StatusInternalServerError, "unavailable", "subscription service unavailable")
+		return
+	}
+	usage, err := h.Subscriptions.UsageForSchool(paramID(c, "id"))
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"subscription": usage})
+}
+
+func (h *Handler) UpdateSchoolSubscription(c *gin.Context) {
+	var in services.SubscriptionUpdateInput
+	if err := c.ShouldBindJSON(&in); err != nil {
+		utils.Err(c, http.StatusBadRequest, "bad_request", "invalid JSON body")
+		return
+	}
+	sub, err := h.Subscriptions.ChangeSchoolSubscription(paramID(c, "id"), in)
+	if err != nil {
+		handleSvcErr(c, err)
+		return
+	}
+	utils.OK(c, http.StatusOK, gin.H{"subscription": sub})
+}
+
 func (h *Handler) SchoolSettings(c *gin.Context) { h.SchoolProfile(c) }
 
 func (h *Handler) ListTeachers(c *gin.Context) {

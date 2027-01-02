@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Transition } from '@headlessui/react';
 import useAuthStore from '../store/authStore';
+import usePlatformAuthStore from '../store/platformAuthStore';
 import { useTeacherLanguage } from '../context/TeacherLanguageContext';
 import HolidayBanner from '../components/holidays/HolidayBanner';
 
@@ -567,7 +568,10 @@ function DashboardLayout({ children }) {
 
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout, isAuthenticated, updateOwnProfile, isLoggingOut } = useAuthStore();
+  const { user: legacyUser, logout, isAuthenticated: legacyAuthenticated, updateOwnProfile, isLoggingOut } = useAuthStore();
+  const platformUser = usePlatformAuthStore((s) => s.user);
+  const isAuthenticated = legacyAuthenticated || !!platformUser;
+  const user = legacyUser || platformUser;
   const { t, language, setLanguage } = useTeacherLanguage();
   const isArabic = language === 'ar';
   const isTeacherPanel = user?.role === 'teacher';
@@ -612,6 +616,15 @@ function DashboardLayout({ children }) {
   const handleLogout = async () => {
     setProfileDropdownOpen(false);
     await logout();
+    // Hygiene: tell the service worker to clear all caches so a subsequent account
+    // on this same device never inherits cached files from this account.
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_CACHE_ON_LOGOUT' });
+      }
+    } catch {
+      // Service worker messaging is best-effort; logout still proceeds.
+    }
     navigate('/login', { replace: true });
   };
 

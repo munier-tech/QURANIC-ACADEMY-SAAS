@@ -108,7 +108,7 @@ func RequireSchoolAdminRoles() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		role, _ := c.Get(CtxRole)
 		switch role.(string) {
-		case models.RoleSchoolOwner, models.RoleSchoolAdmin:
+		case models.RoleSchoolOwner, models.RoleSchoolAdmin, models.RoleSchoolAdministrator:
 			c.Next()
 		default:
 			utils.Err(c, http.StatusForbidden, "forbidden", "school owner/admin access required")
@@ -129,6 +129,22 @@ func RequireSchoolOwnerOnly() gin.HandlerFunc {
 			return
 		}
 		c.Next()
+	}
+}
+
+// RequireSchoolUserManager allows the owner and additional school administrators
+// to manage the school directory. It deliberately excludes the legacy
+// school_admin alias so existing restricted accounts cannot gain new access.
+func RequireSchoolUserManager() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		role, _ := c.Get(CtxRole)
+		switch role.(string) {
+		case models.RoleSchoolOwner, models.RoleSchoolAdministrator:
+			c.Next()
+		default:
+			utils.Err(c, http.StatusForbidden, "forbidden", "school owner or administrator access required")
+			c.Abort()
+		}
 	}
 }
 

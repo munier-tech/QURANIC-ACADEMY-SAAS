@@ -4,7 +4,8 @@
 // Postgres database with correct FK remapping.
 //
 // Usage:
-//   go run ./cmd/migrate-legacy --input=legacy-snapshot.json --school-id=1
+//
+//	go run ./cmd/migrate-legacy --input=legacy-snapshot.json --school-id=1
 //
 // The snapshot must contain a top-level object with arrays named after
 // the collections: users, teachers, students, classes, subjects, exams,
@@ -41,30 +42,30 @@ type LegacyDoc map[string]interface{}
 
 // Snapshot is the full JSON export.
 type Snapshot struct {
-	Users               []LegacyDoc `json:"users"`
-	Teachers            []LegacyDoc `json:"teachers"`
-	Students            []LegacyDoc `json:"students"`
-	Classes             []LegacyDoc `json:"classes"`
-	Subjects            []LegacyDoc `json:"subjects"`
-	Exams               []LegacyDoc `json:"exams"`
-	Fees                []LegacyDoc `json:"fees"`
-	FamilyFees          []LegacyDoc `json:"family_fees"`
-	Salaries            []LegacyDoc `json:"salaries"`
-	Finance             []LegacyDoc `json:"finance"`
-	Discipline          []LegacyDoc `json:"discipline"`
-	Health              []LegacyDoc `json:"health"`
-	TeacherAttendance   []LegacyDoc `json:"teacher_attendance"`
-	Halaqas             []LegacyDoc `json:"halaqas"`
-	LessonRecords       []LegacyDoc `json:"lesson_records"`
-	DailyQuran          []LegacyDoc `json:"daily_quran"`
-	Attendances         []LegacyDoc `json:"attendances"`
+	Users             []LegacyDoc `json:"users"`
+	Teachers          []LegacyDoc `json:"teachers"`
+	Students          []LegacyDoc `json:"students"`
+	Classes           []LegacyDoc `json:"classes"`
+	Subjects          []LegacyDoc `json:"subjects"`
+	Exams             []LegacyDoc `json:"exams"`
+	Fees              []LegacyDoc `json:"fees"`
+	FamilyFees        []LegacyDoc `json:"family_fees"`
+	Salaries          []LegacyDoc `json:"salaries"`
+	Finance           []LegacyDoc `json:"finance"`
+	Discipline        []LegacyDoc `json:"discipline"`
+	Health            []LegacyDoc `json:"health"`
+	TeacherAttendance []LegacyDoc `json:"teacher_attendance"`
+	Halaqas           []LegacyDoc `json:"halaqas"`
+	LessonRecords     []LegacyDoc `json:"lesson_records"`
+	DailyQuran        []LegacyDoc `json:"daily_quran"`
+	Attendances       []LegacyDoc `json:"attendances"`
 }
 
 func main() {
 	var (
-		inputPath  string
-		schoolID   uint
-		dryRun     bool
+		inputPath string
+		schoolID  uint
+		dryRun    bool
 	)
 	flag.StringVar(&inputPath, "input", "", "Path to legacy-snapshot.json (required)")
 	flag.UintVar(&schoolID, "school-id", 0, "Target School ID (required)")
@@ -148,17 +149,17 @@ func main() {
 			continue
 		}
 		u := models.User{
-			FullName:            strings.TrimSpace(getString(doc, "username")),
-			Username:            strings.TrimSpace(getString(doc, "username")),
-			Email:               email,
-			PhoneNumber:         getString(doc, "phoneNumber"),
-			PasswordHash:        getString(doc, "password"),
-			RoleID:              roleID,
-			AccountStatus:       models.AccountActive,
-			ProfilePicture:      getString(doc, "profilePicture"),
+			FullName:               strings.TrimSpace(getString(doc, "username")),
+			Username:               strings.TrimSpace(getString(doc, "username")),
+			Email:                  email,
+			PhoneNumber:            getString(doc, "phoneNumber"),
+			PasswordHash:           getString(doc, "password"),
+			RoleID:                 roleID,
+			AccountStatus:          models.AccountActive,
+			ProfilePicture:         getString(doc, "profilePicture"),
 			ResetPasswordTokenHash: getString(doc, "resetPasswordToken"),
-			LegacyID:            legacyID,
-			SchoolID:            &schoolID,
+			LegacyID:               legacyID,
+			SchoolID:               &schoolID,
 		}
 		// Parse reset token expiry if present
 		if expStr := getString(doc, "resetPasswordExpires"); expStr != "" {
@@ -238,14 +239,14 @@ func main() {
 			}
 		}
 		t := models.Teacher{
-			SchoolID:      schoolID,
-			Name:          strings.TrimSpace(getString(doc, "name")),
-			Phone:         getString(doc, "number"),
-			Email:         strings.ToLower(strings.TrimSpace(getString(doc, "email"))),
-			Subject:       strings.TrimSpace(getString(doc, "subject")),
+			SchoolID:       schoolID,
+			Name:           strings.TrimSpace(getString(doc, "name")),
+			Phone:          getString(doc, "number"),
+			Email:          strings.ToLower(strings.TrimSpace(getString(doc, "email"))),
+			Subject:        strings.TrimSpace(getString(doc, "subject")),
 			ProfilePicture: getString(doc, "profilePicture"),
-			Certificate:   getString(doc, "certificate"),
-			LegacyID:      legacyID,
+			Certificate:    getString(doc, "certificate"),
+			LegacyID:       legacyID,
 		}
 		if !dryRun {
 			if err := db.Create(&t).Error; err != nil {
@@ -333,11 +334,11 @@ func main() {
 			}
 		}
 		subj := models.Subject{
-			SchoolID: schoolID,
-			Name:     name,
-			Code:     strings.TrimSpace(getString(doc, "code")),
+			SchoolID:  schoolID,
+			Name:      name,
+			Code:      strings.TrimSpace(getString(doc, "code")),
 			TeacherID: teacherID,
-			LegacyID: legacyID,
+			LegacyID:  legacyID,
 		}
 		if !dryRun {
 			if err := db.Create(&subj).Error; err != nil {
@@ -467,19 +468,19 @@ func main() {
 		}
 		paidVal := parseBoolFlexible(getAny(doc, "paid"))
 		ff := models.FamilyFee{
-			SchoolID:     schoolID,
-			FamilyName:   strings.TrimSpace(getString(doc, "familyName")),
-			Month:        parseInt(getString(doc, "month")),
-			Year:         parseInt(getString(doc, "year")),
-			TotalAmount:  parseFloat(getString(doc, "totalAmount")),
-			PaidAmount:   parseFloat(getString(doc, "paidAmount")),
-			Paid:         paidVal,
-			Status:       mapPaidStatus(paidVal, getString(doc, "status")),
-			DueDate:      parseTimePtr(getString(doc, "dueDate")),
-			PaidDate:     parseTimePtr(getString(doc, "paidDate")),
-			Note:         getString(doc, "note"),
+			SchoolID:      schoolID,
+			FamilyName:    strings.TrimSpace(getString(doc, "familyName")),
+			Month:         parseInt(getString(doc, "month")),
+			Year:          parseInt(getString(doc, "year")),
+			TotalAmount:   parseFloat(getString(doc, "totalAmount")),
+			PaidAmount:    parseFloat(getString(doc, "paidAmount")),
+			Paid:          paidVal,
+			Status:        mapPaidStatus(paidVal, getString(doc, "status")),
+			DueDate:       parseTimePtr(getString(doc, "dueDate")),
+			PaidDate:      parseTimePtr(getString(doc, "paidDate")),
+			Note:          getString(doc, "note"),
 			PaymentMethod: getString(doc, "paymentMethod"),
-			LegacyID:     legacyID,
+			LegacyID:      legacyID,
 		}
 		if !dryRun {
 			if err := db.Create(&ff).Error; err == nil {
@@ -573,14 +574,14 @@ func main() {
 			continue
 		}
 		d := models.DisciplineRecord{
-			SchoolID: schoolID,
+			SchoolID:  schoolID,
 			StudentID: studentID,
-			Date:     parseTime(getString(doc, "date")),
-			Issue:    getString(doc, "issue"),
-			Reason:   getString(doc, "reason"),
-			Type:     getString(doc, "type"),
-			Note:     getString(doc, "note"),
-			LegacyID: legacyID,
+			Date:      parseTime(getString(doc, "date")),
+			Issue:     getString(doc, "issue"),
+			Reason:    getString(doc, "reason"),
+			Type:      getString(doc, "type"),
+			Note:      getString(doc, "note"),
+			LegacyID:  legacyID,
 		}
 		if !dryRun {
 			db.Create(&d)
@@ -686,12 +687,12 @@ func main() {
 			}
 		}
 		h := models.Halaqa{
-			SchoolID: schoolID,
-			Name:     strings.TrimSpace(getString(doc, "name")),
-			ClassID:  classID,
+			SchoolID:  schoolID,
+			Name:      strings.TrimSpace(getString(doc, "name")),
+			ClassID:   classID,
 			TeacherID: teacherID,
-			OwnerID:  ownerID,
-			LegacyID: legacyID,
+			OwnerID:   ownerID,
+			LegacyID:  legacyID,
 		}
 		if !dryRun {
 			if err := db.Create(&h).Error; err == nil {
@@ -715,39 +716,49 @@ func main() {
 		}
 		var classID, studentID, teacherID *uint
 		if cLegacy := getString(doc, "class"); cLegacy != "" {
-			if nid, ok := classMap[cLegacy]; ok { classID = &nid }
+			if nid, ok := classMap[cLegacy]; ok {
+				classID = &nid
+			}
 		}
 		if sLegacy := getString(doc, "student"); sLegacy != "" {
-			if nid, ok := studentMap[sLegacy]; ok { studentID = &nid }
+			if nid, ok := studentMap[sLegacy]; ok {
+				studentID = &nid
+			}
 		}
 		if tLegacy := getString(doc, "teacher"); tLegacy != "" {
-			if nid, ok := teacherMap[tLegacy]; ok { teacherID = &nid }
+			if nid, ok := teacherMap[tLegacy]; ok {
+				teacherID = &nid
+			}
 		}
 		// topics and studentPerformances are JSON strings
 		topicsJSON := ""
 		if t, ok := doc["topics"].([]interface{}); ok {
-			if b, err := json.Marshal(t); err == nil { topicsJSON = string(b) }
+			if b, err := json.Marshal(t); err == nil {
+				topicsJSON = string(b)
+			}
 		}
 		perfJSON := ""
 		if p, ok := doc["studentPerformances"].([]interface{}); ok {
-			if b, err := json.Marshal(p); err == nil { perfJSON = string(b) }
+			if b, err := json.Marshal(p); err == nil {
+				perfJSON = string(b)
+			}
 		}
 		lr := models.LessonRecord{
-			SchoolID:        schoolID,
-			Type:            strings.TrimSpace(getString(doc, "type")),
-			Date:            parseTime(getString(doc, "date")),
-			StudentID:       studentID,
-			ClassID:         classID,
-			TeacherID:       teacherID,
-			DailyLessonHint: getString(doc, "dailyLessonHint"),
-			CurrentSurah:    getString(doc, "currentSurah"),
-			Taxdiid:         getString(doc, "taxdiid"),
-			StudentStatus:   getString(doc, "studentStatus"),
-			StartingSurah:   getString(doc, "startingSurah"),
-			Notes:           getString(doc, "notes"),
-			TopicsJSON:      topicsJSON,
+			SchoolID:         schoolID,
+			Type:             strings.TrimSpace(getString(doc, "type")),
+			Date:             parseTime(getString(doc, "date")),
+			StudentID:        studentID,
+			ClassID:          classID,
+			TeacherID:        teacherID,
+			DailyLessonHint:  getString(doc, "dailyLessonHint"),
+			CurrentSurah:     getString(doc, "currentSurah"),
+			Taxdiid:          getString(doc, "taxdiid"),
+			StudentStatus:    getString(doc, "studentStatus"),
+			StartingSurah:    getString(doc, "startingSurah"),
+			Notes:            getString(doc, "notes"),
+			TopicsJSON:       topicsJSON,
 			PerformancesJSON: perfJSON,
-			LegacyID:        legacyID,
+			LegacyID:         legacyID,
 		}
 		if !dryRun {
 			db.Create(&lr)

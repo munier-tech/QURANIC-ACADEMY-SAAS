@@ -322,6 +322,13 @@ func (s *LegacyNodeService) NodeCreateTeacher(actor LegacyActor, fields map[stri
 	if n > 0 {
 		return nil, ErrConflict
 	}
+
+	if s.Subscriptions != nil {
+		if err := s.Subscriptions.EnsureCapacity(Actor{User: actor.User, SchoolID: actor.SchoolID}, "teacher", 1); err != nil {
+			return nil, err
+		}
+	}
+
 	classIDs := parseIDList(fields["assignedClasses"])
 	for _, cid := range classIDs {
 		if _, err := s.classInSchool(actor.SchoolID, cid); err != nil {

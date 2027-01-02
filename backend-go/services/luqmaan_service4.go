@@ -166,11 +166,11 @@ func (s *LegacyNodeService) NodeCreateHigaadRecord(actor LegacyActor, fields map
 		if !st.IsActive {
 			return nil, ErrStudentInactive
 		}
-	date, ok := lqTimeField(item, "date")
-	startText := strings.TrimSpace(lnStrField(item, "startingPointText", "startingPoint"))
-	endText := strings.TrimSpace(lnStrField(item, "endingPointText", "endingPoint"))
-	status := lnStrField(item, "status")
-	if !ok || startText == "" || endText == "" || len(startText) > 200 || len(endText) > 200 || !lqHigaadStatuses[status] {
+		date, ok := lqTimeField(item, "date")
+		startText := strings.TrimSpace(lnStrField(item, "startingPointText", "startingPoint"))
+		endText := strings.TrimSpace(lnStrField(item, "endingPointText", "endingPoint"))
+		status := lnStrField(item, "status")
+		if !ok || startText == "" || endText == "" || len(startText) > 200 || len(endText) > 200 || !lqHigaadStatuses[status] {
 			return nil, ErrValidation
 		}
 		sp := s.lqResolveLearningPoint(actor, startText)

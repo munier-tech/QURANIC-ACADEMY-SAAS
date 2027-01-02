@@ -22,11 +22,13 @@ const todayLocal = () => {
 };
 const getInitials = (name = '') => name.split(' ').filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase();
 
-// Inputs are deliberately easy to see: filled background, 2px border, dark text.
+/* ----------------------------- shared styles ----------------------------- */
 const fieldClass =
-  'min-h-12 w-full rounded-xl border-2 border-slate-300 bg-white px-3.5 text-base font-medium text-slate-900 shadow-sm outline-none transition ' +
-  'placeholder:font-normal placeholder:text-slate-500 hover:border-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 ' +
-  'disabled:cursor-not-allowed disabled:bg-slate-100 disabled:opacity-60';
+  'min-h-[52px] w-full rounded-xl border border-[#E9E4F2] bg-white px-4 py-3 text-base font-medium text-[#1F1B2E] shadow-sm outline-none transition placeholder:font-normal placeholder:text-[#6E6782] focus:border-[#6D4AA8] focus:ring-4 focus:ring-[#6D4AA8]/15 disabled:cursor-not-allowed disabled:bg-[#F7F5FA] disabled:opacity-60';
+const secondaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#F3EFFA] px-6 text-base font-semibold text-[#1F1B2E] transition hover:bg-[#EDE7F8] disabled:opacity-50';
+const primaryBtnCls =
+  'inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-8 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 disabled:cursor-not-allowed disabled:opacity-50';
 
 const Tile = ({ label, value, tone }) => (
   <div className={`rounded-2xl p-4 ring-1 ${tone}`}>
@@ -170,13 +172,13 @@ const HalaqaRecordCreate = () => {
 
   // One position card (start or end): surah + ayah.
   const renderPosition = ({ title, dot, surah, setSurah, ayah, setAyah, surahData }) => (
-    <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-      <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900">
+    <div className="rounded-2xl border border-[#E9E4F2] bg-[#F7F5FA] p-4">
+      <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#1F1B2E]">
         <span className={`h-3 w-3 rounded-full ${dot}`} aria-hidden="true" />
         {title}
       </h3>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+        <label className="grid gap-1.5 text-base font-semibold text-[#1F1B2E]">
           {t('surah')}
           <select
             value={surah}
@@ -189,7 +191,7 @@ const HalaqaRecordCreate = () => {
             ))}
           </select>
         </label>
-        <label className="grid gap-1.5 text-sm font-semibold text-slate-700">
+        <label className="grid gap-1.5 text-base font-semibold text-[#1F1B2E]">
           {t('ayah')}
           <select
             value={ayah}
@@ -208,33 +210,29 @@ const HalaqaRecordCreate = () => {
   );
 
   return (
-    // Full width: no max-w / mx-auto, so the page runs edge to edge.
-    <div className="relative min-h-full w-full bg-slate-50">
-      {/* Full-bleed hero */}
-      <header className="relative isolate w-full overflow-hidden bg-gradient-to-br from-emerald-950 via-emerald-800 to-amber-600 px-5 pb-20 pt-8 text-white sm:px-8 sm:pb-24 sm:pt-10 lg:px-12">
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-400/30 blur-3xl" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-32 right-0 h-80 w-80 rounded-full bg-emerald-400/30 blur-3xl" aria-hidden="true" />
-        <div
-          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07]"
-          style={{ backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)', backgroundSize: '22px 22px' }}
-          aria-hidden="true"
-        />
-        <div className="relative flex items-center gap-4">
-          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/30 backdrop-blur sm:h-16 sm:w-16">
-            <BookOpen className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-5xl">{t('halaqaRecordsTitle')}</h1>
-            <p className="mt-2 max-w-2xl text-base text-emerald-100 sm:text-lg">{t('halaqaRecordsSubtitle')}</p>
+    <div className="relative min-h-full w-full bg-[#F7F5FA]">
+      {/* Header — flat white band, side padding, purple badge */}
+      <header className="w-full border-b border-[#E9E4F2] bg-white py-6">
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]">
+              <BookOpen className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="truncate text-3xl font-bold text-[#1F1B2E] sm:text-4xl">{t('halaqaRecordsTitle')}</h1>
+              <p className="mt-1 max-w-2xl text-base text-[#6E6782] sm:text-lg">{t('halaqaRecordsSubtitle')}</p>
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="w-full px-3 pb-28 sm:px-5 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:px-8">
         {loading ? (
-          <div className="-mt-10 flex justify-center rounded-3xl bg-white py-16 text-emerald-600 shadow-xl ring-1 ring-slate-200"><LoaderCircle className="animate-spin" size={32} /></div>
+          <div className="flex justify-center rounded-2xl border border-[#E9E4F2] bg-white py-16 text-[#6D4AA8]">
+            <LoaderCircle className="animate-spin" size={32} />
+          </div>
         ) : halaqas.length ? (
-          <ul className="-mt-12 grid grid-cols-1 gap-6 sm:-mt-14 md:grid-cols-2 2xl:grid-cols-3">
+          <ul className="grid grid-cols-1 gap-6 md:grid-cols-2 2xl:grid-cols-3">
             {halaqas.map((halaqa, index) => (
               <HalaqaCard
                 key={halaqa._id}
@@ -245,7 +243,7 @@ const HalaqaRecordCreate = () => {
                 <button
                   type="button"
                   onClick={() => openModal(halaqa._id)}
-                  className="col-span-2 inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-amber-600 px-4 text-lg font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300"
+                  className="col-span-2 inline-flex min-h-14 items-center justify-center gap-2 rounded-xl bg-[#6D4AA8] px-4 text-base font-bold text-white shadow-lg shadow-[#6D4AA8]/30 transition hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25"
                 >
                   <Plus size={22} aria-hidden="true" /> {t('createHalaqaRecord')}
                 </button>
@@ -253,9 +251,9 @@ const HalaqaRecordCreate = () => {
             ))}
           </ul>
         ) : (
-          <div className="-mt-12 flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-emerald-200 bg-white px-5 py-16 text-center shadow-xl sm:-mt-14">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-500"><BookOpen size={32} /></span>
-            <h2 className="text-xl font-bold text-slate-900">{t('noHalaqasAvailable')}</h2>
+          <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-[#E9E4F2] bg-white px-5 py-16 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#F3EFFA] text-[#6D4AA8] ring-1 ring-[#E9E4F2]"><BookOpen size={32} /></span>
+            <h2 className="text-xl font-bold text-[#1F1B2E]">{t('noHalaqasAvailable')}</h2>
           </div>
         )}
       </main>
@@ -265,10 +263,10 @@ const HalaqaRecordCreate = () => {
         type="button"
         onClick={() => openModal()}
         aria-label={t('createHalaqaRecord')}
-        className="fixed bottom-5 right-5 z-40 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 px-6 text-white shadow-xl shadow-emerald-500/40 transition hover:scale-105 hover:brightness-110 focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-300 motion-reduce:transition-none motion-reduce:hover:scale-100 sm:bottom-8 sm:right-8"
+        className="fixed bottom-5 right-5 z-40 inline-flex min-h-14 items-center justify-center gap-2 rounded-full bg-[#6D4AA8] px-6 text-white shadow-xl shadow-[#6D4AA8]/40 transition hover:scale-105 hover:bg-[#5A3C8E] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/25 motion-reduce:transition-none motion-reduce:hover:scale-100 sm:bottom-8 sm:right-8"
       >
         <Plus size={23} strokeWidth={2.5} aria-hidden="true" />
-        <span className="font-extrabold">{t('createHalaqaRecord')}</span>
+        <span className="text-base font-extrabold">{t('createHalaqaRecord')}</span>
       </button>
 
       {modalOpen && (
@@ -281,9 +279,9 @@ const HalaqaRecordCreate = () => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="halaqa-record-modal-title"
-            className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+            className="flex max-h-[94vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-[#E9E4F2] bg-white shadow-2xl sm:rounded-2xl"
           >
-            <header className="flex shrink-0 items-center justify-between gap-4 bg-gradient-to-r from-emerald-800 to-amber-600 px-5 py-4 text-white sm:px-7">
+            <header className="flex shrink-0 items-center justify-between gap-4 bg-[#6D4AA8] px-5 py-4 text-white sm:px-7">
               <h2 id="halaqa-record-modal-title" className="text-xl font-extrabold sm:text-2xl">
                 {t('createHalaqaRecordTitle')}
               </h2>
@@ -295,7 +293,7 @@ const HalaqaRecordCreate = () => {
             <form onSubmit={saveRecord} className="flex min-h-0 flex-1 flex-col">
               <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-7">
                 <section>
-                  <label className="mb-2 block text-sm font-semibold text-slate-800" htmlFor="record-halaqa">{t('selectHalaqa')}</label>
+                  <label className="mb-2 block text-base font-semibold text-[#1F1B2E]" htmlFor="record-halaqa">{t('selectHalaqa')}</label>
                   <select
                     id="record-halaqa"
                     value={selectedHalaqaId}
@@ -314,18 +312,18 @@ const HalaqaRecordCreate = () => {
                 {selectedHalaqaId && (
                   <>
                     <section className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-                      {renderPosition({ title: t('startingPosition'), dot: 'bg-emerald-500', surah: startSurah, setSurah: setStartSurah, ayah: startAyah, setAyah: setStartAyah, surahData: startSurahData })}
-                      {renderPosition({ title: t('endingPosition'), dot: 'bg-emerald-500', surah: endSurah, setSurah: setEndSurah, ayah: endAyah, setAyah: setEndAyah, surahData: endSurahData })}
+                      {renderPosition({ title: t('startingPosition'), dot: 'bg-[#6D4AA8]', surah: startSurah, setSurah: setStartSurah, ayah: startAyah, setAyah: setStartAyah, surahData: startSurahData })}
+                      {renderPosition({ title: t('endingPosition'), dot: 'bg-[#6D4AA8]', surah: endSurah, setSurah: setEndSurah, ayah: endAyah, setAyah: setEndAyah, surahData: endSurahData })}
                     </section>
 
                     {loadingHalaqa ? (
-                      <div className="flex justify-center py-10 text-emerald-600"><LoaderCircle className="animate-spin" size={26} /></div>
+                      <div className="flex justify-center py-10 text-[#6D4AA8]"><LoaderCircle className="animate-spin" size={26} /></div>
                     ) : selectedHalaqa && (
                       <section>
-                        <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-slate-900">
-                          <Users size={20} className="text-emerald-600" aria-hidden="true" />
+                        <h3 className="mb-3 flex items-center gap-2 text-lg font-bold text-[#1F1B2E]">
+                          <Users size={20} className="text-[#6D4AA8]" aria-hidden="true" />
                           {t('studentName')}
-                          <span className="rounded-full bg-emerald-50 px-3 py-0.5 text-sm font-bold text-emerald-700 ring-1 ring-emerald-200">{(selectedHalaqa.students || []).length}</span>
+                          <span className="rounded-full bg-[#F3EFFA] px-3 py-0.5 text-sm font-bold text-[#6D4AA8] ring-1 ring-[#E9E4F2]">{(selectedHalaqa.students || []).length}</span>
                         </h3>
 
                         <ul className="space-y-2">
@@ -335,24 +333,24 @@ const HalaqaRecordCreate = () => {
                             return (
                               <li
                                 key={studentId}
-                                className={`flex flex-wrap items-center gap-3 rounded-2xl border-l-4 bg-white p-3 shadow-sm ring-1 ring-slate-200 transition-colors sm:px-4 ${
-                                  result === 'Gartay' ? 'border-l-emerald-500' : result === 'Garanwaayay' ? 'border-l-rose-500' : 'border-l-slate-200'
+                                className={`flex flex-wrap items-center gap-3 rounded-2xl border-l-4 bg-white p-3 shadow-sm ring-1 ring-[#E9E4F2] transition-colors sm:px-4 ${
+                                  result === 'Gartay' ? 'border-l-[#6D4AA8]' : result === 'Garanwaayay' ? 'border-l-rose-500' : 'border-l-[#E9E4F2]'
                                 }`}
                               >
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-emerald-600 text-sm font-bold text-white">
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#6D4AA8] text-sm font-bold text-white">
                                   {getInitials(student.fullname) || '?'}
                                 </span>
-                                <span dir="auto" className="min-w-0 flex-1 basis-40 text-base font-bold text-slate-900">{student.fullname}</span>
+                                <span dir="auto" className="min-w-0 flex-1 basis-40 text-base font-bold text-[#1F1B2E]">{student.fullname}</span>
                                 <div className="grid w-full grid-cols-2 gap-2 sm:w-auto sm:min-w-[22rem]">
                                   <button
                                     type="button"
                                     onClick={() => updateResult(studentId, 'Gartay')}
                                     aria-label={`${student.fullname}: Gartay`}
                                     aria-pressed={result === 'Gartay'}
-                                    className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 px-3 text-base font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 ${
+                                    className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border-2 px-3 text-base font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-[#6D4AA8]/20 ${
                                       result === 'Gartay'
-                                        ? 'border-emerald-500 bg-emerald-500 text-white shadow-md shadow-emerald-500/30'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-emerald-300 hover:bg-emerald-50'
+                                        ? 'border-[#6D4AA8] bg-[#6D4AA8] text-white shadow-md shadow-[#6D4AA8]/30'
+                                        : 'border-[#E9E4F2] bg-white text-[#6E6782] hover:border-[#6D4AA8]/40 hover:bg-[#F3EFFA]'
                                     }`}
                                   >
                                     <Check size={18} aria-hidden="true" /> {t('gartay')}
@@ -362,10 +360,10 @@ const HalaqaRecordCreate = () => {
                                     onClick={() => updateResult(studentId, 'Garanwaayay')}
                                     aria-label={`${student.fullname}: Garanwaayay`}
                                     aria-pressed={result === 'Garanwaayay'}
-                                    className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 px-3 text-base font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 ${
+                                    className={`inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border-2 px-3 text-base font-bold transition focus:outline-none focus-visible:ring-4 focus-visible:ring-rose-200 ${
                                       result === 'Garanwaayay'
                                         ? 'border-rose-500 bg-rose-500 text-white shadow-md shadow-rose-500/30'
-                                        : 'border-slate-200 bg-white text-slate-600 hover:border-rose-300 hover:bg-rose-50'
+                                        : 'border-[#E9E4F2] bg-white text-[#6E6782] hover:border-rose-300 hover:bg-rose-50'
                                     }`}
                                   >
                                     <X size={18} aria-hidden="true" /> {t('garanwaayay')}
@@ -376,14 +374,14 @@ const HalaqaRecordCreate = () => {
                           })}
                         </ul>
                         {!selectedHalaqa.students?.length && (
-                          <p className="rounded-2xl border-2 border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">{t('noStudentsInHalaqa')}</p>
+                          <p className="rounded-2xl border-2 border-dashed border-[#E9E4F2] p-6 text-center text-base text-[#6E6782]">{t('noStudentsInHalaqa')}</p>
                         )}
 
                         <div className="mt-5">
-                          <h3 className="mb-3 text-lg font-bold text-slate-900">{t('summary')}</h3>
+                          <h3 className="mb-3 text-lg font-bold text-[#1F1B2E]">{t('summary')}</h3>
                           <div className="grid grid-cols-3 gap-3">
-                            <Tile label={t('total')} value={summary.total} tone="bg-gradient-to-br from-emerald-600 to-emerald-600 text-white ring-transparent shadow-lg shadow-emerald-500/30" />
-                            <Tile label={t('gartay')} value={summary.gartay} tone="bg-emerald-50 text-emerald-800 ring-emerald-200" />
+                            <Tile label={t('total')} value={summary.total} tone="bg-[#6D4AA8] text-white ring-transparent shadow-lg shadow-[#6D4AA8]/30" />
+                            <Tile label={t('gartay')} value={summary.gartay} tone="bg-[#F3EFFA] text-[#6D4AA8] ring-[#E9E4F2]" />
                             <Tile label={t('garanwaayay')} value={summary.garanwaayay} tone="bg-rose-50 text-rose-800 ring-rose-200" />
                           </div>
                         </div>
@@ -393,11 +391,11 @@ const HalaqaRecordCreate = () => {
                 )}
               </div>
 
-              <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-7">
-                <button type="button" onClick={closeModal} disabled={saving} className="min-h-12 rounded-xl border-2 border-slate-300 bg-white px-6 font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-50">
+              <footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-[#E9E4F2] bg-[#F7F5FA] px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end sm:px-7">
+                <button type="button" onClick={closeModal} disabled={saving} className={secondaryBtnCls}>
                   {t('cancel')}
                 </button>
-                <button type="submit" disabled={saving || !selectedHalaqa} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-amber-600 px-8 font-bold text-white shadow-lg shadow-emerald-500/30 transition hover:brightness-110 disabled:opacity-60">
+                <button type="submit" disabled={saving || !selectedHalaqa} className={primaryBtnCls}>
                   {saving && <LoaderCircle className="animate-spin" size={17} />}
                   {t('save')}
                 </button>

@@ -15,9 +15,9 @@ import (
 // rejected (ok=false) and must never silently become a real role.
 func TestMapLegacyRole(t *testing.T) {
 	cases := []struct {
-		legacy  string
-		want    string
-		wantOK  bool
+		legacy string
+		want   string
+		wantOK bool
 	}{
 		// Supported legacy roles.
 		{"super_admin", models.RoleSchoolOwner, true},
