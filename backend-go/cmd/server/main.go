@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log"
 	"time"
 
@@ -39,6 +40,15 @@ func main() {
 	done := make(chan struct{})
 	go notif.StartWorker(15*time.Second, done)
 	defer close(done)
+
+	waSvc := services.NewWhatsAppService(cfg)
+	waWorker := services.NewWhatsAppWorker(db, waSvc)
+	waDone := make(chan struct{})
+	go func() {
+		waWorker.Run(context.Background())
+		close(waDone)
+	}()
+	defer close(waDone)
 
 	subs := &services.SubscriptionService{DB: db, Schools: schools, Audit: audit}
 	h := &handlers.Handler{

@@ -226,7 +226,6 @@ func (h *Handler) ApplicationStatus(c *gin.Context) {
 	utils.OK(c, http.StatusOK, gin.H{"application": app})
 }
 func (h *Handler) WhatsAppWebhook(c *gin.Context) {
-	// Verification challenge
 	if c.Request.Method == "GET" {
 		if c.Query("hub.verify_token") == "quranic" {
 			c.String(200, c.Query("hub.challenge"))
@@ -235,7 +234,45 @@ func (h *Handler) WhatsAppWebhook(c *gin.Context) {
 		c.Status(403)
 		return
 	}
+	var body struct {
+		Entries []struct {
+			Changes []struct {
+				Value struct {
+					Statuses []struct {
+						ID      string `json:"id"`
+						Status  string `json:"status"`
+						Message string `json:"message"`
+					} `json:"statuses"`
+				} `json:"changes"`
+			} `json:"entry"`
+		} `json:"entry"`
+	}
+	_ = c.ShouldBindJSON(&body)
+	for _, e := range body.Entries {
+		for _, ch := range e.Changes {
+			for _, s := range ch.Value.Statuses {
+				if s.ID == "" {
+					continue
+				}
+				status := s.Status
+				if status == "sent" || status == "delivered" || status == "read" || status == "failed" {
+					h.DB.Model(&models.WhatsAppMessage{}).
+						Where("message_id = ?", s.ID).
+						Updates(map[string]interface{}{
+							"status": status,
+							"error":  s.Message,
+						})
+				}
+			}
+		}
+	}
 	c.JSON(200, gin.H{"status": "ok"})
+}
+
+func (h *Handler) GetWhatsAppMessages(c *gin.Context) {
+	var msgs []models.WhatsAppMessage
+	h.DB.Find(&msgs)
+	c.JSON(200, gin.H{"messages": msgs})
 }
 
 func (h *Handler) Features(c *gin.Context) {

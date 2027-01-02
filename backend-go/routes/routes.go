@@ -431,6 +431,7 @@ func Setup(cfg config.Config, h *handlers.Handler, users *repositories.UserRepo,
 	platform.GET("/schools/:id/subscription", h.GetSchoolSubscription)
 	platform.PUT("/schools/:id/subscription", h.UpdateSchoolSubscription)
 	platform.GET("/audit-logs", h.AuditLogs)
+	platform.GET("/whatsapp/messages", middleware.RequirePlatformAdmin(), h.GetWhatsAppMessages)
 
 	// School tenant (owner/admin/teacher — tenant resolved from DB user row)
 	school := v1.Group("/school")
