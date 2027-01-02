@@ -7,7 +7,7 @@
 //     for a subsequent sign-in on the same device.
 //   - Cache name is versioned; activate() wipes older caches so users get fresh assets on deploy.
 
-const CACHE_NAME = 'quranic-academy-v2';
+const CACHE_NAME = 'quranic-academy-v3';
 const STATIC_URLS = [
   '/',
   '/manifest.webmanifest',
