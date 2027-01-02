@@ -2,6 +2,7 @@ package services
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -141,6 +142,20 @@ func (s *AuthService) Register(in RegisterInput, ip string) (*models.User, *mode
 			subj, body := RegistrationReceivedEmail(user.FullName, app.SchoolName, app.Reference)
 			if err := s.Notif.EnqueueOn(tx, user.Email, "application_received", subj, body, &user.ID, nil); err != nil {
 				return err
+			}
+		}
+		// Outbound WhatsApp notification to the super admin contact (best effort, outbox row).
+		if s.Cfg.WhatsAppEnabled && s.Cfg.WhatsAppSupportPhoneNumber != "" && s.Cfg.WhatsAppPhoneNumberID != "" {
+			msg := models.WhatsAppMessage{
+				RecipientPhone:   s.Cfg.WhatsAppSupportPhoneNumber,
+				NotificationType: "new_registration",
+				RelatedID:        app.Reference,
+				Content:          fmt.Sprintf("New school registration requires approval.\nSchool: %s\nOwner: %s\nPhone: %s\n\nPlease log in to Quranic Academy to review this registration.", app.SchoolName, user.FullName, user.PhoneNumber),
+				Status:           "pending",
+			}
+			if err := tx.Create(&msg).Error; err != nil {
+				// Notification failures must not reverse registration.
+				_ = err
 			}
 		}
 		return nil

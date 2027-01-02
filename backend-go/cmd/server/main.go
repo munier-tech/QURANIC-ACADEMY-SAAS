@@ -44,7 +44,7 @@ func main() {
 	h := &handlers.Handler{
 		Cfg: cfg, Users: users, Schools: schools, Apps: apps, Audit: audit, Tenant: tenant,
 		Auth:          &services.AuthService{DB: db, Users: users, Apps: apps, Audit: audit, Cfg: cfg, Notif: notif},
-		Platform:      &services.PlatformService{DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif, Subscriptions: subs},
+		Platform:      &services.PlatformService{Cfg: cfg, DB: db, Apps: apps, Schools: schools, Audit: audit, Notif: notif, Subscriptions: subs},
 		School:        &services.SchoolService{DB: db, Tenant: tenant, Users: users, Schools: schools, Audit: audit, Subscriptions: subs},
 		Subscriptions: subs,
 		LegacyAuth:    &services.LegacyAuthService{DB: db, Users: users, Teachers: &repositories.TeacherRepo{DB: db}, Apps: apps, Audit: audit, Cfg: cfg, Subscriptions: subs},

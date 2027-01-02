@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"quranic-academy/config"
 	"quranic-academy/database"
 	"quranic-academy/models"
 	"quranic-academy/repositories"
@@ -15,6 +16,7 @@ import (
 )
 
 type PlatformService struct {
+	Cfg           config.Config
 	DB            *gorm.DB
 	Apps          *repositories.ApplicationRepo
 	Schools       *repositories.SchoolRepo
@@ -35,6 +37,20 @@ func (s *PlatformService) Dashboard() (map[string]interface{}, error) {
 		"rejectedApplications": s.Apps.Count(models.AppRejected),
 		"totalUsers":           totalUsers,
 	}, nil
+}
+
+func (s *PlatformService) enqueueWhatsApp(tx *gorm.DB, phone, typ, related, content string) error {
+	if !s.Cfg.WhatsAppEnabled || s.Cfg.WhatsAppPhoneNumberID == "" || phone == "" {
+		return nil
+	}
+	msg := models.WhatsAppMessage{
+		RecipientPhone:   phone,
+		NotificationType: typ,
+		RelatedID:        related,
+		Content:          content,
+		Status:           "pending",
+	}
+	return tx.Create(&msg).Error
 }
 
 // Approve provisions the tenant transactionally and idempotently:
@@ -129,6 +145,10 @@ func (s *PlatformService) Approve(applicationID uint, reviewerID uint, ip string
 				if err := s.Notif.EnqueueOn(tx, owner.Email, "application_approved", subj, body, &owner.ID, &school.ID); err != nil {
 					return err
 				}
+				waContent := fmt.Sprintf("Congratulations! Your Quranic Academy account has been approved.\n\nYou can now log in and access your school dashboard.")
+				if err := s.enqueueWhatsApp(tx, owner.PhoneNumber, "approval", app.Reference, waContent); err != nil {
+					return err
+				}
 			}
 		}
 		return nil
@@ -170,6 +190,10 @@ func (s *PlatformService) Reject(applicationID uint, reviewerID uint, reason, ip
 			if err := tx.First(&applicant, app.ApplicantUserID).Error; err == nil {
 				subj, body := ApplicationRejectedEmail(applicant.FullName, app.SchoolName, strings.TrimSpace(reason))
 				if err := s.Notif.EnqueueOn(tx, applicant.Email, "application_rejected", subj, body, &applicant.ID, nil); err != nil {
+					return err
+				}
+				waContent := fmt.Sprintf("Your Quranic Academy registration has not been approved.\nReason: %s\n\nPlease contact Quranic Academy support if you need assistance.", strings.TrimSpace(reason))
+				if err := s.enqueueWhatsApp(tx, applicant.PhoneNumber, "rejection", app.Reference, waContent); err != nil {
 					return err
 				}
 			}
