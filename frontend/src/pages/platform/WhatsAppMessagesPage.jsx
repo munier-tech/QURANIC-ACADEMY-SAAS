@@ -1,14 +1,12 @@
 import { useState } from 'react'
-import { useT } from '../../store/langStore'
-import { platformApi } from '../../services/platformApi'
+import platformApi from '../../services/platformApi'
 import { usePaginatedApiData } from '../../components/dashboard/shared'
 import { LoadingState, ErrorState, EmptyState, PrimaryButton } from '../../components/dashboard/shared'
 
 export function WhatsAppMessagesPage() {
-  const t = useT()
   const [status, setStatus] = useState('')
   const [search, setSearch] = useState('')
-  const { items, pagination, loading, error, reload, setPage, setPageSize } = usePaginatedApiData(
+  const { items, pagination, loading, error, reload } = usePaginatedApiData(
     (pg) => platformApi.get('/platform/whatsapp/messages', { params: { ...pg, status: status || undefined, search: search || undefined } }),
     { resetKey: `${status}|${search}` },
   )
